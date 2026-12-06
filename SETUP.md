@@ -53,6 +53,7 @@ In **SQL Editor**, run these in order (each is safe to run again):
 4. `supabase/avatars.sql`: player figures and cosmetic items (earned, given by admins, or sold). Then run `stats.sql` (next step) so the boards show figures.
 5. `supabase/stats.sql`: public player cards, season standings and all-time leaders (usernames and results only; open calls stay hidden until they lock).
 6. `supabase/cache.sql`: the database fetches the top-100 rich list once a day and shares it with every visitor; also counts visits (random browser id, no personal data) for the Admin traffic report.
+7. `supabase/onchain.sql`: the database watches the labelled exchange, government and whale wallets on mempool.space and blockstream.info (6 wallets a minute, alternating explorers), keeps a shared 60-day move history and hourly totals, and serves the On-chain tab in one call (`onchain_state`). Signed-in players can add up to 5 wallets each with `oc_watch`.
 
 Season pot: `app_settings.survivor_seed_cents` (default 10000 = $100 per season). Minimum entrants for a payout: `survivor_min_entrants` (default 10).
 Sponsor ads and the season's extra prize are edited from the **Admin** card on the site.
