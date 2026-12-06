@@ -31,7 +31,9 @@ const LABELS={
 const EXCH_RE=/binance|coinbase|bitfinex|kraken|okx|okex|robinhood|bybit|gemini|bitstamp|htx|huobi|kucoin|crypto\.com|upbit|bithumb|exchange/i;
 const MP='https://mempool.space/api',MPX=['https://mempool.space/api','https://mempool.emzy.de/api'],ESP=['https://mempool.space/api','https://blockstream.info/api'];
 /* try each mirror in turn: mempool.space rate-limits busy pages */
-async function jm(path){const list=path.startsWith('/v1/')?MPX:ESP;let err;for(const b of list){try{return await j(b+path)}catch(e){err=e}}throw err}
+const MIRROR_BAD={};/* a mirror that times out is tried last for the next 10 minutes */
+async function jm(path){const list=[...(path.startsWith('/v1/')?MPX:ESP)].sort((x,y)=>(MIRROR_BAD[x]||0)-(MIRROR_BAD[y]||0));let err;
+ for(const b of list){if(MIRROR_BAD[b]&&Date.now()-MIRROR_BAD[b]>6e5)delete MIRROR_BAD[b];try{return await j(b+path,{signal:AbortSignal.timeout(7000)})}catch(e){err=e;MIRROR_BAD[b]=Date.now()}}throw err}
 
 /* ---------- helpers ---------- */
 const $=id=>document.getElementById(id);
