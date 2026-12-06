@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LuxCG4ANc+oCnLD5N+YoBgxe5du0/Y9bm7n933lk/TQ=' 'sha256-vnyMFX365QMPl1o1bn6kpLdxH3iZ4muvWUR2PErIzkc=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https: wss:; frame-src https://challenges.cloudflare.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LuxCG4ANc+oCnLD5N+YoBgxe5du0/Y9bm7n933lk/TQ=' 'sha256-P7sxyfAaesEqjNh3V+SQs5Clm5gRUhUpPSsNKUodK1g=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https: wss:; frame-src https://challenges.cloudflare.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Candle Standing · one Bitcoin call a day</title>
 <meta name="description" content="One Bitcoin call a day: higher or lower. Wrong call costs a life. Last one standing takes the pot. Free to play, plus a live sell-pressure dashboard.">
@@ -1194,7 +1194,7 @@ function renderPmAcct(){
   ${m==='signup'?'<label>Username<input name="username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+" autocomplete="username" title="3–20 letters, numbers or _"></label>':''}
   ${m!=='newpass'?'<label>Email<input name="email" type="email" required autocomplete="email"></label>':''}
   ${m==='signup'?'<label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input name="agree" type="checkbox" required style="min-height:0;width:20px;height:20px;margin-top:2px"><span style="font-weight:400">I am 18 or older and agree to the <a href="terms.html" target="_blank">Terms</a> and <a href="privacy.html" target="_blank">Privacy Policy</a>.</span></label>':''}
-  ${m!=='reset'?`<label>${m==='newpass'?'New password':'Password'}<input name="password" type="password" required minlength="8" autocomplete="${m==='login'?'current-password':'new-password'}"></label>`:''}
+  ${m!=='reset'?`<label>${m==='newpass'?'New password':'Password'}<input name="password" type="password" required minlength="8" autocomplete="${m==='login'?'current-password':'new-password'}" ${m==='login'?'':'pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,}" title="At least 8 characters, with letters and numbers"'}>${m==='login'?'':'<small class="mute" style="font-weight:400">At least 8 characters, with letters and numbers.</small>'}</label>`:''}
   ${TURNSTILE_KEY&&m!=='newpass'?'<div id="pm-captcha" style="min-height:65px"></div>':''}
   <button class="pri" type="submit">${title}</button></form>
   <div class="actions" style="margin-top:8px">${m!=='login'?'<button data-act="mode" data-v="login">I have an account</button>':''}${m!=='signup'?'<button data-act="mode" data-v="signup">Create account</button>':''}${m==='login'?'<button data-act="mode" data-v="reset">Forgot password</button>':''}</div>
