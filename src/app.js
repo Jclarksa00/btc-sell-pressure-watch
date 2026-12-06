@@ -950,12 +950,13 @@ function rbRead(m,t,price){const c=m.a*rbX(t)+m.b,res=Math.log10(price)-c,k=Math
 async function loadRainbow(){try{const d=await j('https://api.blockchain.info/charts/market-price?timespan=all&format=json&cors=true&sampled=false');
  RB.pts=d.values.filter(v=>v.y>0&&v.x*1000>=Date.UTC(2010,7,17)).map(v=>({t:v.x*1000,p:v.y,ly:Math.log10(v.y)}));
  const T11=Date.UTC(2011,6,1),T14=Date.UTC(2014,9,22),T22=Date.UTC(2022,10,21);
- RB.v1=rbModel(2.9065,-19.493,T11,T14);const[a,b]=rbFit(T22);RB.v2=rbModel(a,b,T11,T22);renderRainbow()}catch(e){S.errs.add('rainbow (blockchain.com)')}}
+ RB.v1=rbModel(2.9065,-19.493,T11,T14);const[a,b]=rbFit(T22);RB.v2=rbModel(a,b,T11,T22);
+ const rs=RB.pts.filter(p=>p.t>=T11).map(p=>[p.ly-(a*rbX(p.t)+b),p.t]),mn=rs.reduce((m,r)=>r[0]<m[0]?r:m),last=rs[rs.length-1];RB.v2low=last[0]<=mn[0]+0.02;RB.v2lowDate=new Date(mn[1]).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'});renderRainbow()}catch(e){S.errs.add('rainbow (blockchain.com)')}}
 function renderRainbow(){if(!RB.pts)return;const px=curPx()||RB.pts[RB.pts.length-1].p,now=Date.now(),r1=rbRead(RB.v1,now,px),r2=rbRead(RB.v2,now,px);
  S.rb={original_2014:{band:r1.name,center:Math.round(r1.center)},redraw_2022:{band:r2.name,center:Math.round(r2.center),next_band_up:r2.up&&Math.round(r2.up),band_floor:Math.round(r2.down)}};
  const f=v=>v==null?'–':'$'+fmt(v),bandc=r=>r.k<0?'s':r.k>8?'s':r.k<=3?'b':r.k>=6?'s':'';
  $('rbkpis').innerHTML=[['Original (2014 curve)',`<span class="${bandc(r1)}">${r1.name}</span>`,`curve centre ${f(r1.center)}`],['2022 redraw',`<span class="${bandc(r2)}">${r2.name}</span>`,`centre ${f(r2.center)}`],
-  ['Redraw: next band up',r2.up?f(r2.up):'–',r2.up?`${sgn((r2.up/px-1)*100,1)}% away`:''],['Redraw: band floor',f(r2.down),`${sgn((r2.down/px-1)*100,1)}% away`]].map(([k,v,n])=>`<div class="kpi"><b style="font-size:18px">${v}</b><span>${k}${n?' · '+n:''}</span></div>`).join('');
+  ...(r2.k<0?[['Back inside the 2022 rainbow at',f(r2.up),`${sgn((r2.up/px-1)*100,1)}% from here`],['Furthest below since 2011?',RB.v2low?'<span class="s">Yes</span>':'No',`lowest vs trend ${RB.v2lowDate||''}`]]:[['Redraw: next band up',r2.up?f(r2.up):'–',r2.up?`${sgn((r2.up/px-1)*100,1)}% away`:''],['Redraw: band floor',f(r2.down),`${sgn((r2.down/px-1)*100,1)}% away`]])].map(([k,v,n])=>`<div class="kpi"><b style="font-size:18px">${v}</b><span>${k}${n?' · '+n:''}</span></div>`).join('');
  chip('rb',`2014: ${r1.k<0?'below':r1.name} · 2022: ${r2.name}`);
  $('rbbtns').innerHTML=[['both','Both'],['v1','Original only'],['v2','2022 redraw only']].map(([k,l])=>`<button data-rb="${k}" aria-pressed="${RB.view===k}">${l}</button>`).join('');
  $('rbleg').innerHTML=RB_NAMES.map((n,i)=>`<span><i style="background:${RB_COL[i]}"></i>${n}</span>`).reverse().join('');
