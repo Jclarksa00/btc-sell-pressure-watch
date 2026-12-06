@@ -1,3 +1,10 @@
 # BTC Sell-Pressure Watch
 
-Live dashboard for Bitcoin forced-selling pressure: liquidations, order books, top-100 wallet ledger, exchange flows, miner stress and big-holder risk. Runs entirely in the browser using free public APIs. Not financial advice.
+A live Bitcoin market-pressure dashboard plus a play-money prediction game.
+
+- **Dashboard:** liquidations, funding and open interest, options, order books, volume spikes, Coinbase premium, whale and exchange wallets, miners, DEX flow, technicals (fibs, moving averages, RSI, MACD, cycle markers), sentiment, and a buy-plan playbook. All from free public APIs, in the browser.
+- **Predict:** accounts, daily login bonus, up/down calls on the top 10 coins over 1 hour or 24 hours, leaderboard. Tokens are play money only and can't be cashed out. Backend: Supabase (see SETUP.md).
+
+Files: `src/` (source), `tools/build.py` and `tools/validate.py`, `supabase/` (database and server functions), `index.html` (generated), `privacy.html`, `terms.html`. Deployment: DEPLOY.md.
+
+Not financial advice.

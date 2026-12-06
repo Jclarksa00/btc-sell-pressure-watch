@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BTC Sell-Pressure Watch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a trading-desk risk terminal, terse and factual
+   IDEA: a field reference app: compartments down the side, collapsible cards inside, one search across all of it
+   PICTURE: mint score gauge on Overview; candles with fibs and MAs on Technicals; live tapes elsewhere
+   COLOUR and TYPE: black/white plus mint #b8f5d0, red/green only for sell/buy; Space Grotesk + Inter
+   LAYOUT: sticky header with price, score, coin, search; side nav of compartments; cards that open and close */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0b0b);--ink:light-dark(#0b0b0b,#f2f2f2);--mute:light-dark(#5b5b5b,#a4a4a4);--line:light-dark(#e4e4e4,#262626);--soft:light-dark(#f5f5f5,#151515);--mint:#b8f5d0;--sell:light-dark(#c4321c,#ff8a73);--buy:light-dark(#1d7f4e,#6fdc9c);--warn:light-dark(#9a6b00,#e5c25a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big,.kpi b{font-family:"Space Grotesk",system-ui,sans-serif}
+.mute{color:var(--mute);font-size:14px}
+button,input,select,textarea{font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px}
+button{cursor:pointer;font-weight:600}button.pri,button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid #2f9e64;outline-offset:2px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;position:sticky;top:0;background:var(--bg)}.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}.tall{max-height:460px;overflow:auto}
+code{overflow-wrap:anywhere;font-size:12px}
+.s{color:var(--sell);font-weight:600}.b{color:var(--buy);font-weight:600}.w{color:var(--warn);font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:4px 0 14px}
+.kpi{background:var(--soft);border-radius:10px;padding:12px 14px}.kpi b{display:block;font-size:24px;line-height:1.15}.kpi span{font-size:13px;color:var(--mute)}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.pill{font-size:13px;padding:2px 10px;border-radius:99px;background:var(--soft)}.pill.ok::before{content:"● ";color:var(--buy)}.pill.bad::before{content:"● ";color:var(--sell)}.pill.wait::before{content:"● ";color:#c9a227}
+.fig{position:relative;min-height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}@media(max-width:820px){.split{grid-template-columns:minmax(0,1fr)}}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+h3{margin:0 0 6px;font-size:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+header.top{position:sticky;top:0;z-index:20;background:var(--mint);color:#0b0b0b;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:10px max(2vw,14px)}
+header.top h1{font-size:20px;margin:0;line-height:1.1}
+.hdrnum{font-family:"Space Grotesk",system-ui,sans-serif;font-weight:700;font-size:20px;white-space:nowrap}
+.hdrscore{background:#0b0b0b;color:var(--mint);border-radius:99px;padding:2px 12px;font-weight:700;white-space:nowrap}
+header.top .grow{flex:1}
+header.top button,header.top input{background:transparent;color:#0b0b0b;border-color:#0b0b0b}
+header.top button,header.top input{min-height:38px;padding:0 12px;font-size:15px}html{scroll-padding-top:calc(var(--hdr,64px) + 10px)}
+header.top button[aria-pressed=true]{background:#0b0b0b;color:var(--mint)}
+#q{width:min(260px,100%)}
+.shell{display:grid;grid-template-columns:230px minmax(0,1fr);align-items:start}
+nav.side{position:sticky;top:var(--hdr,64px);max-height:calc(100vh - var(--hdr,64px));overflow:auto;border-right:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:2px}
+nav.side a{display:flex;justify-content:space-between;gap:8px;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;padding:10px 12px;border-radius:8px}
+nav.side a:hover{background:var(--soft)}nav.side a[aria-current=page]{background:var(--ink);color:var(--bg)}
+nav.side a small{font-weight:400;opacity:.65;font-size:12px}
+main{padding:18px max(2.5vw,14px) 60px;max-width:1240px}
+.panel>h2{font-size:28px;line-height:1.1;margin:0 0 4px}
+.ctx{background:var(--soft);border-left:4px solid var(--mint);border-radius:6px;padding:8px 12px;margin:8px 0 16px;font-size:14px}
+details.card{border:1px solid var(--line);border-radius:12px;margin:0 0 14px;background:var(--bg)}
+details.card>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:14px 16px;cursor:pointer;font-weight:600;font-size:17px}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::before{content:"▸";transition:transform .15s;opacity:.6}details.card[open]>summary::before{transform:rotate(90deg)}
+details.card>summary .chip{margin-left:auto;font-size:13px;font-weight:600;background:var(--soft);border-radius:99px;padding:2px 10px;white-space:nowrap}
+.cb{padding:0 16px 16px}
+.searching .panel{display:block!important}.searching .panel>h2,.searching .panel>.ctx,.searching .panel>p{display:none}
+.hidecard{display:none}
+.gauge{background:var(--mint);color:#0b0b0b;border-radius:10px;padding:18px 20px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 24px;align-items:center}
+.big{font-size:clamp(64px,10vw,120px);font-weight:700;line-height:.9}
+.verdict{font-size:19px;font-weight:600}
+.comps{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.row{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3em;gap:10px;align-items:center}
+.bar{height:12px;background:var(--line);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ink);transition:width .6s}
+.row .detail{grid-column:1/-1;margin-top:-6px}
+.check{display:grid;grid-template-columns:2em minmax(0,1fr) auto;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);align-items:start}
+.check .mk{font-weight:700;font-size:18px}.check .v{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px}
+.alert{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.glossary dt{font-weight:700;margin-top:12px}.glossary dd{margin:2px 0 0}
+@media(max-width:900px){.shell{grid-template-columns:minmax(0,1fr)}nav.side{position:sticky;top:0;z-index:10;flex-direction:row;overflow-x:auto;max-height:none;border-right:0;border-bottom:1px solid var(--line);background:var(--bg);padding:6px 8px}nav.side a{flex:none;padding:10px}nav.side a small{display:none}header.top{position:static}.gauge{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="top">
+  <h1>BTC Sell-Pressure Watch</h1>
+  <span class="hdrnum" id="hdrprice">–</span><span class="hdrscore" id="hdrscore">score –</span>
+  <span class="grow"></span>
+  <div class="actions" role="group" aria-label="Coin for liquidations, books and DEX" id="coinbtns"></div>
+  <input id="q" type="search" placeholder="Search everything ( / )" aria-label="Search cards" autocomplete="off">
+  <button id="refresh">Refresh</button><button id="snap">Copy for Claude</button><button id="notif">Alerts: off</button>
+</header>
+<textarea id="snapout" hidden readonly style="width:100%;height:120px;font:12px monospace"></textarea>
+
+<div class="shell">
+<nav class="side" id="nav" aria-label="Compartments">
+  <a href="#overview">Overview <small>1</small></a>
+  <a href="#technicals">Technicals <small>2</small></a>
+  <a href="#derivatives">Derivatives <small>3</small></a>
+  <a href="#flow">Books &amp; flow <small>4</small></a>
+  <a href="#onchain">On-chain <small>5</small></a>
+  <a href="#dex">DEX <small>6</small></a>
+  <a href="#sentiment">Sentiment <small>7</small></a>
+  <a href="#playbook">Playbook <small>8</small></a>
+  <a href="#guide">Guide <small>9</small></a>
+  <a href="#predict">Predict <small>0</small></a>
+</nav>
+<main id="main">
+
+<section class="panel" id="p-overview">
+  <h2>Overview</h2>
+  <p class="mute">The score, live alerts and the handful of numbers that matter most. Keys 1–9 and 0 switch compartments; / searches every card.</p>
+  <details class="card" open data-k="score gauge components verdict"><summary>Sell-pressure score<span class="chip" id="chip-score">–</span></summary><div class="cb">
+    <div class="gauge"><div class="big" id="score">–</div><div><div class="verdict" id="verdict">Connecting to live feeds…</div><div id="stamp" style="font-size:14px;margin-top:4px"></div><div style="font-size:14px">0 = calm · 100 = heavy forced selling</div></div></div>
+    <div class="comps" id="comps"></div>
+  </div></details>
+  <details class="card" open data-k="alerts notifications cascade whale spike"><summary>Alerts<span class="chip" id="chip-alerts">0 today</span></summary><div class="cb">
+    <p class="mute" style="margin-top:0">Raised automatically: liquidation cascades, big wallet moves, volume spikes, key price levels, buy-plan orders hit. Turn on "Alerts" in the header for desktop notifications while this page is open.</p>
+    <div id="alerts"></div>
+  </div></details>
+  <details class="card" open data-k="key numbers dashboard"><summary>Key numbers</summary><div class="cb"><div class="kpis" id="ovkpis"></div></div></details>
+  <details class="card" data-k="history score log"><summary>Score history<span class="chip" id="chip-hist"></span></summary><div class="cb">
+    <div class="fig" style="min-height:120px"><svg id="spark"></svg></div>
+    <div class="scroll"><table><thead><tr><th>Time</th><th class="num">Score</th><th class="num">Change</th><th class="num">Price</th><th class="num">Longs liq. 1h</th><th class="num">Exch. net 24h</th></tr></thead><tbody id="hist"></tbody></table></div>
+  </div></details>
+</section>
+
+<style>.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin:6px 0}.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}#cfig{min-height:420px}</style>
+<section class="panel" id="p-technicals" hidden>
+  <h2>Technicals</h2>
+  <p class="mute">Daily and weekly BTC/USDT candles from Binance: Fibonacci levels, moving averages and the standard momentum and cycle markers.</p>
+  <details class="card" open data-k="chart candles fibonacci fib moving average 50 100 200"><summary>Daily chart: fibs + 50/100/200-day<span class="chip" id="chip-chart">–</span></summary><div class="cb">
+    <div class="actions" role="group" aria-label="Range" id="rangebtns" style="margin-bottom:8px"></div>
+    <div class="kpis" id="chartkpis"></div>
+    <div class="legend"><span><i style="background:#2f9e64"></i>50-day</span><span><i style="background:#c9a227"></i>100-day</span><span><i style="background:#7a5cff"></i>200-day</span><span><i style="background:currentColor;opacity:.4"></i>Fibonacci</span></div>
+    <div class="fig" id="cfig"><svg id="csvg" aria-label="BTC daily candles with moving averages and Fibonacci levels"></svg></div>
+  </div></details>
+  <details class="card" open data-k="fibonacci levels retracement extension table"><summary>Fibonacci levels<span class="chip" id="chip-fib">–</span></summary><div class="cb">
+    <p class="mute" style="margin-top:0">From the cycle high to the lowest low since; updates by itself if a new low prints.</p>
+    <div class="scroll"><table><thead><tr><th>Level</th><th class="num">Price</th><th class="num">Distance</th></tr></thead><tbody id="fibtbl"></tbody></table></div>
+  </div></details>
+  <details class="card" open data-k="rsi macd bollinger momentum oscillator"><summary>Momentum: RSI, MACD, Bollinger<span class="chip" id="chip-mom">–</span></summary><div class="cb"><div class="kpis" id="momkpis"></div></div></details>
+  <details class="card" open data-k="200 week moving average 21 week ema mayer multiple pi cycle cycle markers bull market support band"><summary>Cycle markers: 200-week MA, bull-market band, Mayer, Pi Cycle<span class="chip" id="chip-cyc">–</span></summary><div class="cb"><div class="kpis" id="cyckpis"></div></div></details>
+  <details class="card" data-k="reference levels realized price glassnode support resistance"><summary>Reference levels<span class="chip" id="chip-ref">–</span></summary><div class="cb">
+    <p class="mute" style="margin-top:0">Levels named in research, with the date and source. Edit REF_LEVELS in the code when new ones come out.</p>
+    <div class="scroll"><table class="stack"><thead><tr><th>Level</th><th class="num">Price</th><th class="num">Distance</th><th>Source</th></tr></thead><tbody id="reftbl"></tbody></table></div>
+  </div></details>
+</section>
+
+<section class="panel" id="p-derivatives" hidden>
+  <h2>Derivatives</h2>
+  <div class="ctx" data-ctx>Liquidations show the coin picked in the header. Funding, open interest and options are BTC.</div>
+  <div class="pills" id="liqfeeds"></div><div class="pills" id="derivfeeds"></div>
+  <details class="card" open data-k="liquidations forced cascade longs shorts tape"><summary>Live liquidations<span class="chip" id="chip-liq">–</span></summary><div class="cb">
+    <div class="kpis" id="liqkpis"></div>
+    <div class="tall scroll"><table><thead><tr><th>Time</th><th>Exchange</th><th>Coin</th><th>Liquidated</th><th class="num">Size</th><th class="num">Price</th><th class="num">USD</th></tr></thead><tbody id="liqtape"></tbody></table></div>
+  </div></details>
+  <details class="card" open data-k="funding rate open interest leverage perpetual binance bybit okx deribit hyperliquid"><summary>Funding and open interest by exchange<span class="chip" id="chip-fund">–</span></summary><div class="cb">
+    <div class="kpis" id="fundkpis"></div>
+    <div class="scroll"><table><thead><tr><th>Exchange</th><th class="num">Funding / yr</th><th class="num">Open interest</th><th>Read</th></tr></thead><tbody id="fundtbl"></tbody></table></div>
+  </div></details>
+  <details class="card" open data-k="options put call ratio dvol implied volatility deribit"><summary>Options: put/call and implied volatility<span class="chip" id="chip-opt">–</span></summary><div class="cb"><div class="kpis" id="optkpis"></div></div></details>
+</section>
+
+<section class="panel" id="p-flow" hidden>
+  <h2>Books &amp; flow</h2>
+  <div class="ctx" data-ctx>Order books show the coin picked in the header. Spikes and premium are BTC.</div>
+  <div class="pills" id="bookfeeds"></div>
+  <details class="card" open data-k="order book depth bids asks walls imbalance"><summary>Order books: Coinbase, Kraken, Bitstamp<span class="chip" id="chip-book">–</span></summary><div class="cb">
+    <div class="kpis" id="bookkpis"></div>
+    <div class="split">
+      <div><div class="fig"><svg id="depth" aria-label="Cumulative depth chart"></svg></div><p class="mute">Cumulative USD within 5% of mid. Green: bids. Red: asks.</p></div>
+      <div class="scroll"><table><thead><tr><th>Exchange</th><th class="num">Mid</th><th class="num">Bids 2%</th><th class="num">Asks 2%</th><th class="num">Coverage</th></tr></thead><tbody id="booktbl"></tbody></table>
+      <h3 style="margin-top:16px">Biggest walls within 5%</h3><table><thead><tr><th>Side</th><th>Exchange</th><th class="num">Price</th><th class="num">Size</th><th class="num">USD</th></tr></thead><tbody id="walls"></tbody></table></div>
+    </div>
+  </div></details>
+  <details class="card" open data-k="volume spikes taker sells binance coinbase okx panic"><summary>Volume spikes on the big exchanges<span class="chip" id="chip-spike">–</span></summary><div class="cb">
+    <p class="mute" style="margin-top:0">Hours with at least 4× an exchange's normal volume over the last week. "Taker sells" is the share of Binance volume where sellers hit bids.</p>
+    <div class="kpis" id="spikekpis"></div>
+    <div class="tall scroll"><table><thead><tr><th>Hour</th><th>Exchange</th><th class="num">× normal</th><th class="num">Volume</th><th class="num">Price move</th><th class="num">Taker sells</th></tr></thead><tbody id="spiketbl"></tbody></table></div>
+  </div></details>
+  <details class="card" open data-k="coinbase premium us demand spread"><summary>Coinbase premium (US demand)<span class="chip" id="chip-prem">–</span></summary><div class="cb"><div class="kpis" id="premkpis"></div><p class="mute">Coinbase BTC-USD vs Binance BTC-USDT. Positive = US buyers paying up; negative = US selling. Treats USDT as $1.</p></div></details>
+</section>
+
+<section class="panel" id="p-onchain" hidden>
+  <h2>On-chain</h2>
+  <p class="mute">Whale wallets, exchange storage, miners and the big corporate holders.</p>
+  <div class="pills" id="whalefeeds"></div>
+  <details class="card" open data-k="whales top 100 ledger rich list wallets moves government"><summary>Whale ledger and rich list<span class="chip" id="chip-whale">–</span></summary><div class="cb">
+    <div class="kpis" id="whalekpis"></div>
+    <div class="split">
+      <div><h3>Ledger</h3><div class="tall scroll"><table><thead><tr><th>Time</th><th>Wallet</th><th class="num">Change BTC</th><th class="num">USD</th><th>Status</th></tr></thead><tbody id="ledger"></tbody></table></div></div>
+      <div><h3>Rich list</h3><form class="actions" id="addForm" style="margin-bottom:8px"><input id="addr" placeholder="Add any address" autocomplete="off" spellcheck="false" style="flex:1"><button class="pri" type="submit">Add</button></form>
+      <div class="tall scroll"><table><thead><tr><th>#</th><th>Wallet</th><th class="num">BTC</th><th class="num">7d net</th><th>Last move</th><th></th></tr></thead><tbody id="rich"></tbody></table></div></div>
+    </div>
+  </div></details>
+  <details class="card" open data-k="exchange wallets inflow outflow rotation binance bitfinex robinhood okx kraken"><summary>Exchange wallets: in, out, rotated<span class="chip" id="chip-ex">–</span></summary><div class="cb">
+    <p class="mute" style="margin-top:0">A sample of labelled exchange wallets, not a total. A 100+ BTC send to one unknown address counts as "Rotated" (the exchange moving its own coins) and the new address is followed automatically.</p>
+    <div class="kpis" id="exkpis"></div>
+    <div class="scroll"><table class="stack"><thead><tr><th>Wallet</th><th class="num">Balance</th><th class="num">In 24h</th><th class="num">Out 24h</th><th class="num">Net 24h</th><th class="num">Net 7d</th><th class="num">Rotated 24h</th><th>Window</th></tr></thead><tbody id="extbl"></tbody></table></div>
+  </div></details>
+  <details class="card" open data-k="miners hash ribbon difficulty hashrate fees network"><summary>Miners and network<span class="chip" id="chip-miner">–</span></summary><div class="cb"><div class="kpis" id="minerkpis"></div></div></details>
+  <details class="card" data-k="treasury companies strategy mstr metaplanet galaxy trump media mt gox holders"><summary>Big holders and what could force them to sell</summary><div class="cb">
+    <p class="mute" style="margin-top:0">Company figures from public reports as of Dec 6, 2026. "Underwater" uses the live price.</p>
+    <div class="scroll"><table class="stack"><thead><tr><th>Holder</th><th class="num">BTC</th><th class="num">Avg cost</th><th class="num">Underwater</th><th>Forced-sale route</th><th>Watch for</th></tr></thead><tbody id="treas"></tbody></table></div>
+  </div></details>
+</section>
+
+<section class="panel" id="p-dex" hidden>
+  <h2>DEX</h2>
+  <div class="ctx" data-ctx>Hyperliquid whale trades cover BTC, ETH and SOL; the buy/sell totals are BTC.</div>
+  <div class="pills" id="dexfeeds"></div>
+  <details class="card" open data-k="hyperliquid dex whale trades tape on-chain futures"><summary>Hyperliquid whale trades (≥ $250K)<span class="chip" id="chip-dex">–</span></summary><div class="cb">
+    <div class="kpis" id="dexkpis"></div>
+    <div class="tall scroll"><table><thead><tr><th>Time</th><th>Coin</th><th>Side</th><th class="num">Price</th><th class="num">USD</th></tr></thead><tbody id="dextape"></tbody></table></div>
+  </div></details>
+  <details class="card" open data-k="spot dex volume uniswap pancakeswap defillama"><summary>Top spot DEXs by 24h volume</summary><div class="cb"><div class="scroll"><table><thead><tr><th>DEX</th><th class="num">24h</th><th class="num">vs yesterday</th></tr></thead><tbody id="dextbl"></tbody></table></div></div></details>
+</section>
+
+<section class="panel" id="p-sentiment" hidden>
+  <h2>Sentiment</h2>
+  <p class="mute">Mood, dry powder and market share, plus the latest outside research.</p>
+  <details class="card" open data-k="fear greed index sentiment mood"><summary>Fear &amp; Greed, last 30 days<span class="chip" id="chip-fng">–</span></summary><div class="cb"><div class="fig" style="min-height:150px"><svg id="fngsvg" aria-label="Fear and Greed index, 30 days"></svg></div></div></details>
+  <details class="card" open data-k="stablecoin supply dry powder usdt usdc dominance market cap"><summary>Dry powder and dominance<span class="chip" id="chip-stab">–</span></summary><div class="cb"><div class="kpis" id="stabkpis"></div></div></details>
+  <details class="card" open data-k="research glassnode tradingview reddit twitter x notes"><summary>Research notes<span class="chip">Dec 6, 2026</span></summary><div class="cb">
+    <p class="mute" style="margin-top:0">Pulled by Claude from published research. Ask Claude to refresh these; the page can't read Glassnode, X, Reddit or TradingView itself.</p>
+    <ul>
+      <li><b>Glassnode, Dec 5–6:</b> record realized losses, $4B Thursday and $5B Friday, about $9B in two days, mostly coins bought in the last two years.</li>
+      <li><b>Glassnode, Dec 1:</b> leaned bullish while $54K–$59K held; a weekly close below $54K "could open a multi-year downtrend". Price is now below it. Four of nine cycle-bottom signals had fired.</li>
+      <li><b>Glassnode, late Nov:</b> realized price near $53.7K was the downside target if $62K–$66K broke. It broke.</li>
+      <li><b>TradingView:</b> popular ideas watch $39K–$40K (a 0.786 retracement on their swing) for a bounce; several note a weekly close below the 200-week MA near $68K.</li>
+      <li><b>Social:</b> CoinMarketCap's Fear &amp; Greed hit record lows of 4 (Dec 4) and 2 (Dec 5); the selling was tied to a misread quantum-computing advisory.</li>
+    </ul>
+    <div class="actions"><a href="https://research.glassnode.com/">Glassnode research</a> · <a href="https://www.tradingview.com/symbols/BTCUSD/ideas/">TradingView BTC ideas</a> · <a href="https://www.reddit.com/r/Bitcoin/">r/Bitcoin</a> · <a href="https://x.com/search?q=%24BTC&amp;f=live">X: $BTC live</a></div>
+  </div></details>
+</section>
+
+<section class="panel" id="p-playbook" hidden>
+  <h2>Playbook</h2>
+  <p class="mute">Your $5,000 staged-buy plan, checked against live prices, plus the bottom and trend-change checklists. The page can't see your exchange account: "Filled" means the price reached your order, not that it executed.</p>
+  <details class="card" open data-k="buy plan tranches limit orders dca ladder 5000"><summary>Buy plan ($5,000)<span class="chip" id="chip-plan">–</span></summary><div class="cb">
+    <div class="kpis" id="plankpis"></div>
+    <div class="scroll"><table class="stack"><thead><tr><th>Tranche</th><th class="num">Amount</th><th>Rule</th><th>Status</th></tr></thead><tbody id="plantbl"></tbody></table></div>
+  </div></details>
+  <details class="card" open data-k="bottom signals checklist capitulation"><summary>Bottom-signal checklist<span class="chip" id="chip-bottom">–</span></summary><div class="cb"><p class="mute" style="margin-top:0">Conditions that showed up near past cycle lows. More checks = closer to the kind of conditions bottoms form in; it never times the exact low.</p><div id="bottomlist"></div></div></details>
+  <details class="card" open data-k="trend change confirmation reversal checklist"><summary>Trend-change confirmations<span class="chip" id="chip-conf">–</span></summary><div class="cb"><p class="mute" style="margin-top:0">What would say the downtrend is turning. These come after a bottom, not before it.</p><div id="conflist"></div></div></details>
+  <details class="card" data-k="notes journal"><summary>My notes</summary><div class="cb"><textarea id="notes" style="width:100%;min-height:160px;padding:10px" placeholder="Trade journal, reasons, rules. Saved in this browser only."></textarea></div></details>
+</section>
+
+<section class="panel" id="p-guide" hidden>
+  <h2>Guide</h2>
+  <p class="mute">What each marker means and how to read it. Search finds these too.</p>
+  <details class="card" open data-k="guide derivatives liquidations funding open interest options dvol"><summary>Derivatives markers</summary><div class="cb"><dl class="glossary">
+    <dt>Liquidations</dt><dd>Leveraged positions closed by force. Long liquidations are forced sells and can cascade: each one pushes price into the next. A burst of long liquidations followed by calm often marks a local low.</dd>
+    <dt>Funding rate</dt><dd>What longs pay shorts (positive) or shorts pay longs (negative) on perpetual futures, shown per year. High positive = crowded longs at risk; negative during a crash = shorts crowded, fuel for a squeeze up.</dd>
+    <dt>Open interest</dt><dd>Total open futures positions. Rising OI with falling price means new shorts piling in; falling OI means positions closing (a flush).</dd>
+    <dt>Put/call ratio</dt><dd>Open put options ÷ open call options on Deribit. Above 1 = traders paying for crash protection, typical near fear peaks.</dd>
+    <dt>DVOL</dt><dd>Deribit's implied-volatility index, the crypto "VIX". Spikes above ~80 come with panics; a falling DVOL as price stabilises is a calming sign.</dd>
+  </dl></div></details>
+  <details class="card" data-k="guide technicals fibonacci moving average rsi macd bollinger mayer pi cycle 200 week"><summary>Technical markers</summary><div class="cb"><dl class="glossary">
+    <dt>Fibonacci retracements</dt><dd>Ratios of the move from cycle high to cycle low (23.6%, 38.2%, 50%, 61.8%, 78.6%) where bounces often stall. Extensions below 0% are targets if the low breaks. Levels depend on which swing you measure.</dd>
+    <dt>50/100/200-day moving averages</dt><dd>Average close over that many days. Price below all three is a downtrend; the 50 below the 200 is a "death cross". Reclaiming the 50-day is the first repair step.</dd>
+    <dt>200-week moving average</dt><dd>The four-year average price. Past bear markets bottomed at or below it; long stays under it are rare.</dd>
+    <dt>Bull-market support band</dt><dd>The 20-week SMA and 21-week EMA. In bull markets price holds above it; reclaiming it after a bear market has marked trend changes.</dd>
+    <dt>RSI (14)</dt><dd>Momentum from 0 to 100. Below 30 is oversold. Weekly RSI under 30 has been rare and has lined up with cycle lows.</dd>
+    <dt>MACD</dt><dd>Difference between 12- and 26-day trend lines, with a 9-day signal. A cross above the signal after a long fall is an early momentum turn.</dd>
+    <dt>Bollinger %B</dt><dd>Where price sits within a 20-day band two standard deviations wide. Below 0 = outside the lower band, stretched.</dd>
+    <dt>Mayer Multiple</dt><dd>Price ÷ 200-day average. Under 0.8 has been historically cheap; under 0.6 has only happened near major lows.</dd>
+    <dt>Pi Cycle</dt><dd>111-day average ÷ (2 × 350-day average). When it crosses 1 from below it has marked cycle tops; far below 1 means nowhere near a top.</dd>
+  </dl></div></details>
+  <details class="card" data-k="guide on-chain flow exchange whale realized price hash ribbon coinbase premium stablecoin dominance volume"><summary>Flow and on-chain markers</summary><div class="cb"><dl class="glossary">
+    <dt>Order book imbalance</dt><dd>Bids minus asks resting within 2% of price, as a share of both. Negative = more sell orders waiting; it can flip in seconds, so read it as a mood, not a wall.</dd>
+    <dt>Volume spikes and taker sells</dt><dd>Hours far above normal volume. Spikes on red candles with taker sells above ~55% are panic selling; spikes on green candles are dip-buying.</dd>
+    <dt>Coinbase premium</dt><dd>US price vs offshore price. A persistent negative premium means US investors (and ETFs) are net sellers.</dd>
+    <dt>Exchange flows</dt><dd>Coins moving onto exchanges are usually headed for sale; off exchanges, into storage. Exchanges also shuffle coins between their own wallets, which the page labels "Rotated".</dd>
+    <dt>Whale ledger</dt><dd>Balance changes of the biggest wallets each block. A government or long-dormant wallet moving is a headline risk; exchange wallets move constantly.</dd>
+    <dt>Realized price</dt><dd>The average price every coin last moved at, the market-wide cost basis (Glassnode). Trading below it means the average holder is at a loss, which has happened only near cycle lows.</dd>
+    <dt>Hash ribbon</dt><dd>30-day vs 60-day average hashrate. Under 1 means miners are switching off, and usually selling coins to pay bills. Crossing back above 1 has marked the end of miner capitulation.</dd>
+    <dt>Stablecoin supply</dt><dd>Dollars parked in USDT, USDC and others: buying power on the sidelines. Growing supply during a crash means cash is waiting to come in.</dd>
+    <dt>BTC dominance</dt><dd>Bitcoin's share of total crypto value. It usually rises in fear as money leaves smaller coins first.</dd>
+    <dt>Fear &amp; Greed</dt><dd>A 0–100 mood index. Single digits are rare and have come near local lows, but the mood can stay there for weeks.</dd>
+  </dl></div></details>
+  <details class="card" data-k="guide score how it works weights"><summary>How the score works</summary><div class="cb"><p style="margin-top:0">Each component is scaled 0–100 and weighted: liquidations and exchange flow 20% each, leverage and whales 15%, order books, spot selling, miners and treasuries 10% each. Components with no data are left out and the rest re-weighted. The weights are judgment calls, not back-tested; treat the score as a pressure gauge, not a buy or sell signal.</p></div></details>
+</section>
+
+<style>
+.assetgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+button.asset{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px;min-height:0;font-weight:400;background:var(--soft);border-color:var(--line);color:var(--ink)}
+button.asset[aria-pressed=true]{outline:3px solid #2f9e64;outline-offset:-1px;background:var(--soft);color:var(--ink)}
+button.asset .sym{font-family:"Space Grotesk",system-ui,sans-serif;font-weight:700;font-size:20px}button.asset .nm{font-size:13px;color:var(--mute)}button.asset .px{font-weight:600;font-variant-numeric:tabular-nums}
+.crowd{display:block;width:100%;height:6px;border-radius:3px;background:var(--sell);overflow:hidden;margin-top:6px}.crowd i{display:block;height:100%;background:var(--buy)}
+.dirb.up[aria-pressed=true]{background:var(--buy);border-color:var(--buy);color:#fff}.dirb.dn[aria-pressed=true]{background:var(--sell);border-color:var(--sell);color:#fff}
+.authf{display:grid;gap:10px;max-width:380px}.authf label{display:grid;gap:4px;font-size:14px;font-weight:600}
+a.btnlink{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:600}
+button:disabled{opacity:.5;cursor:not-allowed}
+</style>
+<section class="panel" id="p-predict" hidden>
+  <h2>Predict</h2>
+  <p class="mute">Call up or down on the top 10 coins over 1 hour or 24 hours. A right call pays 1.9× your stake. Tokens are play money only: they can't be cashed out, traded or redeemed for anything.</p>
+  <div class="ctx" id="pm-setup" hidden></div>
+  <details class="card" open data-k="account login sign up log in password tokens daily bonus streak"><summary>Account<span class="chip" id="chip-acct">–</span></summary><div class="cb" id="pm-acct"></div></details>
+  <details class="card" open data-k="predict call up down top 10 coins stake prediction market"><summary>Make a call<span class="chip" id="chip-pm">–</span></summary><div class="cb"><div class="assetgrid" id="pm-assets"></div><div id="pm-form"></div></div></details>
+  <details class="card" open data-k="my predictions calls open results history"><summary>My calls<span class="chip" id="chip-mine">–</span></summary><div class="cb">
+    <h3>Open</h3><div class="scroll"><table class="stack"><thead><tr><th>Call</th><th class="num">Stake</th><th class="num">Entry</th><th class="num">Now</th><th>Right now</th><th class="num">Closes in</th></tr></thead><tbody id="pm-open"></tbody></table></div>
+    <h3 style="margin-top:16px">Finished</h3><div class="tall scroll"><table class="stack"><thead><tr><th>Placed</th><th>Call</th><th class="num">Entry → exit</th><th class="num">Stake</th><th>Result</th></tr></thead><tbody id="pm-past"></tbody></table></div>
+  </div></details>
+  <details class="card" open data-k="leaderboard rank top players win rate"><summary>Leaderboard<span class="chip" id="chip-lb">–</span></summary><div class="cb"><div class="scroll"><table><thead><tr><th class="num">#</th><th>Player</th><th class="num">Tokens</th><th class="num">Win rate</th><th class="num">Calls</th></tr></thead><tbody id="pm-lb"></tbody></table></div></div></details>
+  <details class="card" data-k="token packs buy shop purchase"><summary>Token packs</summary><div class="cb" id="pm-packs"></div></details>
+  <details class="card" id="pm-admincard" hidden data-k="admin users accounts emails players owner"><summary>Admin: players<span class="chip" id="chip-admin">–</span></summary><div class="cb">
+    <p class="mute" style="margin-top:0">Only accounts listed in the admins table see this. Passwords are never shown or stored readable: Supabase keeps only one-way bcrypt hashes.</p>
+    <div class="kpis" id="pm-adstats"></div>
+    <div class="actions" style="margin-bottom:8px"><input id="pm-adq" type="search" placeholder="Filter by username or email" style="flex:1"><button data-act="adminref">Refresh</button></div>
+    <div class="tall scroll"><table class="stack"><thead><tr><th>Username</th><th>Email</th><th>Joined</th><th>Last login</th><th class="num">Tokens</th><th class="num">W–L</th><th class="num">Open</th></tr></thead><tbody id="pm-adusers"></tbody></table></div>
+  </div></details>
+  <details class="card" data-k="rules how it works terms payout refund"><summary>Rules</summary><div class="cb"><ul>
+    <li>New accounts start with 1,000 tokens. Log in each day for a bonus: 100 tokens, +20 for each day of your streak, up to 220.</li>
+    <li>Pick a coin, up or down, 1 hour or 24 hours, and a stake of 10 to 100,000 tokens. Up to 25 open calls at a time.</li>
+    <li>The server locks the entry price when you place the call and reads the exit price at the close. Prices come from CoinGecko, updated every minute.</li>
+    <li>A right call pays 1.9× your stake. If the price moved less than 0.01%, your stake comes back. If no price arrives within 30 minutes of the close, your stake comes back.</li>
+    <li>The crowd bar shows how open calls on each coin lean, weighted by stake.</li>
+    <li>Tokens are play money for this game only. They can't be cashed out, sold, transferred or exchanged for anything of value. Nothing here is financial advice.</li>
+  </ul></div></details>
+  <p class="mute"><a href="terms.html">Terms</a> · <a href="privacy.html">Privacy Policy</a></p>
+</section>
+
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+{{SCRIPT}}
+</script>
+</body>
+</html>

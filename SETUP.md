@@ -31,7 +31,20 @@ Tokens are play money only. They can't be cashed out, traded or redeemed for any
    and add the same address to **Redirect URLs**.
 2. **Authentication → Providers → Email** is on by default. New players confirm their email before logging in.
 
-## 5. Token packs (optional, later)
+## 5. Make yourself admin
+After you sign up in the Predict tab and confirm your email, run this in **SQL Editor** with your email:
+```sql
+insert into public.admins (user_id) select id from auth.users where email = 'you@example.com';
+```
+Reload the page: an **Admin: players** card appears in the Predict tab with every account's username, email, join date, last login and tokens. Passwords are never visible to anyone: Supabase stores only one-way bcrypt hashes.
+
+## 6. Before opening to the public
+- **Email sending:** Supabase's built-in email is for testing and only sends a few emails per hour. Under **Authentication → Emails → SMTP Settings**, connect a real sender (Resend, Postmark or SendGrid all have free tiers) or sign-ups will stall.
+- **Bot protection:** under **Authentication → Attack Protection**, turn on CAPTCHA (Cloudflare Turnstile is free). Tell Claude the site key so the sign-up form can show it.
+- **Passwords:** under **Authentication → Providers → Email**, set minimum length to 8 or more.
+- **Contact email:** put a real contact address in `privacy.html` and `terms.html` (the highlighted spot at the top).
+
+## 7. Token packs (optional, later)
 Packs stay "coming soon" until this is done.
 1. In Stripe, create three Payment Links (Starter 1,000 / Trader 6,000 / Whale 15,000 tokens).
 2. Deploy `supabase/functions/stripe-webhook/index.ts` as `stripe-webhook` (Verify JWT off) with secrets

@@ -225,3 +225,52 @@ revoke execute on function public.claim_daily(), public.place_prediction(text, t
   public.resolve_predictions(), public.credit_purchase(uuid, bigint, text, int), public.handle_new_user() from public, anon, authenticated;
 grant execute on function public.claim_daily(), public.place_prediction(text, text, bigint, int) to authenticated;
 grant execute on function public.get_crowd() to anon, authenticated;
+
+-- ---------- admins: owner-only view of accounts (never passwords; Supabase stores only bcrypt hashes) ----------
+create table if not exists public.admins (user_id uuid primary key references auth.users(id) on delete cascade);
+alter table public.admins enable row level security;
+revoke all on public.admins from anon, authenticated;
+
+create or replace function public.is_admin() returns boolean
+language sql security definer set search_path = public stable as $$
+  select exists (select 1 from public.admins where user_id = auth.uid())
+$$;
+
+create or replace function public.admin_users() returns table (
+  username text, email text, created_at timestamptz, last_sign_in_at timestamptz, email_confirmed boolean,
+  tokens bigint, wins int, losses int, open_calls bigint)
+language plpgsql security definer set search_path = public, auth stable as $$
+begin
+  if not public.is_admin() then raise exception 'Admins only'; end if;
+  return query
+    select p.username, u.email::text, u.created_at, u.last_sign_in_at, u.email_confirmed_at is not null,
+           p.tokens, p.wins, p.losses,
+           (select count(*) from public.predictions x where x.user_id = p.id and x.status = 'open')
+    from public.profiles p join auth.users u on u.id = p.id
+    order by u.created_at desc;
+end $$;
+
+create or replace function public.admin_stats() returns json
+language plpgsql security definer set search_path = public, auth stable as $$
+begin
+  if not public.is_admin() then raise exception 'Admins only'; end if;
+  return json_build_object(
+    'players', (select count(*) from public.profiles),
+    'new_24h', (select count(*) from auth.users where created_at > now() - interval '24 hours'),
+    'active_24h', (select count(*) from auth.users where last_sign_in_at > now() - interval '24 hours'),
+    'open_calls', (select count(*) from public.predictions where status = 'open'),
+    'calls_24h', (select count(*) from public.predictions where created_at > now() - interval '24 hours'),
+    'tokens_in_play', (select coalesce(sum(tokens), 0) from public.profiles),
+    'packs_sold', (select count(*) from public.purchases));
+end $$;
+
+-- ---------- players can delete their own account and all its data ----------
+create or replace function public.delete_my_account() returns void
+language plpgsql security definer set search_path = public, auth as $$
+begin
+  if auth.uid() is null then raise exception 'Log in first'; end if;
+  delete from auth.users where id = auth.uid();
+end $$;
+
+revoke execute on function public.is_admin(), public.admin_users(), public.admin_stats(), public.delete_my_account() from public, anon, authenticated;
+grant execute on function public.is_admin(), public.admin_users(), public.admin_stats(), public.delete_my_account() to authenticated;

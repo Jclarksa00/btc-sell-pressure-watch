@@ -303,6 +303,12 @@ button:disabled{opacity:.5;cursor:not-allowed}
   </div></details>
   <details class="card" open data-k="leaderboard rank top players win rate"><summary>Leaderboard<span class="chip" id="chip-lb">–</span></summary><div class="cb"><div class="scroll"><table><thead><tr><th class="num">#</th><th>Player</th><th class="num">Tokens</th><th class="num">Win rate</th><th class="num">Calls</th></tr></thead><tbody id="pm-lb"></tbody></table></div></div></details>
   <details class="card" data-k="token packs buy shop purchase"><summary>Token packs</summary><div class="cb" id="pm-packs"></div></details>
+  <details class="card" id="pm-admincard" hidden data-k="admin users accounts emails players owner"><summary>Admin: players<span class="chip" id="chip-admin">–</span></summary><div class="cb">
+    <p class="mute" style="margin-top:0">Only accounts listed in the admins table see this. Passwords are never shown or stored readable: Supabase keeps only one-way bcrypt hashes.</p>
+    <div class="kpis" id="pm-adstats"></div>
+    <div class="actions" style="margin-bottom:8px"><input id="pm-adq" type="search" placeholder="Filter by username or email" style="flex:1"><button data-act="adminref">Refresh</button></div>
+    <div class="tall scroll"><table class="stack"><thead><tr><th>Username</th><th>Email</th><th>Joined</th><th>Last login</th><th class="num">Tokens</th><th class="num">W–L</th><th class="num">Open</th></tr></thead><tbody id="pm-adusers"></tbody></table></div>
+  </div></details>
   <details class="card" data-k="rules how it works terms payout refund"><summary>Rules</summary><div class="cb"><ul>
     <li>New accounts start with 1,000 tokens. Log in each day for a bonus: 100 tokens, +20 for each day of your streak, up to 220.</li>
     <li>Pick a coin, up or down, 1 hour or 24 hours, and a stake of 10 to 100,000 tokens. Up to 25 open calls at a time.</li>
@@ -311,6 +317,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
     <li>The crowd bar shows how open calls on each coin lean, weighted by stake.</li>
     <li>Tokens are play money for this game only. They can't be cashed out, sold, transferred or exchanged for anything of value. Nothing here is financial advice.</li>
   </ul></div></details>
+  <p class="mute"><a href="terms.html">Terms</a> · <a href="privacy.html">Privacy Policy</a></p>
 </section>
 
 </main>
@@ -916,8 +923,8 @@ async function pmLoad(){const sb=PM.sb;if(!sb)return;
   PM.assets=(as.data||[]).map(a=>({...a,...pm[a.symbol]})).filter(a=>a.price);
   PM.crowd=Object.fromEntries((cr.data||[]).map(x=>[x.symbol,x]));PM.lb=lb.data||[];
   if(!PM.sym||!PM.assets.some(a=>a.symbol===PM.sym))PM.sym=PM.assets[0]?PM.assets[0].symbol:null;
-  if(PM.me){const[p,m]=await Promise.all([sb.from('profiles').select('*').eq('id',PM.me.id).maybeSingle(),sb.from('predictions').select('*').order('created_at',{ascending:false}).limit(80)]);PM.prof=p.data;PM.mine=m.data||[]}
-  else{PM.prof=null;PM.mine=[]}
+  if(PM.me){const[p,m]=await Promise.all([sb.from('profiles').select('*').eq('id',PM.me.id).maybeSingle(),sb.from('predictions').select('*').order('created_at',{ascending:false}).limit(80)]);PM.prof=p.data;PM.mine=m.data||[];if(PM.admin==null){const ad=await sb.rpc('is_admin');PM.admin=!!ad.data}if(PM.admin)pmAdmin()}
+  else{PM.prof=null;PM.mine=[];PM.admin=null;$('pm-admincard').hidden=true}
  }catch(e){pmSay('Could not reach the game server: '+pmE(e),'s')}
  renderPm();
 }
@@ -931,12 +938,14 @@ function renderPmAcct(){
   const today=new Date().toISOString().slice(0,10),claimed=p&&p.last_daily===today;
   box.innerHTML=`<div class="kpis"><div class="kpi"><b>${p?esc(p.username):'…'}</b><span>${esc(PM.me.email||'')}</span></div><div class="kpi"><b>${p?fmt(p.tokens):'…'}</b><span>tokens</span></div>
    <div class="kpi"><b>${p?p.streak:0} day${p&&p.streak===1?'':'s'}</b><span>login streak</span></div><div class="kpi"><b>${p?`${p.wins}–${p.losses}`:'–'}</b><span>wins–losses</span></div></div>
-   <div class="actions"><button data-act="daily" ${claimed?'disabled':''}>${claimed?'Daily bonus claimed · back tomorrow (UTC)':'Claim daily bonus'}</button><button data-act="logout">Log out</button></div>${amsgHtml()}`;
+   <div class="actions"><button data-act="daily" ${claimed?'disabled':''}>${claimed?'Daily bonus claimed · back tomorrow (UTC)':'Claim daily bonus'}</button><button data-act="logout">Log out</button></div>${amsgHtml()}
+   <details style="margin-top:14px"><summary class="mute" style="cursor:pointer">Delete my account</summary><p class="mute">This permanently deletes your login, tokens and every call. It can't be undone. Type DELETE to confirm.</p><div class="actions"><input id="pm-del" autocomplete="off" aria-label="Type DELETE to confirm" style="width:10em"><button data-act="delete">Delete account</button></div></details>`;
   chip('acct',p?`${esc(p.username)} · ${fmt(p.tokens)} tokens`:'…');return}
  const m=PM.mode,title={login:'Log in',signup:'Create account',reset:'Reset password',newpass:'Set a new password'}[m];
  box.innerHTML=`<form id="pm-auth" class="authf">
   ${m==='signup'?'<label>Username<input name="username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+" autocomplete="username" title="3–20 letters, numbers or _"></label>':''}
   ${m!=='newpass'?'<label>Email<input name="email" type="email" required autocomplete="email"></label>':''}
+  ${m==='signup'?'<label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input name="agree" type="checkbox" required style="min-height:0;width:20px;height:20px;margin-top:2px"> I am 18 or older and agree to the <a href="terms.html" target="_blank">Terms</a> and <a href="privacy.html" target="_blank">Privacy Policy</a>.</label>':''}
   ${m!=='reset'?`<label>${m==='newpass'?'New password':'Password'}<input name="password" type="password" required minlength="8" autocomplete="${m==='login'?'current-password':'new-password'}"></label>`:''}
   <button class="pri" type="submit">${title}</button></form>
   <div class="actions" style="margin-top:8px">${m!=='login'?'<button data-act="mode" data-v="login">I have an account</button>':''}${m!=='signup'?'<button data-act="mode" data-v="signup">Create account</button>':''}${m==='login'?'<button data-act="mode" data-v="reset">Forgot password</button>':''}</div>
@@ -975,6 +984,14 @@ function renderPmMine(){
 function renderPmLb(){const me=PM.prof&&PM.prof.username;
  $('pm-lb').innerHTML=PM.lb.length?PM.lb.map((p,i)=>{const n=p.wins+p.losses;return`<tr${p.username===me?' style="background:var(--soft)"':''}><td class="num">${i+1}</td><td><b>${esc(p.username)}</b></td><td class="num">${fmt(p.tokens)}</td><td class="num">${n?fmt(p.wins/n*100,0)+'%':'–'}</td><td class="num">${n}</td></tr>`}).join(''):'<tr><td colspan="5" class="mute">No players yet.</td></tr>';
  const rank=me?PM.lb.findIndex(p=>p.username===me)+1:0;chip('lb',rank?`you're #${rank}`:`top ${PM.lb.length}`)}
+async function pmAdmin(){const card=$('pm-admincard');card.hidden=false;
+ const [st,us]=await Promise.all([PM.sb.rpc('admin_stats'),PM.sb.rpc('admin_users')]);
+ if(st.error||us.error){$('pm-adstats').innerHTML=`<p class="s">${esc(pmE(st.error||us.error))}</p>`;return}
+ const s=st.data,u=us.data||[],q=($('pm-adq')&&$('pm-adq').value||'').toLowerCase();
+ const rows=u.filter(x=>!q||(x.username+' '+x.email).toLowerCase().includes(q));
+ $('pm-adstats').innerHTML=[['Players',s.players],['New, 24h',s.new_24h],['Active, 24h',s.active_24h],['Open calls',s.open_calls],['Calls, 24h',s.calls_24h],['Tokens in play',fmt(s.tokens_in_play)],['Packs sold',s.packs_sold]].map(([k,v])=>`<div class="kpi"><b>${v}</b><span>${k}</span></div>`).join('');
+ $('pm-adusers').innerHTML=rows.slice(0,500).map(x=>`<tr><td><b>${esc(x.username)}</b></td><td>${esc(x.email)}${x.email_confirmed?'':' <span class="w">unconfirmed</span>'}</td><td>${new Date(x.created_at).toLocaleDateString()}</td><td>${x.last_sign_in_at?ago(new Date(x.last_sign_in_at)/1000):'never'}</td><td class="num">${fmt(x.tokens)}</td><td class="num">${x.wins}–${x.losses}</td><td class="num">${x.open_calls}</td></tr>`).join('')||'<tr><td colspan="7" class="mute">No matches.</td></tr>';
+ chip('admin',`${s.players} players`)}
 function renderPmPacks(){$('pm-packs').innerHTML=`<div class="kpis">${PACKS.map(p=>`<div class="kpi"><b>${fmt(p.t)} tokens</b><span>${p.n} pack · ${p.price}</span><div style="margin-top:8px">${p.link&&PM.me?`<a class="pri btnlink" href="${esc(p.link)}?client_reference_id=${encodeURIComponent(PM.me.id)}&prefilled_email=${encodeURIComponent(PM.me.email||'')}">Buy</a>`:`<button disabled>${p.link?'Log in to buy':'Coming soon'}</button>`}</div></div>`).join('')}</div>
  <p class="mute">Tokens are play money for this game only. They can't be cashed out, sold, transferred or exchanged for anything of value, and purchases are final.</p>`}
 document.getElementById('p-predict').addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const act=b.dataset.act,v=b.dataset.v;
@@ -985,6 +1002,9 @@ document.getElementById('p-predict').addEventListener('click',async e=>{const b=
  else if(act==='mode'){PM.mode=v;PM.acctKey='';pmASay('');renderPmAcct()}
  else if(act==='logout'){await PM.sb.auth.signOut();PM.mode='login';PM.acctKey='';pmASay('');pmSay('')}
  else if(act==='daily'){await pmDaily()}
+ else if(act==='delete'){if(($('pm-del').value||'').trim()!=='DELETE'){pmASay('Type DELETE in the box to confirm.','s');return}
+  const {error}=await PM.sb.rpc('delete_my_account');if(error){pmASay(pmE(error),'s');return}await PM.sb.auth.signOut();PM.mode='login';PM.acctKey='';pmASay('Your account and all its data were deleted.','b')}
+ else if(act==='adminref'){pmAdmin()}
  else if(act==='place'){if(PM.stake<10){pmSay('Minimum stake is 10 tokens.','s');return}PM.busy=true;renderPmForm();
   const {data,error}=await PM.sb.rpc('place_prediction',{p_symbol:PM.sym,p_direction:PM.dir,p_stake:PM.stake,p_minutes:PM.mins});PM.busy=false;
   if(error)pmSay(pmE(error),'s');else pmSay(`Call placed: ${PM.sym} ${PM.dir} at ${pmFmtP(+data.entry_price)}. Balance ${fmt(data.tokens)}.`,'b');await pmLoad()}});
@@ -996,6 +1016,7 @@ document.getElementById('p-predict').addEventListener('submit',async e=>{if(e.ta
   else if(PM.mode==='newpass'){const{error}=await sb.auth.updateUser({password:f.get('password')});if(error)throw error;PM.mode='login';PM.acctKey='';pmASay('Password updated.','b');pmLoad()}
  }catch(err){pmASay(pmE(err),'s')}});
 setInterval(()=>{if(!$('p-predict').hidden)renderPmMine()},1000);
+$('pm-adq').addEventListener('input',()=>{if(PM.admin)pmAdmin()});
 pmInit();
 
 /* ---------- snapshot to paste into Claude ---------- */
