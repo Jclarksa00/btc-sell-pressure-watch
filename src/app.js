@@ -499,7 +499,7 @@ async function loadPremium(){try{const[cbt,bn]=await Promise.all([j('https://api
 
 /* ================= miners panel ================= */
 async function loadMiners(){
- const[f,mp0,pools,tip]=await Promise.all([jm('/v1/fees/recommended').catch(()=>null),jm('/mempool').catch(()=>null),jm('/v1/mining/pools/1w').catch(()=>null),jm('/blocks/tip/height').catch(()=>null)]);
+ const[f,mp0,pools,tip,mi]=await Promise.all([jm('/v1/fees/recommended').catch(()=>null),jm('/mempool').catch(()=>null),jm('/v1/mining/pools/1w').catch(()=>null),jm('/blocks/tip/height').catch(()=>null),S.min?null:getMiners().catch(()=>null)]);if(mi&&!S.min)S.min=mi;
  if(f)S.fees=f;if(tip)S.height=Math.max(S.height||0,+tip);
  const m=S.min,ad=m&&m.adj;
  $('minerkpis').innerHTML=[['Hash ribbon (30d / 60d)',m?`<span class="${m.ribbon<1?'s':''}">${fmt(m.ribbon,3)}</span>`:'–',m?(m.ribbon<1?'below 1: miners under strain':'above 1: healthy'):''],
@@ -1049,7 +1049,7 @@ setInterval(renderScore,15000);
 setInterval(()=>slow().then(loadMiners),5*60*1000);
 setInterval(loadOnchain,120000);
 showPanel(location.hash.slice(1));renderAlerts();
-loadDeriv();slow().then(()=>{loadMiners();loadDeriv()});loadOnchain();
+loadDeriv();loadMiners();slow().then(()=>{loadMiners();loadDeriv()});loadOnchain();
 Promise.all([loadChart(),loadWeekly()]).then(renderTech);loadSpikes();loadLlama();loadPremium();loadSentiment();loadTickers();setInterval(loadTickers,20000);coinNote();
 /* ================= rainbow chart: original 2014 curve and the 2022 redraw ================= */
 const RB={pts:null,view:'both'};
