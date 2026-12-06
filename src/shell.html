@@ -58,6 +58,7 @@ nav.modes a:hover{background:rgba(0,0,0,.08)}nav.modes a[aria-current=page]{back
 nav.modes svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 nav.modes .dot{position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:#ff5a3c;border:2px solid var(--mint)}
 .wbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 16px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.coinlab{font-size:13px;font-weight:600;color:var(--mute)}
 .wbar button,.wbar input{min-height:38px;padding:0 12px;font-size:15px}.wbar button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #q{flex:1;min-width:160px;max-width:320px}
 body:not([data-mode=watch]) nav.side,body:not([data-mode=watch]) #wbar{display:none}
@@ -124,16 +125,20 @@ details.card>summary .chip{margin-left:auto;font-size:13px;font-weight:600;backg
 </nav>
 <main id="main">
 <div class="wbar" id="wbar">
-  <div class="actions" role="group" aria-label="Coin for liquidations, books and DEX" id="coinbtns"></div>
+  <span class="coinlab">Coin</span><div class="actions" role="group" aria-label="Coin shown in price, chart, liquidations and order books" id="coinbtns"></div>
   <input id="q" type="search" placeholder="Search everything ( / )" aria-label="Search cards" autocomplete="off">
   <button id="refresh">Refresh</button><button id="snap">Copy for Claude</button><button id="notif">Alerts: off</button>
 </div>
+<p class="mute" id="coinnote" style="margin:-8px 0 12px"></p>
 <textarea id="snapout" hidden readonly style="width:100%;height:120px;font:12px monospace"></textarea>
 
 <section class="panel" id="p-overview">
   <h2>Overview</h2>
   <p class="mute">The score, live alerts and the handful of numbers that matter most. Keys 1–9 and 0 switch compartments; / searches every card.</p>
-  <details class="card" open data-k="score gauge components verdict"><summary>Sell-pressure score<span class="chip" id="chip-score">–</span></summary><div class="cb">
+  <details class="card" open data-k="coin price snapshot eth sol btc 24h change range liquidations order book"><summary><span data-coinlab>BTC</span>&nbsp;right now<span class="chip" id="chip-coin">–</span></summary><div class="cb">
+    <div class="kpis" id="coinkpis"></div><p class="mute" style="margin:0">Switch coins with BTC / ETH / SOL above. Tap a number to open its section.</p>
+  </div></details>
+  <details class="card" open data-k="score gauge components verdict"><summary>Bitcoin sell-pressure score<span class="chip" id="chip-score">–</span></summary><div class="cb">
     <div class="gauge"><div class="big" id="score">–</div><div><div class="verdict" id="verdict">Connecting to live feeds…</div><div id="stamp" style="font-size:14px;margin-top:4px"></div><div style="font-size:14px">0 = calm · 100 = heavy forced selling</div></div></div>
     <div class="comps" id="comps"></div>
   </div></details>
@@ -152,19 +157,19 @@ details.card>summary .chip{margin-left:auto;font-size:13px;font-weight:600;backg
 <style>.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin:6px 0}.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}#cfig{min-height:420px}</style>
 <section class="panel" id="p-technicals" hidden>
   <h2>Technicals</h2>
-  <p class="mute">Daily and weekly BTC/USDT candles from Binance: Fibonacci levels, moving averages and the standard momentum and cycle markers.</p>
-  <details class="card" open data-k="chart candles fibonacci fib moving average 50 100 200"><summary>Daily chart: fibs + 50/100/200-day<span class="chip" id="chip-chart">–</span></summary><div class="cb">
+  <p class="mute">Daily candles from Binance for the coin picked above, with Fibonacci levels and moving averages. Momentum and cycle markers are Bitcoin.</p>
+  <details class="card" open data-k="chart candles fibonacci fib moving average 50 100 200"><summary><span data-coinlab>BTC</span>&nbsp;daily chart: fibs + 50/100/200-day<span class="chip" id="chip-chart">–</span></summary><div class="cb">
     <div class="actions" role="group" aria-label="Range" id="rangebtns" style="margin-bottom:8px"></div>
     <div class="kpis" id="chartkpis"></div>
     <div class="legend"><span><i style="background:#2f9e64"></i>50-day</span><span><i style="background:#c9a227"></i>100-day</span><span><i style="background:#7a5cff"></i>200-day</span><span><i style="background:currentColor;opacity:.4"></i>Fibonacci</span></div>
     <div class="fig" id="cfig"><svg id="csvg" aria-label="BTC daily candles with moving averages and Fibonacci levels"></svg></div>
   </div></details>
-  <details class="card" open data-k="fibonacci levels retracement extension table"><summary>Fibonacci levels<span class="chip" id="chip-fib">–</span></summary><div class="cb">
+  <details class="card" open data-k="fibonacci levels retracement extension table"><summary><span data-coinlab>BTC</span>&nbsp;Fibonacci levels<span class="chip" id="chip-fib">–</span></summary><div class="cb">
     <p class="mute" style="margin-top:0">From the cycle high to the lowest low since; updates by itself if a new low prints.</p>
     <div class="scroll"><table><thead><tr><th>Level</th><th class="num">Price</th><th class="num">Distance</th></tr></thead><tbody id="fibtbl"></tbody></table></div>
   </div></details>
-  <details class="card" open data-k="rsi macd bollinger momentum oscillator"><summary>Momentum: RSI, MACD, Bollinger<span class="chip" id="chip-mom">–</span></summary><div class="cb"><div class="kpis" id="momkpis"></div></div></details>
-  <details class="card" open data-k="200 week moving average 21 week ema mayer multiple pi cycle cycle markers bull market support band"><summary>Cycle markers: 200-week MA, bull-market band, Mayer, Pi Cycle<span class="chip" id="chip-cyc">–</span></summary><div class="cb"><div class="kpis" id="cyckpis"></div></div></details>
+  <details class="card" open data-k="rsi macd bollinger momentum oscillator"><summary>Bitcoin momentum: RSI, MACD, Bollinger<span class="chip" id="chip-mom">–</span></summary><div class="cb"><div class="kpis" id="momkpis"></div></div></details>
+  <details class="card" open data-k="200 week moving average 21 week ema mayer multiple pi cycle cycle markers bull market support band"><summary>Bitcoin cycle markers: 200-week MA, bull-market band, Mayer, Pi Cycle<span class="chip" id="chip-cyc">–</span></summary><div class="cb"><div class="kpis" id="cyckpis"></div></div></details>
   <details class="card" data-k="reference levels realized price glassnode support resistance"><summary>Reference levels<span class="chip" id="chip-ref">–</span></summary><div class="cb">
     <p class="mute" style="margin-top:0">Levels named in research, with the date and source. Edit REF_LEVELS in the code when new ones come out.</p>
     <div class="scroll"><table class="stack"><thead><tr><th>Level</th><th class="num">Price</th><th class="num">Distance</th><th>Source</th></tr></thead><tbody id="reftbl"></tbody></table></div>
