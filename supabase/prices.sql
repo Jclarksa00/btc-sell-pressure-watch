@@ -23,7 +23,7 @@ create or replace function public.refresh_prices() returns void
 language plpgsql security definer set search_path = public as $$
 declare
   req record; body jsonb; c jsonb; ts timestamptz := now(); n int := 0; sym text; need text[]; px numeric; cg_key text;
-  stable text[] := array['usdt','usdc','dai','usde','fdusd','usds','pyusd','tusd','usdd','busd','susde','usd1','rlusd','usdtb','bsc-usd','frax','gusd','usdp','lusd','usdf','usd0','eurc','xaut','paxg'];
+  stable text[] := array['usdt','usdc','dai','usde','fdusd','usds','pyusd','tusd','usdd','busd','susde','usd1','rlusd','usdtb','bsc-usd','frax','gusd','usdp','lusd','usdf','usd0','eurc','xaut','paxg','figr_heloc','buidl','usyc','ousg','bfusd','syrupusdc','usdx','usdg','usdai','usdy','gho','crvusd'];
 begin
   select r.id, r.status_code, r.content into req
     from net._http_response r join public.price_requests q on q.id = r.id
