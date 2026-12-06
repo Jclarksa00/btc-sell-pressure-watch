@@ -194,10 +194,10 @@ function renderRich(){
 }
 function ledLine(e){const ent=entOf(e.a),t=typeOf(e.a),who=`<b>${esc(ent||'Unidentified wallet')}</b>`,amt=fmt(Math.abs(e.d),Math.abs(e.d)<10?2:0)+' BTC';
  if(e.int)return`${who} moved ${amt} to its own new wallet`;
- if(t==='exchange')return e.d>0?`${who} received ${amt} <span class="mute">(deposits: coins that could be sold)</span>`:`${who} sent out ${amt} <span class="mute">(withdrawals)</span>`;
+ if(t==='exchange')return e.d>0?`${who} took in ${amt}`:`${who} paid out ${amt}`;
  return e.d>0?`${who} received ${amt}`:`${who} sent ${amt}`}
 function renderLedger(){
- const f=S.ledFilt,list=S.ledger.filter(e=>f==='all'||grpOf(e.a)===f).slice(0,80),px=S.price||0;
+ const f=S.ledFilt,list=S.ledger.filter(e=>!(e.int&&e.d>0)&&(f==='all'||grpOf(e.a)===f)).slice(0,80),px=S.price||0;
  $('ledfilt').innerHTML=[['all','All'],...Object.entries(OC_TYPES)].map(([k,l])=>`<button data-led="${k}" aria-pressed="${k===f}">${l}</button>`).join('');
  $('ledger').innerHTML=list.length?list.map(e=>`<div class="mv ${e.int?'own':e.d>0?(typeOf(e.a)==='exchange'?'in':'up'):'out'}"><span class="when">${e.p?'<span class="pill wait">pending</span>':ago(e.t/1000)}</span><span class="what">${ledLine(e)}</span><span class="usd num">${px?usd(Math.abs(e.d)*px):''}</span>${e.tx?`<a class="tx" href="https://mempool.space/tx/${esc(e.tx)}" target="_blank" rel="noopener" aria-label="View transaction">view</a>`:'<span></span>'}</div>`).join('')
   :`<p class="mute">${S.oc?'No moves of 0.5 BTC or more in this group yet.':'Loading the shared move history…'}</p>`;
@@ -219,7 +219,7 @@ function renderExchanges(){
 $('extbl').addEventListener('click',e=>{const b=e.target.closest('[data-ex]');if(!b)return;const x=b.dataset.ex;S.exOpen.has(x)?S.exOpen.delete(x):S.exOpen.add(x);renderExchanges()});
 function renderOnchain(){
  const m=S.min,wo=S.whaleOut||0,parts=[];
- if(S.exT7!=null)parts.push(S.exT7>500?`More bitcoin went into the tracked exchange wallets than came out this week (${sgn(S.exT7,0)} BTC). Coins on exchanges are coins that can be sold quickly.`:S.exT7<-500?`Bitcoin has been leaving the tracked exchange wallets this week (${sgn(S.exT7,0)} BTC). Coins pulled off exchanges are usually being held, not sold.`:`Tracked exchange wallets are roughly flat this week (${sgn(S.exT7,0)} BTC).`);
+ if(S.exT7!=null)parts.push(S.exT7>500?`More bitcoin went into the tracked exchange wallets than came out this week (${sgn(S.exT7,0)} BTC). Coins on exchanges are easier to sell quickly, though big exchange wallets also shuffle coins with wallets we can't see, so treat this as a rough signal.`:S.exT7<-500?`Bitcoin has been leaving the tracked exchange wallets this week (${sgn(S.exT7,0)} BTC). Coins pulled off exchanges are usually being held, not sold, though exchanges also shuffle coins with wallets we can't see.`:`Tracked exchange wallets are roughly flat this week (${sgn(S.exT7,0)} BTC).`);
  if(S.oc)parts.push(wo>=1000?`Large non-exchange wallets sent out ${fmt(wo,0)} BTC in the last day.`:'No large whale sending in the last day.');
  if(m)parts.push(m.ribbon<1?`Miners are under strain: the hash ribbon is ${fmt(m.ribbon,3)} (below 1)${m.next!=null&&m.next<0?' and the next difficulty change is '+sgn(m.next,1)+'%':''}.`:`Miners look healthy (hash ribbon ${fmt(m.ribbon,3)}).`);
  $('oc-verdict').textContent=parts.join(' ')||'Loading…';

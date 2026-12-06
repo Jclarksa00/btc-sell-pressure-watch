@@ -117,9 +117,9 @@ begin
         values (r.addr, ((j->'chain_stats'->>'funded_txo_sum')::numeric - (j->'chain_stats'->>'spent_txo_sum')::numeric) / 1e8, now())
         on conflict (addr) do update set bal = excluded.bal, updated_at = excluded.updated_at;
     elsif r.kind = 'txs' and jsonb_typeof(j) = 'array' then
-      create temp table if not exists oc_tx (txid text, tt timestamptz, conf boolean, n numeric, dest text, dval numeric, internal boolean) on commit drop;
+      create temp table if not exists oc_tx (txid text, tt timestamptz, conf boolean, n numeric, dest text, dval numeric, internal boolean, src_same boolean) on commit drop;
       truncate oc_tx;
-      insert into oc_tx (txid, tt, conf, n, dest, dval, internal)
+      insert into oc_tx (txid, tt, conf, n, dest, dval, internal, src_same)
       select x->>'txid',
              coalesce(to_timestamp((x->'status'->>'block_time')::bigint), now()),
              coalesce((x->'status'->>'confirmed')::boolean, false),
@@ -127,13 +127,18 @@ begin
               - (select coalesce(sum((v->'prevout'->>'value')::numeric), 0) from jsonb_array_elements(x->'vin') v where v->'prevout'->>'scriptpubkey_address' = r.addr)) / 1e8,
              (select min(v->>'scriptpubkey_address') from jsonb_array_elements(x->'vout') v where v->>'scriptpubkey_address' is distinct from r.addr having count(*) = 1),
              (select max((v->>'value')::numeric) from jsonb_array_elements(x->'vout') v where v->>'scriptpubkey_address' is distinct from r.addr having count(*) = 1),
-             false
+             false,
+             wa.entity is not null and exists (select 1 from jsonb_array_elements(x->'vin') v join public.oc_addr o on o.addr = v->'prevout'->>'scriptpubkey_address'
+                                                where o.addr <> r.addr and o.kind = 'exchange' and o.entity = wa.entity)
         from jsonb_array_elements(j) x;
-      -- an exchange sending 100+ BTC to exactly one address that isn't a known non-exchange wallet = moving its own coins
+      -- an exchange sending 100+ BTC to exactly one new address, or to another wallet of the same company, is moving its
+      -- own coins; so is coin arriving from another wallet of the same company. Neither counts as in or out.
       if wa.kind = 'exchange' then
         update oc_tx t set internal = true
-          where t.n < 0 and t.dest is not null and t.dval >= 100e8
-            and coalesce((select kind from public.oc_addr where addr = t.dest), 'exchange') = 'exchange';
+          where (t.n < 0 and t.dest is not null and t.dval >= 100e8
+                 and (not exists (select 1 from public.oc_addr where addr = t.dest)
+                      or exists (select 1 from public.oc_addr where addr = t.dest and kind = 'exchange' and entity is not distinct from wa.entity)))
+             or (t.n > 0 and t.src_same);
         insert into public.oc_addr (addr, label, kind, entity, auto)
           select distinct t.dest, coalesce(wa.entity, 'Exchange') || ' wallet (followed, unverified)', 'exchange', wa.entity, true
             from oc_tx t where t.internal and t.tt > now() - interval '7 days'
@@ -147,8 +152,8 @@ begin
              coalesce(sum(n) filter (where n > 0 and tt > now() - interval '1 day' and not internal), 0),
              coalesce(-sum(n) filter (where n < 0 and tt > now() - interval '1 day' and not internal), 0),
              coalesce(sum(n) filter (where tt > now() - interval '7 days' and not internal), 0),
-             coalesce(-sum(n) filter (where internal and tt > now() - interval '1 day'), 0),
-             coalesce(-sum(n) filter (where internal and tt > now() - interval '7 days'), 0),
+             coalesce(-sum(n) filter (where internal and n < 0 and tt > now() - interval '1 day'), 0),
+             coalesce(-sum(n) filter (where internal and n < 0 and tt > now() - interval '7 days'), 0),
              max(tt) filter (where n < 0), min(tt), n_conf < 25, now()
         from oc_tx
       on conflict (addr) do update set in24 = excluded.in24, out24 = excluded.out24, net7 = excluded.net7, rot24 = excluded.rot24,
