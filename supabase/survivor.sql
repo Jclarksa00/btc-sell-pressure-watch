@@ -120,7 +120,7 @@ language plpgsql security definer set search_path = public as $$
 declare s public.sv_seasons; r date; e public.sv_entries; ref uuid; joined boolean := false;
 begin
   if auth.uid() is null then raise exception 'Log in first'; end if;
-  if exists (select 1 from public.admins where user_id = auth.uid()) then raise exception 'Admins can''t enter Last Call'; end if;
+  if exists (select 1 from public.admins where user_id = auth.uid()) then raise exception 'Admins can''t enter Candle Standing'; end if;
   if p_direction not in ('up','down') then raise exception 'Pick up or down'; end if;
   s := public.sv_current();
   if s.status <> 'open' then raise exception 'This season has ended. The next one opens shortly.'; end if;
@@ -193,7 +193,7 @@ begin
         values ('survivor', s.starts_on, k, w.user_id, w.username,
                 (select count(*) from public.sv_rounds where season_id = s.id),
                 (select count(*) from public.sv_picks where season_id = s.id and user_id = w.user_id),
-                '$' || to_char(share / 100.0, 'FM999990.00') || ' (Last Call season ' || s.id ||
+                '$' || to_char(share / 100.0, 'FM999990.00') || ' (Candle Standing season ' || s.id ||
                 case when alive_n > 1 then ', pot split ' || alive_n || ' ways)' else ')' end)
         on conflict (period_type, period_start, rank) do nothing;
     end loop;

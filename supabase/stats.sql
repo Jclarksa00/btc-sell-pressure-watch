@@ -2,9 +2,9 @@
 --
 -- Public read-only functions: season standings, all-time leaders and a player card.
 -- They return usernames and game results only: never emails or account ids.
--- A Last Call pick stays hidden until its round locks, so nobody can copy an open call.
+-- A Candle Standing pick stays hidden until its round locks, so nobody can copy an open call.
 
--- One row per settled Last Call pick (rounds that went up or down), with whether it was right.
+-- One row per settled Candle Standing pick (rounds that went up or down), with whether it was right.
 create or replace function public._sv_scored()
 returns table (user_id uuid, season_id int, round_date date, direction text, result text, ok boolean)
 language sql stable security definer set search_path = public as $$
@@ -66,7 +66,7 @@ begin
   return v;
 end $$;
 
--- All-time leaders across Last Call and free play. The page sorts by whichever column you pick.
+-- All-time leaders across Candle Standing and free play. The page sorts by whichever column you pick.
 create or replace function public.lc_leaders()
 returns jsonb language sql stable security definer set search_path = public as $$
   select coalesce(jsonb_agg(x), '[]'::jsonb) from (

@@ -45,10 +45,10 @@ Reload the page: an **Admin: players** card appears in the Predict tab with ever
 - **Passwords:** under **Authentication → Providers → Email**, set minimum length to 8 or more.
 - **Contact email:** put a real contact address in `privacy.html` and `terms.html` (the highlighted spot at the top).
 
-## 7. Prize contests, Last Call and sponsors
+## 7. Prize contests, Candle Standing and sponsors
 In **SQL Editor**, run these in order (each is safe to run again):
 1. `supabase/contests.sql`: 1,000 stake cap, monthly free-play prize, winners admin.
-2. `supabase/survivor.sql`: Last Call seasons, daily rounds, lives, second chances, invite lives, pot rollover.
+2. `supabase/survivor.sql`: Candle Standing seasons, daily rounds, lives, second chances, invite lives, pot rollover.
 3. `supabase/sponsors.sql`: sponsor slots with view and click counts.
 4. `supabase/avatars.sql`: player figures and cosmetic items (earned, given by admins, or sold). Then run `stats.sql` (next step) so the boards show figures.
 5. `supabase/stats.sql`: public player cards, season standings and all-time leaders (usernames and results only; open calls stay hidden until they lock).

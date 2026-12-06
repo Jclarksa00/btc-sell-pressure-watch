@@ -14,8 +14,8 @@ create table if not exists public.ad_slots (
   updated_at timestamptz not null default now()
 );
 insert into public.ad_slots (slot, label) values
-  ('survivor_presenting', 'Last Call: presenting sponsor (top of the game)'),
-  ('survivor_out', 'Last Call: shown when a player is knocked out'),
+  ('survivor_presenting', 'Candle Standing: presenting sponsor (top of the game)'),
+  ('survivor_out', 'Candle Standing: shown when a player is knocked out'),
   ('share_card', 'Share cards: sponsor credit line'),
   ('leaderboard', 'Leaderboards: banner'),
   ('overview', 'Dashboard Overview: sponsor card')
@@ -70,7 +70,7 @@ begin
   if not found then raise exception 'Unknown slot'; end if;
 end $$;
 
--- Admin: the current Last Call season's extra prize and presenting sponsor.
+-- Admin: the current Candle Standing season's extra prize and presenting sponsor.
 create or replace function public.admin_set_season_prize(p_prize_extra text, p_sponsor text) returns void
 language plpgsql security definer set search_path = public as $$
 declare s public.sv_seasons;

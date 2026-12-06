@@ -13,7 +13,14 @@ root = Path(__file__).resolve().parent.parent
 html = (root / "index.html").read_text()
 fail = []
 shell = (root / "src/shell.html").read_text(); app = (root / "src/app.js").read_text()
-if shell.replace("{{SCRIPT}}", app) != html: fail.append("index.html is stale: run tools/build.py")
+import re as _re
+if _re.sub(r'<meta http-equiv="Content-Security-Policy" content="[^"]*">', "{{CSP}}", html) != shell.replace("{{SCRIPT}}", app): fail.append("index.html is stale: run tools/build.py")
+import base64 as _b, hashlib as _h
+_csp = _re.search(r'Content-Security-Policy" content="([^"]*)"', html)
+if not _csp: fail.append("missing Content-Security-Policy")
+else:
+    for _body in _re.findall(r"<script>(.*?)</script>", html, flags=_re.S):
+        if "'sha256-" + _b.b64encode(_h.sha256(_body.encode()).digest()).decode() + "'" not in _csp.group(1): fail.append("inline script not covered by CSP hash")
 js = re.findall(r"<script>(.*?)</script>", html, re.S)[-1]
 with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as f: f.write(js)
 r = subprocess.run(["node", "--check", f.name], capture_output=True, text=True)

@@ -722,14 +722,14 @@ async function pmContest(){const sb=PM.sb;if(!sb)return;
  renderContest()}
 function pzEnd(t){const n=new Date();if(t==='week'){const d=new Date(Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate()));d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7)+7);return d}return new Date(Date.UTC(n.getUTCFullYear(),n.getUTCMonth()+1,1))}
 function pzLeft(t){const s=Math.max(0,(pzEnd(t)-Date.now())/1000);return`${Math.floor(s/86400)}d ${Math.floor(s%86400/3600)}h ${Math.floor(s%3600/60)}m`}
-const perLab=t=>t==='week'?'Week of':t==='month'?'Month of':'Last Call season from';
+const perLab=t=>t==='week'?'Week of':t==='month'?'Month of':'Candle Standing season from';
 function renderContest(){const t=PZ.type,pr=PZ.prizes.filter(p=>p.period_type===t),m=PZ.mine,lab=t==='week'?'week':'month';
  $('pz-kpis').innerHTML=[[`Prizes this ${lab}`,pr.map(p=>`#${p.rank} ${esc(p.prize)}`).join('<br>')||'–'],['Ends in',`<span id="pz-left">${pzLeft(t)}</span>`],
   ['Your standing',!PM.me?'Log in to compete':m&&m.calls?`${m.eligible?'#'+m.rank:'not ranked yet'} · ${sgn(m.profit,0)} tokens`:'No settled calls yet'],
   ['Calls to qualify',!PM.me?'10 settled calls':m&&m.calls>=10?'<span class="b">Qualified</span>':`${m?10-m.calls:10} more settled call${m&&10-m.calls===1?'':'s'}`]].map(([k,v])=>`<div class="kpi"><b style="font-size:18px">${v}</b><span>${k}</span></div>`).join('');
  const me=PM.prof&&PM.prof.username;
  $('pz-board').innerHTML=PZ.board.length?PZ.board.map(r=>`<tr${r.username===me?' style="background:var(--soft)"':''}><td class="num">${r.eligible?'#'+r.rank:'–'}</td><td>${plink(r.username)}${r.eligible?'':' <span class="mute">(needs 10 calls)</span>'}</td><td class="num ${r.profit>0?'b':r.profit<0?'s':''}">${sgn(r.profit,0)}</td><td class="num">${r.calls}</td><td class="num">${r.win_rate==null?'–':r.win_rate+'%'}</td></tr>`).join(''):`<tr><td colspan="5" class="mute">No settled calls this ${lab} yet. Be first.</td></tr>`;
- $('pz-win').innerHTML=PZ.winners.length?PZ.winners.map(w=>`<tr><td>${perLab(w.period_type)} ${esc(w.period_start)}</td><td class="num">#${w.rank}</td><td>${plink(w.username)}</td><td class="num">${sgn(w.profit,0)}</td><td>${esc(w.prize)}</td></tr>`).join(''):'<tr><td colspan="5" class="mute">No winners yet. Last Call seasons and the monthly race announce them here.</td></tr>';
+ $('pz-win').innerHTML=PZ.winners.length?PZ.winners.map(w=>`<tr><td>${perLab(w.period_type)} ${esc(w.period_start)}</td><td class="num">#${w.rank}</td><td>${plink(w.username)}</td><td class="num">${sgn(w.profit,0)}</td><td>${esc(w.prize)}</td></tr>`).join(''):'<tr><td colspan="5" class="mute">No winners yet. Candle Standing seasons and the monthly race announce them here.</td></tr>';
  chip('pz',`${lab} ends in ${pzLeft(t)}`)}
 function renderPmLb(){const me=PM.prof&&PM.prof.username;
  $('pm-lb').innerHTML=PM.lb.length?PM.lb.map((p,i)=>{const n=p.wins+p.losses;return`<tr${p.username===me?' style="background:var(--soft)"':''}><td class="num">${i+1}</td><td>${plink(p.username)}</td><td class="num">${fmt(p.tokens)}</td><td class="num">${n?fmt(p.wins/n*100,0)+'%':'–'}</td><td class="num">${n}</td></tr>`}).join(''):'<tr><td colspan="5" class="mute">No players yet.</td></tr>';
@@ -750,7 +750,7 @@ async function pmAdmin(){const card=$('pm-admincard');card.hidden=false;
  if(LC.st&&!$('ad-sprize').matches(':focus')&&!$('ad-ssponsor').matches(':focus')){$('ad-sprize').value=LC.st.season.prize_extra||'';$('ad-ssponsor').value=LC.st.season.sponsor||''}
  chip('admin',`${s.players} players${s.prizes_pending?` · ${s.prizes_pending} prize${s.prizes_pending>1?'s':''} to send`:''}`)}
 
-/* ================= Last Call (daily survivor) and sponsor slots ================= */
+/* ================= Candle Standing (daily survivor) and sponsor slots ================= */
 try{const r=new URLSearchParams(location.search).get('ref');if(r)localStorage.setItem('lc.ref',r)}catch(e){}
 const LC={st:null,ads:{},viewed:new Set(),msg:'',msgCls:'',msgAt:0,pending:null,wantAuth:false};
  try{LC.pending=localStorage.getItem('lc.pending')}catch(e){}
@@ -771,7 +771,7 @@ const LC={st:null,ads:{},viewed:new Set(),msg:'',msgCls:'',msgAt:0,pending:null,
   g+=`<path d="M13 64 C13 47 21 40 32 40 C43 40 51 47 51 64 Z" fill="${OC}" stroke="#0b0b0b" stroke-opacity=".25"/>`;
   if(o==='o_tee')g+=`<path d="M27 41 Q32 46 37 41" fill="none" stroke="#bbb" stroke-width="1.5"/>`;
   if(o==='o_hoodie')g+=`<path d="M22 44 Q32 52 42 44" fill="none" stroke="#2d3748" stroke-width="3"/><line x1="29" y1="47" x2="29" y2="55" stroke="#ddd" stroke-width="1.2"/><line x1="35" y1="47" x2="35" y2="55" stroke="#ddd" stroke-width="1.2"/>`;
-  if(o==='o_jersey')g+=`<text x="32" y="58" font-size="12" font-weight="700" text-anchor="middle" fill="#b8f5d0" font-family="Space Grotesk,system-ui,sans-serif">LC</text>`;
+  if(o==='o_jersey')g+=`<text x="32" y="58" font-size="12" font-weight="700" text-anchor="middle" fill="#b8f5d0" font-family="Space Grotesk,system-ui,sans-serif">CS</text>`;
   if(o==='o_suit'||o==='o_tux')g+=`<path d="M27 41 L32 52 L37 41 Z" fill="#fff"/>`+(o==='o_suit'?`<path d="M32 44 L30 47 L32 56 L34 47 Z" fill="#c4321c"/>`:`<path d="M27 44 L32 46 L37 44 L37 48 L32 46 L27 48 Z" fill="#111"/>`);
   if(o==='o_astro')g+=`<rect x="25" y="48" width="14" height="9" rx="2" fill="#3a7bd5"/><circle cx="44" cy="50" r="2.5" fill="#e5603c"/>`;
   g+=`<circle cx="32" cy="27" r="13" fill="${sk}" stroke="#0b0b0b" stroke-opacity=".25"/>`;
@@ -819,7 +819,7 @@ const LC={st:null,ads:{},viewed:new Set(),msg:'',msgCls:'',msgAt:0,pending:null,
  async function ldLoad(force){if(!PM.sb)return;if(!force&&Date.now()-LD.at<20000){renderLeaders();return}LD.at=Date.now();
   const [a,b]=await Promise.all([PM.sb.rpc('lc_standings'),PM.sb.rpc('lc_leaders')]);if(!a.error)LD.season=a.data||[];if(!b.error)LD.all=b.data||[];renderLeaders()}
  window.ldLoad=ldLoad;setInterval(()=>{if(CUR==='leaders'||CUR==='play')ldLoad()},60000);
- const LSORT={lc_wins:['Last Call wins',x=>[x.lc_wins,x.right_calls]],right_calls:['Right calls',x=>[x.right_calls,-x.calls]],acc:['Accuracy',x=>[x.calls>=5?x.right_calls/x.calls:-1,x.calls]],best_streak:['Best streak',x=>[x.best_streak,x.right_calls]],tokens:['Tokens',x=>[x.tokens,0]]};
+ const LSORT={lc_wins:['Candle Standing wins',x=>[x.lc_wins,x.right_calls]],right_calls:['Right calls',x=>[x.right_calls,-x.calls]],acc:['Accuracy',x=>[x.calls>=5?x.right_calls/x.calls:-1,x.calls]],best_streak:['Best streak',x=>[x.best_streak,x.right_calls]],tokens:['Tokens',x=>[x.tokens,0]]};
  function renderLeaders(){const me=PM.prof&&PM.prof.username,st=LC.st,rows=LD.season,alive=rows.filter(x=>x.alive).length,called=rows.filter(x=>x.alive&&x.called).length;
   $('lds-kpis').innerHTML=[['Pot',st?lcDollars(st.season.pot_cents):'–'],['Still standing',`${alive} of ${rows.length}`],['Called the next round',alive?`${called} of ${alive}`:'–'],['Season',st?`#${st.season.id} · ${st.season.day>0?'day '+Math.min(st.season.day,14):'starts '+lcDay(st.season.starts_on)}`:'–']].map(([k,v])=>`<div class="kpi"><b>${v}</b><span>${k}</span></div>`).join('');
   let rk=0;$('lds-tbl').innerHTML=rows.length?rows.map(x=>`<tr${x.username===me?' class="mine"':''}><td class="num">${x.alive?++rk:'–'}</td><td>${plink(x.username,x.avatar)}${x.reentries?' <span class="mute">(second chance)</span>':''}</td><td>${x.alive?hearts(x.lives):`<span class="mute">Out${x.out_round?' '+lcDay(x.out_round):''}</span>`}</td><td class="num">${x.right_calls} of ${x.calls}</td><td>${x.alive?(x.called?'<span class="b">✓ called</span>':'<span class="mute">not yet</span>'):''}</td></tr>`).join('')
@@ -847,7 +847,7 @@ function renderTraffic(t,days){const el=$('ad-traffic');if(!el)return;const d7=t
   const cell=r=>!r.result?'🔒':(r.result!=='up'&&r.result!=='down')?'⬜':r.direction===r.result?'🟩':'🟥';
   const res=r=>!r.result?'<span class="mute">running</span>':(r.result==='up'||r.result==='down')?(r.direction===r.result?'<span class="b">✓ right</span>':'<span class="s">✗ wrong</span>'):`<span class="mute">${r.result==='flat'?'flat, no life lost':'void'}</span>`;
   $('pcard-body').innerHTML=`<p style="margin:0 0 8px;text-align:center">${fig(data.avatar,120)}</p><p class="mute" style="margin-top:0">${data.items?data.items+' item'+(data.items===1?'':'s')+' collected · ':''}Playing since ${new Date(data.joined+'T12:00:00Z').toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})}${data.is_admin?' · runs the game':''}</p>
-   <h3>Last Call</h3><p style="margin:0 0 8px">${se}</p>
+   <h3>Candle Standing</h3><p style="margin:0 0 8px">${se}</p>
    ${kp([['Seasons won',l.wins],['Right calls',`${l.right_calls} of ${l.calls}`],['Accuracy',l.calls?Math.round(l.right_calls/l.calls*100)+'%':'–'],['Current streak',l.streak],['Best streak',l.best_streak],['Seasons played',l.seasons]])}
    ${l.recent.length?`<div class="pgrid" aria-label="Recent calls, oldest first">${l.recent.slice().reverse().map(cell).join('')}</div>
     <div class="scroll" style="margin-top:8px"><table><thead><tr><th>Round</th><th>Call</th><th>Result</th></tr></thead><tbody>${l.recent.map(r=>`<tr><td>${lcDay(r.date)}</td><td>${r.direction==='up'?'▲ higher':'▼ lower'}</td><td>${res(r)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mute">No locked calls yet. Calls show here once their round locks.</p>'}
@@ -883,8 +883,8 @@ function renderTraffic(t,days){const el=$('ad-traffic');if(!el)return;const d7=t
   if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}}
  setInterval(()=>{renderEdge();renderIntel();const l=$('lc-live');if(l&&CUR==='play'&&!l.contains(document.activeElement)){const h=lcLiveHtml();if(h)l.outerHTML=h}},3000);
  function lcRemind(){const d=new Date(),day=d.toISOString().slice(0,10).replace(/-/g,''),url=location.href.split('#')[0].split('?')[0]+'#play';
-  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Candle Standing//Last Call//EN','BEGIN:VEVENT','UID:lastcall-daily-'+Date.now()+'@candlestanding.win','DTSTAMP:'+d.toISOString().replace(/[-:]/g,'').slice(0,15)+'Z','DTSTART:'+day+'T233000Z','DTEND:'+day+'T234500Z','RRULE:FREQ=DAILY',
-   'SUMMARY:Last Call: make your Bitcoin call','DESCRIPTION:Calls lock in 30 minutes. '+url,'URL:'+url,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Last Call locks in 30 minutes','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Candle Standing//Candle Standing//EN','BEGIN:VEVENT','UID:lastcall-daily-'+Date.now()+'@candlestanding.win','DTSTAMP:'+d.toISOString().replace(/[-:]/g,'').slice(0,15)+'Z','DTSTART:'+day+'T233000Z','DTEND:'+day+'T234500Z','RRULE:FREQ=DAILY',
+   'SUMMARY:Candle Standing: make your Bitcoin call','DESCRIPTION:Calls lock in 30 minutes. '+url,'URL:'+url,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Candle Standing locks in 30 minutes','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download='last-call-reminder.ics';document.body.appendChild(a);a.click();a.remove();
   $('lc-habmsg').textContent='Open the downloaded file to add a daily reminder 30 minutes before calls lock.'}
  let lcDeferred=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();lcDeferred=e});
@@ -916,7 +916,7 @@ function renderLC(){const st=LC.st;if(!st)return;const s=st.season,me=st.me,r=s.
  if(!me){const pd=LC.pending;p=`<div class="q">${q}</div>${clock}${r&&s.entry_open?`<div class="picks"><button class="up" data-act="lcpick" data-v="up" aria-pressed="${pd==='up'}">▲ Higher</button><button class="dn" data-act="lcpick" data-v="down" aria-pressed="${pd==='down'}">▼ Lower</button></div>
   ${pd?`<div class="saved">Your call: <b>${pd==='up'?'▲ higher':'▼ lower'}</b>, saved on this device. Create a free account to lock it in before calls lock.<div class="actions" style="margin-top:8px"><button class="big" data-act="lcgo">Lock it in, free</button></div></div>`:`<p class="note">Free to play. Make your call, then create an account to lock it in. <button class="linkb" data-act="lcgo" data-v="login">I have an account</button></p>`}`
   :`<button class="big" data-act="lcgo">Sign up free for the next season</button>`}${live}${crowd}`}
- else if(me.is_admin)p=`<div class="q">${q}</div>${clock}<p class="note">Admins can't enter Last Call. This is what players see.</p>${live}${crowd}`;
+ else if(me.is_admin)p=`<div class="q">${q}</div>${clock}<p class="note">Admins can't enter Candle Standing. This is what players see.</p>${live}${crowd}`;
  else if(me.entered&&!me.alive)p=`<div class="q">You're out${me.out_round?` (round ${lcDay(me.out_round)})`:''}.</div>${me.can_second_chance?`<button class="big" data-act="lcsecond">Use your free second chance</button><p class="note">One per season, open until entry closes ${lcWhen(s.entry_closes_at)}.</p>`:`<p class="note">A new season starts the day after this one ends. Invite friends now so you start the next one with extra lives.</p>`}${msg}<div class="ad" data-slot="survivor_out" hidden></div>${live}${crowd}`;
  else if(!me.entered&&!s.entry_open)p=`<div class="q">Entry for this season has closed.</div><p class="note">The next season starts the day after this one ends, by ${lcDay(lcAdd(s.ends_on,1))} at the latest. Invite friends now so you start with extra lives.</p>${live}${crowd}`;
  else if(!r)p=`<div class="q">${q}</div>${live}${crowd}`;
@@ -944,7 +944,7 @@ function lcStory(){const st=LC.st,s=st.season,me=st.me;const right=((me&&me.pick
 const started=s=>s.day>0;
 function drawCard(){const c=$('lc-canvas'),x=c.getContext('2d'),st=LC.st;if(!st)return;const s=st.season,o=lcStory();
  x.fillStyle='#0b0b0b';x.fillRect(0,0,1080,1080);x.fillStyle='#b8f5d0';x.fillRect(0,0,1080,14);
- x.textBaseline='alphabetic';x.fillStyle='#b8f5d0';x.font='700 64px "Space Grotesk",system-ui,sans-serif';x.fillText('LAST CALL',80,150);
+ x.textBaseline='alphabetic';x.fillStyle='#b8f5d0';x.font='700 64px "Space Grotesk",system-ui,sans-serif';x.fillText('CANDLE STANDING',80,150);
  x.fillStyle='#a4a4a4';x.font='400 34px Inter,system-ui,sans-serif';x.fillText(`Daily Bitcoin survivor · Season ${s.id}`,80,205);
  x.fillStyle='#f2f2f2';x.font='700 118px "Space Grotesk",system-ui,sans-serif';lcWrap(x,o.head,80,420,920,124);
  x.fillStyle='#c9c9c9';x.font='400 44px Inter,system-ui,sans-serif';x.fillText(o.sub,80,620);
@@ -952,7 +952,7 @@ function drawCard(){const c=$('lc-canvas'),x=c.getContext('2d'),st=LC.st;if(!st)
  x.fillStyle='#a4a4a4';x.font='400 34px Inter,system-ui,sans-serif';x.fillText((s.prize_extra?'pot '+s.prize_extra:'pot · free to play').slice(0,52),80,885);
  const sp=LC.ads.share_card;if(sp){x.fillStyle='#7a7a7a';x.font='400 28px Inter,system-ui,sans-serif';x.fillText(`Sponsored by ${sp.sponsor}`.slice(0,60),80,965)}
  x.fillStyle='#f2f2f2';x.font='600 32px Inter,system-ui,sans-serif';x.fillText((location.host+location.pathname).replace(/\/$/,'').slice(0,56),80,1020)}
-function lcPost(){const st=LC.st,o=lcStory(),link=$('lc-link')?$('lc-link').value:location.href.split('#')[0]+'#play';const g=lcGrid(),me=st.me,hearts=me&&me.entered&&me.alive?' '+'♥'.repeat(Math.max(0,me.lives)):'';return`${g?`Last Call S${st.season.id} ${g}${hearts}\n`:''}${o.head} ${o.sub}. Last Call season ${st.season.id} pot: ${lcDollars(st.season.pot_cents)}${st.season.prize_extra?' '+st.season.prize_extra:''}. One Bitcoin call a day, free to play: ${link}`}
+function lcPost(){const st=LC.st,o=lcStory(),link=$('lc-link')?$('lc-link').value:location.href.split('#')[0]+'#play';const g=lcGrid(),me=st.me,hearts=me&&me.entered&&me.alive?' '+'♥'.repeat(Math.max(0,me.lives)):'';return`${g?`Candle Standing S${st.season.id} ${g}${hearts}\n`:''}${o.head} ${o.sub}. Candle Standing season ${st.season.id} pot: ${lcDollars(st.season.pot_cents)}${st.season.prize_extra?' '+st.season.prize_extra:''}. One Bitcoin call a day, free to play: ${link}`}
 const lcSay=(m,c)=>{LC.msg=m;LC.msgCls=c||'';LC.msgAt=Date.now();renderLC()};
 document.addEventListener('click',async e=>{const pl=e.target.closest('[data-player]');if(pl){e.preventDefault();openPlayer(pl.dataset.player);return}
  const ac=e.target.closest('[data-adclick]');if(ac&&PM.sb)PM.sb.rpc('ad_event',{p_slot:ac.dataset.adclick,p_kind:'click'});
@@ -970,7 +970,7 @@ document.addEventListener('click',async e=>{const pl=e.target.closest('[data-pla
  else if(act==='pclose'){$('pcard').close()}
  else if(act==='lcinstall'){lcInstall()}
  else if(act==='lcpick'){for(const x of document.querySelectorAll('[data-act=lcpick]'))x.disabled=true;const {data,error}=await PM.sb.rpc('survivor_pick',{p_direction:v});
-  if(error)lcSay(pmE(error),'s');else{LC.msg=data.joined?`You're in Season ${LC.st.season.id}. Good luck.`:'Call saved.';LC.msgCls='b';LC.msgAt=Date.now();if(data.joined)addAlert('lcjoin',`You joined Last Call season ${LC.st.season.id}.`,'b');await lcLoad()}}
+  if(error)lcSay(pmE(error),'s');else{LC.msg=data.joined?`You're in Season ${LC.st.season.id}. Good luck.`:'Call saved.';LC.msgCls='b';LC.msgAt=Date.now();if(data.joined)addAlert('lcjoin',`You joined Candle Standing season ${LC.st.season.id}.`,'b');await lcLoad()}}
  else if(act==='lcsecond'){const {error}=await PM.sb.rpc('survivor_second_chance');if(error)lcSay(pmE(error),'s');else{LC.msg="You're back in. Make your call.";LC.msgCls='b';LC.msgAt=Date.now();await lcLoad()}}
  else if(act==='lccopy'){const t=v==='link'?$('lc-link').value:lcPost();try{await navigator.clipboard.writeText(t);$('lc-shmsg').textContent=v==='link'?'Invite link copied.':'Post text copied.'}catch(x){$('lc-shmsg').textContent=t}}
  else if(act==='lcshare'||act==='lcdl'){if(!LC.st)return;const blob=await new Promise(r=>$('lc-canvas').toBlob(r,'image/png'));const file=new File([blob],'last-call.png',{type:'image/png'});

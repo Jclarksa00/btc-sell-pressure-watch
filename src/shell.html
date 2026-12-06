@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+{{CSP}}
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Candle Standing · one Bitcoin call a day</title>
 <meta name="description" content="One Bitcoin call a day: higher or lower. Wrong call costs a life. Last one standing takes the pot. Free to play, plus a live sell-pressure dashboard.">
 <meta property="og:title" content="Candle Standing: one Bitcoin call a day. Last one standing takes the pot.">
@@ -41,7 +43,8 @@ h3{margin:0 0 6px;font-size:16px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}
 </style>
-<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){document.documentElement.style.display='none'}}
+new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 
@@ -403,7 +406,7 @@ dialog#pcard::backdrop{background:rgba(0,0,0,.55)}
  .edge .row{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(118px,1fr);overflow-x:auto;padding-bottom:2px}}
 </style>
 <section class="panel" id="p-play" hidden>
-  <div class="playhead"><h2>Last Call</h2><p class="mute">One Bitcoin call a day. Wrong call costs a life. Last one standing takes the pot. Free, no purchase possible.</p></div>
+  <div class="playhead"><h2>Candle Standing</h2><p class="mute">One Bitcoin call a day. Wrong call costs a life. Last one standing takes the pot. Free, no purchase possible.</p></div>
   <div class="ctx" id="pm-setup" hidden></div>
   <div class="lc" id="lc-hero" data-k="last call survivor pot season round up down daily lives second chance"><p class="note">Loading the season…</p></div>
   <div class="edge" id="lc-edge" aria-label="Before you call: live market read"></div>
@@ -416,7 +419,7 @@ dialog#pcard::backdrop{background:rgba(0,0,0,.55)}
   <details class="card" open data-k="invite friends referral link extra life share card"><summary>Invite and share<span class="chip" id="chip-inv">–</span></summary><div class="cb">
     <div class="split">
       <div><h3>Invite friends, get extra lives</h3><p class="mute" style="margin-top:0">Each friend who signs up with your link and joins a season gives you +1 life that season (up to 2).</p><div id="lc-invite"></div></div>
-      <div><h3>Your share card</h3><canvas id="lc-canvas" width="1080" height="1080" aria-label="Shareable Last Call result card"></canvas>
+      <div><h3>Your share card</h3><canvas id="lc-canvas" width="1080" height="1080" aria-label="Shareable Candle Standing result card"></canvas>
         <div class="actions" style="margin-top:8px"><button data-act="lcshare">Share</button><button data-act="lcdl">Download image</button><button data-act="lccopy" data-v="post">Copy post</button></div><p id="lc-shmsg" class="mute"></p></div>
     </div>
   </div></details>
@@ -424,7 +427,7 @@ dialog#pcard::backdrop{background:rgba(0,0,0,.55)}
     <div class="scroll"><table class="stack"><thead><tr><th>Round</th><th class="num">BTC open → close</th><th>Result</th><th class="num">Players</th><th class="num">Knocked out</th><th>Your call</th></tr></thead><tbody id="lc-rounds"></tbody></table></div>
     <h3 style="margin-top:16px">Past seasons</h3><div class="scroll"><table><thead><tr><th>Season</th><th>Started</th><th class="num">Pot</th><th>Outcome</th></tr></thead><tbody id="lc-hist"></tbody></table></div>
   </div></details>
-  <details class="card" data-k="rules how it works last call"><summary>How Last Call works</summary><div class="cb"><h3>Last Call</h3><ul>
+  <details class="card" data-k="rules how it works last call"><summary>How Candle Standing works</summary><div class="cb"><h3>Candle Standing</h3><ul>
     <li>Each day is a round: call whether Bitcoin closes the day (00:00 UTC, 7 PM Eastern) higher or lower than it opened. Calls lock when the round starts, and you can change yours until then.</li>
     <li>A wrong or missing call costs a life. Out of lives, you're out. If every remaining player would be knocked out in the same round, nobody is.</li>
     <li>Join during the first two days of a season. If you're knocked out in those two days, you get one free second chance.</li>
@@ -439,18 +442,18 @@ dialog#pcard::backdrop{background:rgba(0,0,0,.55)}
   <h2>Leaders</h2>
   <p class="mute">Every player's record is public: tap any name to see their calls, streaks and wins. Open calls stay hidden until they lock.</p>
   <div class="ad" data-slot="leaderboard" hidden></div>
-  <details class="card" open data-k="last call standings season still standing leaderboard lives"><summary>Last Call: this season<span class="chip" id="chip-lds">–</span></summary><div class="cb">
+  <details class="card" open data-k="last call standings season still standing leaderboard lives"><summary>Candle Standing: this season<span class="chip" id="chip-lds">–</span></summary><div class="cb">
     <div class="kpis" id="lds-kpis"></div>
     <div class="scroll"><table class="lbt"><thead><tr><th class="num">#</th><th>Player</th><th>Lives</th><th class="num">Right</th><th>Next round</th></tr></thead><tbody id="lds-tbl"></tbody></table></div>
   </div></details>
   <details class="card" open data-k="all-time leaders hall of fame wins streak accuracy"><summary>All-time leaders<span class="chip" id="chip-lda">–</span></summary><div class="cb">
     <div class="actions" role="group" aria-label="Sort leaders by" id="lda-sort" style="margin-bottom:10px"></div>
-    <div class="scroll"><table class="lbt"><thead><tr><th class="num">#</th><th>Player</th><th class="num" title="Last Call seasons won">Wins</th><th class="num" title="Right Last Call calls">Right</th><th class="num">Accuracy</th><th class="num" title="Best run of right calls">Best run</th><th class="num">Tokens</th></tr></thead><tbody id="lda-tbl"></tbody></table></div>
-    <p class="mute">Accuracy counts players with 5 or more settled Last Call calls. Flat and void rounds don't count.</p>
+    <div class="scroll"><table class="lbt"><thead><tr><th class="num">#</th><th>Player</th><th class="num" title="Candle Standing seasons won">Wins</th><th class="num" title="Right Candle Standing calls">Right</th><th class="num">Accuracy</th><th class="num" title="Best run of right calls">Best run</th><th class="num">Tokens</th></tr></thead><tbody id="lda-tbl"></tbody></table></div>
+    <p class="mute">Accuracy counts players with 5 or more settled Candle Standing calls. Flat and void rounds don't count.</p>
   </div></details>
   <details class="card" open data-k="prizes contest monthly gift card winners official rules free play"><summary>Monthly free-play prize &amp; winners<span class="chip" id="chip-pz">–</span></summary><div class="cb">
     <div class="kpis" id="pz-kpis"></div>
-    <p class="mute" style="margin-top:0">Free-play calls race for a monthly prize: ranked by net tokens won on calls placed this month (winnings minus stakes), with at least 10 settled calls. Months run by calendar month in UTC. Last Call winners appear here too. Free to enter; no purchase is possible. <a href="rules.html">Official Rules</a></p>
+    <p class="mute" style="margin-top:0">Free-play calls race for a monthly prize: ranked by net tokens won on calls placed this month (winnings minus stakes), with at least 10 settled calls. Months run by calendar month in UTC. Candle Standing winners appear here too. Free to enter; no purchase is possible. <a href="rules.html">Official Rules</a></p>
     <div class="tall scroll"><table><thead><tr><th class="num">Rank</th><th>Player</th><th class="num">Profit</th><th class="num">Calls</th><th class="num">Win rate</th></tr></thead><tbody id="pz-board"></tbody></table></div>
     <h3 style="margin-top:16px">Past winners</h3><div class="scroll"><table class="stack"><thead><tr><th>Period</th><th class="num">Place</th><th>Player</th><th class="num">Profit</th><th>Prize</th></tr></thead><tbody id="pz-win"></tbody></table></div>
   </div></details>
@@ -488,7 +491,7 @@ dialog#pcard::backdrop{background:rgba(0,0,0,.55)}
     <p class="mute" style="margin-top:0">Only accounts listed in the admins table see this. Passwords are never shown or stored readable: Supabase keeps only one-way bcrypt hashes.</p>
     <div class="kpis" id="pm-adstats"></div>
     <div class="actions" style="margin-bottom:8px"><input id="pm-adq" type="search" placeholder="Filter by username or email" style="flex:1"><button data-act="adminref">Refresh</button></div>
-    <h3>Last Call season prize</h3><p class="mute" style="margin-top:0">Shown under the pot for the current season. Include the prize's approximate retail value (ARV).</p>
+    <h3>Candle Standing season prize</h3><p class="mute" style="margin-top:0">Shown under the pot for the current season. Include the prize's approximate retail value (ARV).</p>
     <div class="adm"><input id="ad-sprize" placeholder="Extra prize, e.g. plus a week in Cancun (ARV $1,800)"><input id="ad-ssponsor" placeholder="Presenting sponsor, e.g. Sunset Travel Club"><button data-act="lcprize">Save season prize</button></div>
     <h3 style="margin-top:16px">Visitors</h3><p class="mute" style="margin-top:0">Counted with a random id per browser: no names, no IP addresses. Use this for sponsor reports.</p>
     <div class="actions"><button data-act="traffic" data-v="7">Last 7 days</button><button data-act="traffic" data-v="30">Last 30 days</button></div><div id="ad-traffic"></div>
@@ -496,7 +499,7 @@ dialog#pcard::backdrop{background:rgba(0,0,0,.55)}
     <div class="adm"><input id="ad-giveuser" placeholder="Username"><select id="ad-giveitem"></select><button data-act="giveitem">Give item</button></div>
     <h3 style="margin-top:16px">Sponsor slots</h3><p class="mute" style="margin-top:0">Views and clicks are for the last 30 days. Every live ad shows a "Sponsored" label. Links must start with https://.</p>
     <div id="pm-adads"></div>
-    <h3 style="margin-top:16px">Prize winners</h3><p class="mute" style="margin-top:0">Recorded automatically when a Last Call season pays out and within an hour after each month ends. Email the winner, send the prize, then mark it paid.</p>
+    <h3 style="margin-top:16px">Prize winners</h3><p class="mute" style="margin-top:0">Recorded automatically when a Candle Standing season pays out and within an hour after each month ends. Email the winner, send the prize, then mark it paid.</p>
     <div class="scroll" style="margin-bottom:16px"><table class="stack"><thead><tr><th>Period</th><th class="num">Place</th><th>Winner</th><th>Prize</th><th>Status</th><th></th></tr></thead><tbody id="pm-adwin"></tbody></table></div>
     <h3>Players</h3>
     <div class="tall scroll"><table class="stack"><thead><tr><th>Username</th><th>Email</th><th>Joined</th><th>Last login</th><th class="num">Tokens</th><th class="num">W–L</th><th class="num">Open</th></tr></thead><tbody id="pm-adusers"></tbody></table></div>
@@ -508,7 +511,7 @@ dialog#pcard::backdrop{background:rgba(0,0,0,.55)}
 <dialog id="pcard" aria-labelledby="pcard-h"><div class="pchead"><h2 id="pcard-h">Player</h2><button data-act="pclose" aria-label="Close">✕</button></div><div id="pcard-body"></div></dialog>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous"></script>
 <script>
 {{SCRIPT}}
 </script>
