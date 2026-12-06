@@ -536,7 +536,7 @@ const ago=t=>{if(!t)return'–';const s=Date.now()/1000-t;return s<90?'just now'
 const clock=ms=>new Date(ms).toLocaleTimeString([], {hour:'numeric',minute:'2-digit',second:'2-digit'});
 const short=a=>a.slice(0,8)+'…'+a.slice(-6);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-async function j(url,opt){const r=await fetch(url,opt);if(!r.ok)throw new Error(r.status);return r.json()}
+async function j(url,opt){const r=await fetch(url,{signal:AbortSignal.timeout?AbortSignal.timeout(20000):undefined,...(opt||{})});if(!r.ok)throw new Error(r.status);return r.json()}
 /* throttled mempool queue, ~2 requests a second, backs off on 429 */
 let qTail=Promise.resolve();
 function mp(path){const p=qTail.then(async()=>{for(let i=0;i<4;i++){const r=await fetch(MP+path);if(r.status===429){await sleep(4000*(i+1));continue}if(!r.ok)throw new Error(r.status);await sleep(450);return r.json()}throw new Error('rate limited')});qTail=p.catch(()=>{});return p}
@@ -568,6 +568,12 @@ sock('Bybit','liq','wss://stream.bybit.com/v5/public/linear',{ping:'{"op":"ping"
 const OKX_CT={'BTC-USDT-SWAP':0.01,'ETH-USDT-SWAP':0.1,'SOL-USDT-SWAP':1};
 sock('OKX','liq','wss://ws.okx.com:8443/ws/v5/public',{ping:'ping',pingMs:25000,open:ws=>ws.send(JSON.stringify({op:'subscribe',args:[{channel:'liquidation-orders',instType:'SWAP'}]})),
  msg:d=>{for(const x of d.data||[]){const ct=OKX_CT[x.instId];if(!ct)continue;for(const k of x.details||[]){const long=k.posSide==='long'||(k.posSide!=='short'&&k.side==='sell');addLiq('OKX',perpCoin(x.instId),long?'long':'short',+k.sz*ct,+k.bkPx,+k.ts)}}}});
+/* REST backfill: OKX's public liquidation list works from every region, so the tape and totals don't depend on sockets alone */
+async function pollOkxLiq(){let added=0;const seen=new Set(S.liqs.filter(x=>x.ex==='OKX').map(x=>x.t+'|'+x.px+'|'+x.qty));
+ await Promise.all(COINS.map(async c=>{const id=c+'-USDT-SWAP';try{const d=await j(`https://www.okx.com/api/v5/public/liquidation-orders?instType=SWAP&uly=${c}-USDT&state=filled&limit=100`);const ct=OKX_CT[id];if(!ct)return;
+  for(const g of d.data||[])for(const k of g.details||[]){const t=+k.ts||+k.time,qty=+k.sz*ct,px=+k.bkPx,key=t+'|'+px+'|'+qty;if(seen.has(key)||Date.now()-t>864e5)continue;seen.add(key);const long=k.posSide==='long'||(k.posSide!=='short'&&k.side==='sell');addLiq('OKX',c,long?'long':'short',qty,px,t);added++}}catch(e){}}));
+ S.liqs.sort((a,b)=>b.t-a.t);dirtyLiq=true;renderLiq()}
+setTimeout(pollOkxLiq,1500);setInterval(pollOkxLiq,30000);
 sock('Kraken Futures','liq','wss://futures.kraken.com/ws/v1',{ping:'{"event":"ping"}',pingMs:50000,open:ws=>ws.send(JSON.stringify({event:'subscribe',feed:'trade',product_ids:['PF_XBTUSD','PF_ETHUSD','PF_SOLUSD']})),
  msg:d=>{if(d.feed==='trade'&&d.type==='liquidation')addLiq('Kraken',perpCoin(d.product_id),d.side==='sell'?'long':'short',+d.qty,+d.price,d.time)}});
 
@@ -580,7 +586,8 @@ function renderLiq(){
  $('liqkpis').innerHTML=[
   ['Longs liquidated, 1h',`<span class="s">${usd(h.L)}</span>`],['Shorts liquidated, 1h',`<span class="b">${usd(h.Sh)}</span>`],
   ['Longs, last 5 min',`<span class="${casc?'s':''}">${usd(m5.L)}</span>${casc?'<span> · cascade</span>':''}`],
-  ['Longs / shorts, 24h seen',`${usd(d.L)} / ${usd(d.Sh)}`],['Largest, 1h',h.max?`${usd(h.max.usd)} <span>${esc(h.max.ex)} ${h.max.side}</span>`:'–']
+  ['Longs / shorts, 24h seen',`${usd(d.L)} / ${usd(d.Sh)}`],['Largest, 1h',h.max?`${usd(h.max.usd)} <span>${esc(h.max.ex)} ${h.max.side}</span>`:'–'],
+  ['Last one seen',(()=>{const x=S.liqs.find(z=>z.coin===c);if(!x)return'–';const m=Math.round((Date.now()-x.t)/6e4);return m<1?'just now':m<60?m+' min ago':Math.round(m/60)+' h ago'})()]
  ].map(([k,v])=>`<div class="kpi"><b>${v}</b><span>${k}</span></div>`).join('');
  const rows=S.liqs.filter(x=>x.coin===c).slice(0,80);
  $('liqtape').innerHTML=rows.length?rows.map(x=>`<tr><td>${clock(x.t)}</td><td>${esc(x.ex)}</td><td>${x.coin}</td><td class="${x.side==='long'?'s':'b'}">${x.side==='long'?'Long (forced sell)':'Short (forced buy)'}</td><td class="num">${fmt(x.qty,3)}</td><td class="num">${fmt(x.px,x.px<100?2:0)}</td><td class="num"><b>${usd(x.usd)}</b></td></tr>`).join(''):'<tr><td colspan="7" class="mute">Waiting for liquidations. Quiet markets can go minutes without one.</td></tr>';
@@ -1422,7 +1429,7 @@ setInterval(renderScore,15000);
 setInterval(slow,5*60*1000);
 setInterval(()=>{if(!scanning&&(!S.lastScan||Date.now()-S.lastScan>15*60*1000))scanBalances('timer')},60000);
 showPanel(location.hash.slice(1));renderAlerts();
-slow().then(()=>{loadMiners();loadDeriv()});loadRich().then(()=>{trackAll();scanBalances('start')});
+loadDeriv();slow().then(()=>{loadMiners();loadDeriv()});loadRich().then(()=>{trackAll();scanBalances('start')});
 Promise.all([loadChart(),loadWeekly()]).then(renderTech);loadSpikes();loadLlama();loadPremium();loadSentiment();loadTickers();setInterval(loadTickers,20000);coinNote();
 /* ================= rainbow chart: original 2014 curve and the 2022 redraw ================= */
 const RB={pts:null,view:'both'};
