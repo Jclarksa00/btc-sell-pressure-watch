@@ -50,7 +50,8 @@ In **SQL Editor**, run these in order (each is safe to run again):
 1. `supabase/contests.sql`: 1,000 stake cap, monthly free-play prize, winners admin.
 2. `supabase/survivor.sql`: Last Call seasons, daily rounds, lives, second chances, invite lives, pot rollover.
 3. `supabase/sponsors.sql`: sponsor slots with view and click counts.
-4. `supabase/stats.sql`: public player cards, season standings and all-time leaders (usernames and results only; open calls stay hidden until they lock).
+4. `supabase/avatars.sql`: player figures and cosmetic items (earned, given by admins, or sold). Then run `stats.sql` (next step) so the boards show figures.
+5. `supabase/stats.sql`: public player cards, season standings and all-time leaders (usernames and results only; open calls stay hidden until they lock).
 
 Season pot: `app_settings.survivor_seed_cents` (default 10000 = $100 per season). Minimum entrants for a payout: `survivor_min_entrants` (default 10).
 Sponsor ads and the season's extra prize are edited from the **Admin** card on the site.

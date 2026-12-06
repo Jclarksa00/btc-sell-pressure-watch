@@ -1,4 +1,4 @@
--- PLAYER STATS AND LEADERBOARDS. Run after survivor.sql and sponsors.sql. Safe to run again.
+-- PLAYER STATS AND LEADERBOARDS. Run after survivor.sql, sponsors.sql and avatars.sql. Safe to run again.
 --
 -- Public read-only functions: season standings, all-time leaders and a player card.
 -- They return usernames and game results only: never emails or account ids.
@@ -56,7 +56,7 @@ begin
   select public.sv_next_round(s) into nxt from public.sv_seasons s where s.id = sid;
   select coalesce(jsonb_agg(x order by x.alive desc, x.lives desc, x.right_calls desc, x.calls asc, x.username), '[]'::jsonb) into v
   from (
-    select p.username, e.alive, e.lives, e.out_round, e.reentries,
+    select p.username, p.avatar, e.alive, e.lives, e.out_round, e.reentries,
            (select count(*) from public._sv_scored() q where q.user_id = e.user_id and q.season_id = sid) as calls,
            (select count(*) from public._sv_scored() q where q.user_id = e.user_id and q.season_id = sid and q.ok) as right_calls,
            (nxt is not null and exists (select 1 from public.sv_picks k where k.season_id = sid and k.user_id = e.user_id and k.round_date = nxt)) as called
@@ -70,7 +70,7 @@ end $$;
 create or replace function public.lc_leaders()
 returns jsonb language sql stable security definer set search_path = public as $$
   select coalesce(jsonb_agg(x), '[]'::jsonb) from (
-    select p.username, p.tokens, p.wins as fp_wins, p.losses as fp_losses,
+    select p.username, p.avatar, p.tokens, p.wins as fp_wins, p.losses as fp_losses,
            coalesce(t.seasons, 0) as seasons, coalesce(t.wins, 0) as lc_wins,
            coalesce(t.calls, 0) as calls, coalesce(t.right_calls, 0) as right_calls,
            coalesce(t.streak, 0) as streak, coalesce(t.best_streak, 0) as best_streak,
@@ -98,6 +98,8 @@ begin
     where q.tokens > pr.tokens and not exists (select 1 from public.admins a where a.user_id = q.id);
   return jsonb_build_object(
     'username', pr.username,
+    'avatar', pr.avatar,
+    'items', (select count(*) from public.user_items u where u.user_id = pr.id),
     'joined', pr.created_at::date,
     'is_admin', exists (select 1 from public.admins a where a.user_id = pr.id),
     'last_call', jsonb_build_object(

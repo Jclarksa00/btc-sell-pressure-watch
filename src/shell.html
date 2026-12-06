@@ -354,6 +354,19 @@ button:disabled{opacity:.5;cursor:not-allowed}
 button.plink{background:none;border:0;padding:0;min-height:0;font:inherit;font-weight:700;color:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;cursor:pointer;text-align:left}
 button.plink:hover{text-decoration-color:currentColor}
 tr.mine{background:var(--soft)}
+svg.pfig{display:inline-block;vertical-align:middle;flex:none;border-radius:50%}
+button.plink{display:inline-flex;align-items:center;gap:6px}
+.ttl{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:99px;background:var(--ink);color:var(--bg);text-decoration:none;letter-spacing:.3px}
+.ward{display:grid;grid-template-columns:minmax(150px,200px) minmax(0,1fr);gap:18px}
+.ward .prev{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.slots{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.slots button{min-height:38px;font-size:14px}
+.itgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.it{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 6px;min-height:0;font-weight:400;font-size:13px;text-align:center;line-height:1.25;background:var(--soft);border:2px solid transparent}
+.it[aria-pressed=true]{border-color:#2f9e64;background:var(--soft);color:var(--ink)}.it.lock{opacity:.6}.it b{font-size:13px}.it small{color:var(--mute);font-size:11px}
+.rar{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}.rar.rare{color:#3a7bd5}.rar.epic{color:#8a4fd8}.rar.legendary{color:#c9a227}.rar.common{color:var(--mute)}
+.pchead .pfig{margin-right:8px}.pchead h2{display:flex;align-items:center;gap:8px}
+#modes a[data-m=me] svg.pfig{width:24px;height:24px}
+@media(max-width:600px){.ward{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.lbt{font-size:13px}.lbt th,.lbt td{padding:7px 4px}.lbt th{font-size:11px}}
 .mini{display:grid;gap:2px}.mini .r{display:grid;grid-template-columns:1.6em minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
 .mini .h{color:var(--sell);letter-spacing:1px}.mini .ok{color:var(--buy);font-size:13px}.mini .no{color:var(--mute);font-size:13px}
@@ -468,6 +481,7 @@ dialog#pcard::backdrop{background:rgba(0,0,0,.55)}
 
 <section class="panel" id="p-me" hidden>
   <h2>Me</h2>
+  <details class="card" open id="wardcard" data-k="figure avatar wardrobe items hat outfit aura title shop cosmetic"><summary>Your figure<span class="chip" id="chip-ward">–</span></summary><div class="cb" id="ward"><p class="mute">Log in to dress your figure.</p></div></details>
   <div id="acct-slot-me"><details class="card" open id="acctcard" data-k="account login sign up log in password tokens daily bonus streak"><summary>Account<span class="chip" id="chip-acct">–</span></summary><div class="cb" id="pm-acct"></div></details></div>
   <details class="card" id="pm-admincard" hidden data-k="admin users accounts emails players owner"><summary>Admin<span class="chip" id="chip-admin">–</span></summary><div class="cb">
     <p class="mute" style="margin-top:0">Only accounts listed in the admins table see this. Passwords are never shown or stored readable: Supabase keeps only one-way bcrypt hashes.</p>
@@ -475,6 +489,8 @@ dialog#pcard::backdrop{background:rgba(0,0,0,.55)}
     <div class="actions" style="margin-bottom:8px"><input id="pm-adq" type="search" placeholder="Filter by username or email" style="flex:1"><button data-act="adminref">Refresh</button></div>
     <h3>Last Call season prize</h3><p class="mute" style="margin-top:0">Shown under the pot for the current season. Include the prize's approximate retail value (ARV).</p>
     <div class="adm"><input id="ad-sprize" placeholder="Extra prize, e.g. plus a week in Cancun (ARV $1,800)"><input id="ad-ssponsor" placeholder="Presenting sponsor, e.g. Sunset Travel Club"><button data-act="lcprize">Save season prize</button></div>
+    <h3 style="margin-top:16px">Give an item</h3><p class="mute" style="margin-top:0">For giveaways and sponsor drops. Items are cosmetic only.</p>
+    <div class="adm"><input id="ad-giveuser" placeholder="Username"><select id="ad-giveitem"></select><button data-act="giveitem">Give item</button></div>
     <h3 style="margin-top:16px">Sponsor slots</h3><p class="mute" style="margin-top:0">Views and clicks are for the last 30 days. Every live ad shows a "Sponsored" label. Links must start with https://.</p>
     <div id="pm-adads"></div>
     <h3 style="margin-top:16px">Prize winners</h3><p class="mute" style="margin-top:0">Recorded automatically when a Last Call season pays out and within an hour after each month ends. Email the winner, send the prize, then mark it paid.</p>
