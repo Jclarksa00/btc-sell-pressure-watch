@@ -23,7 +23,7 @@ ids = [t["id"] for t in soup.find_all(id=True)]
 dups = [k for k, v in collections.Counter(ids).items() if v > 1]
 if dups: fail.append(f"duplicate ids: {dups}")
 used = set(re.findall(r"\$\('([\w-]+)'\)", js)) | set(re.findall(r"getElementById\('([\w-]+)'\)", js)) | {"chip-" + x for x in re.findall(r"chip\('([\w-]+)'", js)}
-dynamic = {"pm-msg", "pm-amsg", "pm-stake", "pm-preview", "pm-auth", "pm-del", "pz-left"}
+dynamic = {"pm-msg", "pm-amsg", "pm-stake", "pm-preview", "pm-auth", "pm-del", "pz-left", "lc-clock", "lc-link"}
 missing = sorted(u for u in used if u not in ids and u not in dynamic)
 if missing: fail.append(f"ids used by script but missing: {missing}")
 navs = {a["href"][1:] for a in soup.select("#nav a")}

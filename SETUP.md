@@ -1,6 +1,6 @@
 # Predict tab setup (Supabase)
 
-**Status (Dec 6, 2026):** project `yiewqmuxypuwskzsdkaj` created, `schema.sql` and `prices.sql` run, site connected. login URLs set. Remaining: run contests.sql, admin, social sign-in secrets, SMTP, CAPTCHA, contact email and sponsor details.
+**Status (Dec 6, 2026):** project `yiewqmuxypuwskzsdkaj` created, `schema.sql` and `prices.sql` run, site connected. login URLs set. Remaining: run contests.sql, survivor.sql and sponsors.sql, admin, social sign-in secrets, SMTP, CAPTCHA, contact email and sponsor details.
 
 
 The Predict tab needs a free Supabase project for accounts, tokens and predictions. About 15 minutes, once.
@@ -45,11 +45,14 @@ Reload the page: an **Admin: players** card appears in the Predict tab with ever
 - **Passwords:** under **Authentication → Providers → Email**, set minimum length to 8 or more.
 - **Contact email:** put a real contact address in `privacy.html` and `terms.html` (the highlighted spot at the top).
 
-## 7. Prize contests
-In **SQL Editor**, paste all of `supabase/contests.sql` and Run. It caps stakes at 1,000, removes any purchase path,
-adds the weekly/monthly boards, and records winners automatically each hour after a period ends.
-Prize amounts live in the `contest_prizes` table. Winners appear in your **Admin: players** card with their email:
-email them, send the gift card, then click **Mark paid**.
+## 7. Prize contests, Last Call and sponsors
+In **SQL Editor**, run these in order (each is safe to run again):
+1. `supabase/contests.sql`: 1,000 stake cap, monthly free-play prize, winners admin.
+2. `supabase/survivor.sql`: Last Call seasons, daily rounds, lives, second chances, invite lives, pot rollover.
+3. `supabase/sponsors.sql`: sponsor slots with view and click counts.
+
+Season pot: `app_settings.survivor_seed_cents` (default 10000 = $100 per season). Minimum entrants for a payout: `survivor_min_entrants` (default 10).
+Sponsor ads and the season's extra prize are edited from the **Admin** card on the site.
 Before the first payout, fill in the sponsor name and contact in `rules.html`.
 
 ## Game rules (enforced in the database)

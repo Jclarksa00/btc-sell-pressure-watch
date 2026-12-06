@@ -100,7 +100,7 @@ details.card>summary .chip{margin-left:auto;font-size:13px;font-weight:600;backg
   <a href="#sentiment">Sentiment <small>7</small></a>
   <a href="#playbook">Playbook <small>8</small></a>
   <a href="#guide">Guide <small>9</small></a>
-  <a href="#predict">Predict <small>0</small></a>
+  <a href="#predict">Last Call <small>0</small></a>
 </nav>
 <main id="main">
 
@@ -115,6 +115,7 @@ details.card>summary .chip{margin-left:auto;font-size:13px;font-weight:600;backg
     <p class="mute" style="margin-top:0">Raised automatically: liquidation cascades, big wallet moves, volume spikes, key price levels, buy-plan orders hit. Turn on "Alerts" in the header for desktop notifications while this page is open.</p>
     <div id="alerts"></div>
   </div></details>
+  <div class="ad" data-slot="overview" hidden></div>
   <details class="card" open data-k="key numbers dashboard"><summary>Key numbers</summary><div class="cb"><div class="kpis" id="ovkpis"></div></div></details>
   <details class="card" data-k="history score log"><summary>Score history<span class="chip" id="chip-hist"></span></summary><div class="cb">
     <div class="fig" style="min-height:120px"><svg id="spark"></svg></div>
@@ -290,41 +291,89 @@ button.asset .sym{font-family:"Space Grotesk",system-ui,sans-serif;font-weight:7
 .authf{display:grid;gap:10px;max-width:380px}.authf label{display:grid;gap:4px;font-size:14px;font-weight:600}
 a.btnlink{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:600}
 button:disabled{opacity:.5;cursor:not-allowed}
+.lc{background:#0b0b0b;color:#f2f2f2;border-radius:14px;padding:clamp(18px,3vw,32px);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px}
+.lc .potlab{font-size:14px;color:#b8f5d0;font-weight:600}.lc .pot{font:700 clamp(56px,9vw,104px)/.9 "Space Grotesk",system-ui,sans-serif;color:#b8f5d0}
+.lc .extra{font-size:18px;font-weight:600;margin-top:6px}.lc .pres{font-size:14px;color:#a4a4a4;margin-top:4px}
+.lc .meta{display:flex;gap:16px;flex-wrap:wrap;margin-top:14px;font-size:15px}.lc .meta b{display:block;font:700 24px "Space Grotesk",system-ui,sans-serif}
+.lc .play{background:#151515;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.lc .q{font:700 20px/1.2 "Space Grotesk",system-ui,sans-serif}
+.lc .picks{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lc .picks button{min-height:72px;font:700 22px "Space Grotesk",system-ui,sans-serif;border:2px solid #333;background:#0b0b0b;color:#f2f2f2;border-radius:12px}
+.lc .picks button.up[aria-pressed=true]{background:#1d7f4e;border-color:#6fdc9c}.lc .picks button.dn[aria-pressed=true]{background:#a32a17;border-color:#ff8a73}
+.lc .clock{font:700 28px "Space Grotesk",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.lc .lives{font-size:22px;letter-spacing:2px;color:#ff8a73}.lc .note{font-size:14px;color:#c9c9c9}
+.lc .split{display:block;height:10px;border-radius:5px;background:#a32a17;overflow:hidden}.lc .split i{display:block;height:100%;background:#1d7f4e}
+.lc .big{background:#b8f5d0;color:#0b0b0b;border:0;min-height:52px;font-size:17px}
+.lc a{color:#b8f5d0}
+@media(max-width:760px){.lc{grid-template-columns:minmax(0,1fr)}}
+.ad{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:0 0 14px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--soft)}
+.ad img{width:72px;height:72px;object-fit:cover;border-radius:8px}.ad .sp{font-size:12px;color:var(--mute);text-transform:none}
+.ad b{display:block;font-size:17px}.ad .cta{white-space:nowrap}
+.lc .ad{background:#151515;border-color:#333;color:#f2f2f2;margin:0}.lc .ad .sp{color:#a4a4a4}
+@media(max-width:600px){.ad{grid-template-columns:minmax(0,1fr)}.ad img{display:none}}
+#lc-canvas{width:100%;max-width:360px;border-radius:12px;display:block}
+.adm{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:6px 0 4px}.adm input{min-height:40px;font-size:15px}
 </style>
 <section class="panel" id="p-predict" hidden>
-  <h2>Predict</h2>
-  <p class="mute">Free to play. Call up or down on the top 10 coins over 1 hour or 24 hours; a right call pays 1.9× your stake. The best players each week and month win gift cards. Tokens can't be bought, cashed out or traded. <a href="rules.html">Official Rules</a>.</p>
+  <h2>Last Call</h2>
+  <p class="mute">Call Bitcoin's next move. Last one standing takes the pot. Free to play, no purchase possible. <a href="rules.html">Official Rules</a></p>
   <div class="ctx" id="pm-setup" hidden></div>
+  <details class="card" open data-k="last call survivor pot season round up down daily lives second chance"><summary>This season<span class="chip" id="chip-lc">–</span></summary><div class="cb">
+    <div class="lc" id="lc-hero"><p class="note">Loading the season…</p></div>
+  </div></details>
+  <details class="card" open data-k="invite friends referral link extra life share card"><summary>Invite and share<span class="chip" id="chip-inv">–</span></summary><div class="cb">
+    <div class="split">
+      <div><h3>Invite friends, get extra lives</h3><p class="mute" style="margin-top:0">Each friend who signs up with your link and joins a season gives you +1 life that season (up to 2).</p><div id="lc-invite"></div></div>
+      <div><h3>Your share card</h3><canvas id="lc-canvas" width="1080" height="1080" aria-label="Shareable Last Call result card"></canvas>
+        <div class="actions" style="margin-top:8px"><button data-act="lcshare">Share</button><button data-act="lcdl">Download image</button><button data-act="lccopy" data-v="post">Copy post</button></div><p id="lc-shmsg" class="mute"></p></div>
+    </div>
+  </div></details>
+  <details class="card" open data-k="season log rounds results history btc open close knocked out"><summary>Season log<span class="chip" id="chip-log">–</span></summary><div class="cb">
+    <div class="scroll"><table class="stack"><thead><tr><th>Round</th><th class="num">BTC open → close</th><th>Result</th><th class="num">Players</th><th class="num">Knocked out</th><th>Your call</th></tr></thead><tbody id="lc-rounds"></tbody></table></div>
+    <h3 style="margin-top:16px">Past seasons</h3><div class="scroll"><table><thead><tr><th>Season</th><th>Started</th><th class="num">Pot</th><th>Outcome</th></tr></thead><tbody id="lc-hist"></tbody></table></div>
+  </div></details>
   <details class="card" open data-k="account login sign up log in password tokens daily bonus streak"><summary>Account<span class="chip" id="chip-acct">–</span></summary><div class="cb" id="pm-acct"></div></details>
-  <details class="card" open data-k="predict call up down top 10 coins stake prediction market"><summary>Make a call<span class="chip" id="chip-pm">–</span></summary><div class="cb"><div class="assetgrid" id="pm-assets"></div><div id="pm-form"></div></div></details>
+  <details class="card" open data-k="predict call up down top 10 coins stake prediction market"><summary>Free play: token calls on the top 10<span class="chip" id="chip-pm">–</span></summary><div class="cb"><div class="assetgrid" id="pm-assets"></div><div id="pm-form"></div></div></details>
   <details class="card" open data-k="my predictions calls open results history"><summary>My calls<span class="chip" id="chip-mine">–</span></summary><div class="cb">
     <h3>Open</h3><div class="scroll"><table class="stack"><thead><tr><th>Call</th><th class="num">Stake</th><th class="num">Entry</th><th class="num">Now</th><th>Right now</th><th class="num">Closes in</th></tr></thead><tbody id="pm-open"></tbody></table></div>
     <h3 style="margin-top:16px">Finished</h3><div class="tall scroll"><table class="stack"><thead><tr><th>Placed</th><th>Call</th><th class="num">Entry → exit</th><th class="num">Stake</th><th>Result</th></tr></thead><tbody id="pm-past"></tbody></table></div>
   </div></details>
-  <details class="card" open data-k="prizes contest weekly monthly gift card winners official rules"><summary>Weekly &amp; monthly prizes<span class="chip" id="chip-pz">–</span></summary><div class="cb">
-    <div class="actions" role="group" aria-label="Contest period" style="margin-bottom:10px"><button data-act="pzt" data-v="week" aria-pressed="true">This week</button><button data-act="pzt" data-v="month" aria-pressed="false">This month</button></div>
+  <div class="ad" data-slot="leaderboard" hidden></div>
+  <details class="card" open data-k="prizes contest monthly gift card winners official rules free play"><summary>Monthly free-play prize &amp; winners<span class="chip" id="chip-pz">–</span></summary><div class="cb">
     <div class="kpis" id="pz-kpis"></div>
-    <p class="mute" style="margin-top:0">Ranked by net tokens won on calls placed this period (winnings minus stakes), with at least 10 settled calls. Weeks run Monday to Sunday and months by calendar month, in UTC. Free to enter; no purchase is possible. <a href="rules.html">Official Rules</a></p>
+    <p class="mute" style="margin-top:0">Free-play calls race for a monthly prize: ranked by net tokens won on calls placed this month (winnings minus stakes), with at least 10 settled calls. Months run by calendar month in UTC. Last Call winners appear here too. Free to enter; no purchase is possible. <a href="rules.html">Official Rules</a></p>
     <div class="tall scroll"><table><thead><tr><th class="num">Rank</th><th>Player</th><th class="num">Profit</th><th class="num">Calls</th><th class="num">Win rate</th></tr></thead><tbody id="pz-board"></tbody></table></div>
     <h3 style="margin-top:16px">Past winners</h3><div class="scroll"><table class="stack"><thead><tr><th>Period</th><th class="num">Place</th><th>Player</th><th class="num">Profit</th><th>Prize</th></tr></thead><tbody id="pz-win"></tbody></table></div>
   </div></details>
   <details class="card" open data-k="leaderboard rank top players win rate"><summary>All-time leaderboard (tokens)<span class="chip" id="chip-lb">–</span></summary><div class="cb"><div class="scroll"><table><thead><tr><th class="num">#</th><th>Player</th><th class="num">Tokens</th><th class="num">Win rate</th><th class="num">Calls</th></tr></thead><tbody id="pm-lb"></tbody></table></div></div></details>
-  <details class="card" id="pm-admincard" hidden data-k="admin users accounts emails players owner"><summary>Admin: players<span class="chip" id="chip-admin">–</span></summary><div class="cb">
+  <details class="card" id="pm-admincard" hidden data-k="admin users accounts emails players owner"><summary>Admin<span class="chip" id="chip-admin">–</span></summary><div class="cb">
     <p class="mute" style="margin-top:0">Only accounts listed in the admins table see this. Passwords are never shown or stored readable: Supabase keeps only one-way bcrypt hashes.</p>
     <div class="kpis" id="pm-adstats"></div>
     <div class="actions" style="margin-bottom:8px"><input id="pm-adq" type="search" placeholder="Filter by username or email" style="flex:1"><button data-act="adminref">Refresh</button></div>
-    <h3>Prize winners</h3><p class="mute" style="margin-top:0">Recorded automatically within an hour after each week and month ends. Email the winner, send the gift card, then mark it paid.</p>
+    <h3>Last Call season prize</h3><p class="mute" style="margin-top:0">Shown under the pot for the current season. Include the prize's approximate retail value (ARV).</p>
+    <div class="adm"><input id="ad-sprize" placeholder="Extra prize, e.g. plus a week in Cancun (ARV $1,800)"><input id="ad-ssponsor" placeholder="Presenting sponsor, e.g. Sunset Travel Club"><button data-act="lcprize">Save season prize</button></div>
+    <h3 style="margin-top:16px">Sponsor slots</h3><p class="mute" style="margin-top:0">Views and clicks are for the last 30 days. Every live ad shows a "Sponsored" label. Links must start with https://.</p>
+    <div id="pm-adads"></div>
+    <h3 style="margin-top:16px">Prize winners</h3><p class="mute" style="margin-top:0">Recorded automatically when a Last Call season pays out and within an hour after each month ends. Email the winner, send the prize, then mark it paid.</p>
     <div class="scroll" style="margin-bottom:16px"><table class="stack"><thead><tr><th>Period</th><th class="num">Place</th><th>Winner</th><th>Prize</th><th>Status</th><th></th></tr></thead><tbody id="pm-adwin"></tbody></table></div>
     <h3>Players</h3>
     <div class="tall scroll"><table class="stack"><thead><tr><th>Username</th><th>Email</th><th>Joined</th><th>Last login</th><th class="num">Tokens</th><th class="num">W–L</th><th class="num">Open</th></tr></thead><tbody id="pm-adusers"></tbody></table></div>
   </div></details>
-  <details class="card" data-k="rules how it works terms payout refund"><summary>Rules</summary><div class="cb"><ul>
+  <details class="card" data-k="rules how it works terms payout refund"><summary>Rules</summary><div class="cb">
+  <h3>Last Call</h3><ul>
+    <li>Each day is a round: call whether Bitcoin closes the day (00:00 UTC, 7 PM Eastern) higher or lower than it opened. Calls lock when the round starts, and you can change yours until then.</li>
+    <li>A wrong or missing call costs a life. Out of lives, you're out. If every remaining player would be knocked out in the same round, nobody is.</li>
+    <li>Join during the first two days of a season. If you're knocked out in those two days, you get one free second chance.</li>
+    <li>Each friend who signs up with your link and joins the season gives you +1 life (up to 2 per season).</li>
+    <li>With at least 10 entrants, the season ends as soon as 3 or fewer remain, and they split the pot. If more than 3 are left after 14 rounds, or fewer than 10 entered, the pot rolls into the next season, which starts the next day.</li>
+  </ul>
+  <h3>Free play</h3><ul>
     <li>New accounts start with 1,000 tokens. Log in each day for a bonus: 100 tokens, +20 for each day of your streak, up to 220.</li>
     <li>Pick a coin, up or down, 1 hour or 24 hours, and a stake of 10 to 1,000 tokens. Up to 25 open calls at a time.</li>
     <li>The server locks the entry price when you place the call and reads the exit price at the close. Prices come from CoinGecko, updated every minute.</li>
     <li>A right call pays 1.9× your stake. If the price moved less than 0.01%, your stake comes back. If no price arrives within 30 minutes of the close, your stake comes back.</li>
     <li>The crowd bar shows how open calls on each coin lean, weighted by stake.</li>
-    <li>Each week and month, the top 3 qualified players by net tokens won win gift cards. See the <a href="rules.html">Official Rules</a>.</li>
+    <li>Each month, the top 3 qualified free-play players by net tokens won win gift cards. See the <a href="rules.html">Official Rules</a>.</li>
     <li>The game is free. Tokens can't be bought, and they can't be cashed out, sold, transferred or exchanged for anything; only the prizes in the Official Rules have value. Nothing here is financial advice.</li>
   </ul></div></details>
   <p class="mute"><a href="rules.html">Official Rules</a> · <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy Policy</a></p>

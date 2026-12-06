@@ -100,7 +100,7 @@ details.card>summary .chip{margin-left:auto;font-size:13px;font-weight:600;backg
   <a href="#sentiment">Sentiment <small>7</small></a>
   <a href="#playbook">Playbook <small>8</small></a>
   <a href="#guide">Guide <small>9</small></a>
-  <a href="#predict">Predict <small>0</small></a>
+  <a href="#predict">Last Call <small>0</small></a>
 </nav>
 <main id="main">
 
@@ -115,6 +115,7 @@ details.card>summary .chip{margin-left:auto;font-size:13px;font-weight:600;backg
     <p class="mute" style="margin-top:0">Raised automatically: liquidation cascades, big wallet moves, volume spikes, key price levels, buy-plan orders hit. Turn on "Alerts" in the header for desktop notifications while this page is open.</p>
     <div id="alerts"></div>
   </div></details>
+  <div class="ad" data-slot="overview" hidden></div>
   <details class="card" open data-k="key numbers dashboard"><summary>Key numbers</summary><div class="cb"><div class="kpis" id="ovkpis"></div></div></details>
   <details class="card" data-k="history score log"><summary>Score history<span class="chip" id="chip-hist"></span></summary><div class="cb">
     <div class="fig" style="min-height:120px"><svg id="spark"></svg></div>
@@ -290,41 +291,89 @@ button.asset .sym{font-family:"Space Grotesk",system-ui,sans-serif;font-weight:7
 .authf{display:grid;gap:10px;max-width:380px}.authf label{display:grid;gap:4px;font-size:14px;font-weight:600}
 a.btnlink{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:600}
 button:disabled{opacity:.5;cursor:not-allowed}
+.lc{background:#0b0b0b;color:#f2f2f2;border-radius:14px;padding:clamp(18px,3vw,32px);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px}
+.lc .potlab{font-size:14px;color:#b8f5d0;font-weight:600}.lc .pot{font:700 clamp(56px,9vw,104px)/.9 "Space Grotesk",system-ui,sans-serif;color:#b8f5d0}
+.lc .extra{font-size:18px;font-weight:600;margin-top:6px}.lc .pres{font-size:14px;color:#a4a4a4;margin-top:4px}
+.lc .meta{display:flex;gap:16px;flex-wrap:wrap;margin-top:14px;font-size:15px}.lc .meta b{display:block;font:700 24px "Space Grotesk",system-ui,sans-serif}
+.lc .play{background:#151515;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.lc .q{font:700 20px/1.2 "Space Grotesk",system-ui,sans-serif}
+.lc .picks{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lc .picks button{min-height:72px;font:700 22px "Space Grotesk",system-ui,sans-serif;border:2px solid #333;background:#0b0b0b;color:#f2f2f2;border-radius:12px}
+.lc .picks button.up[aria-pressed=true]{background:#1d7f4e;border-color:#6fdc9c}.lc .picks button.dn[aria-pressed=true]{background:#a32a17;border-color:#ff8a73}
+.lc .clock{font:700 28px "Space Grotesk",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.lc .lives{font-size:22px;letter-spacing:2px;color:#ff8a73}.lc .note{font-size:14px;color:#c9c9c9}
+.lc .split{display:block;height:10px;border-radius:5px;background:#a32a17;overflow:hidden}.lc .split i{display:block;height:100%;background:#1d7f4e}
+.lc .big{background:#b8f5d0;color:#0b0b0b;border:0;min-height:52px;font-size:17px}
+.lc a{color:#b8f5d0}
+@media(max-width:760px){.lc{grid-template-columns:minmax(0,1fr)}}
+.ad{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:0 0 14px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--soft)}
+.ad img{width:72px;height:72px;object-fit:cover;border-radius:8px}.ad .sp{font-size:12px;color:var(--mute);text-transform:none}
+.ad b{display:block;font-size:17px}.ad .cta{white-space:nowrap}
+.lc .ad{background:#151515;border-color:#333;color:#f2f2f2;margin:0}.lc .ad .sp{color:#a4a4a4}
+@media(max-width:600px){.ad{grid-template-columns:minmax(0,1fr)}.ad img{display:none}}
+#lc-canvas{width:100%;max-width:360px;border-radius:12px;display:block}
+.adm{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:6px 0 4px}.adm input{min-height:40px;font-size:15px}
 </style>
 <section class="panel" id="p-predict" hidden>
-  <h2>Predict</h2>
-  <p class="mute">Free to play. Call up or down on the top 10 coins over 1 hour or 24 hours; a right call pays 1.9× your stake. The best players each week and month win gift cards. Tokens can't be bought, cashed out or traded. <a href="rules.html">Official Rules</a>.</p>
+  <h2>Last Call</h2>
+  <p class="mute">Call Bitcoin's next move. Last one standing takes the pot. Free to play, no purchase possible. <a href="rules.html">Official Rules</a></p>
   <div class="ctx" id="pm-setup" hidden></div>
+  <details class="card" open data-k="last call survivor pot season round up down daily lives second chance"><summary>This season<span class="chip" id="chip-lc">–</span></summary><div class="cb">
+    <div class="lc" id="lc-hero"><p class="note">Loading the season…</p></div>
+  </div></details>
+  <details class="card" open data-k="invite friends referral link extra life share card"><summary>Invite and share<span class="chip" id="chip-inv">–</span></summary><div class="cb">
+    <div class="split">
+      <div><h3>Invite friends, get extra lives</h3><p class="mute" style="margin-top:0">Each friend who signs up with your link and joins a season gives you +1 life that season (up to 2).</p><div id="lc-invite"></div></div>
+      <div><h3>Your share card</h3><canvas id="lc-canvas" width="1080" height="1080" aria-label="Shareable Last Call result card"></canvas>
+        <div class="actions" style="margin-top:8px"><button data-act="lcshare">Share</button><button data-act="lcdl">Download image</button><button data-act="lccopy" data-v="post">Copy post</button></div><p id="lc-shmsg" class="mute"></p></div>
+    </div>
+  </div></details>
+  <details class="card" open data-k="season log rounds results history btc open close knocked out"><summary>Season log<span class="chip" id="chip-log">–</span></summary><div class="cb">
+    <div class="scroll"><table class="stack"><thead><tr><th>Round</th><th class="num">BTC open → close</th><th>Result</th><th class="num">Players</th><th class="num">Knocked out</th><th>Your call</th></tr></thead><tbody id="lc-rounds"></tbody></table></div>
+    <h3 style="margin-top:16px">Past seasons</h3><div class="scroll"><table><thead><tr><th>Season</th><th>Started</th><th class="num">Pot</th><th>Outcome</th></tr></thead><tbody id="lc-hist"></tbody></table></div>
+  </div></details>
   <details class="card" open data-k="account login sign up log in password tokens daily bonus streak"><summary>Account<span class="chip" id="chip-acct">–</span></summary><div class="cb" id="pm-acct"></div></details>
-  <details class="card" open data-k="predict call up down top 10 coins stake prediction market"><summary>Make a call<span class="chip" id="chip-pm">–</span></summary><div class="cb"><div class="assetgrid" id="pm-assets"></div><div id="pm-form"></div></div></details>
+  <details class="card" open data-k="predict call up down top 10 coins stake prediction market"><summary>Free play: token calls on the top 10<span class="chip" id="chip-pm">–</span></summary><div class="cb"><div class="assetgrid" id="pm-assets"></div><div id="pm-form"></div></div></details>
   <details class="card" open data-k="my predictions calls open results history"><summary>My calls<span class="chip" id="chip-mine">–</span></summary><div class="cb">
     <h3>Open</h3><div class="scroll"><table class="stack"><thead><tr><th>Call</th><th class="num">Stake</th><th class="num">Entry</th><th class="num">Now</th><th>Right now</th><th class="num">Closes in</th></tr></thead><tbody id="pm-open"></tbody></table></div>
     <h3 style="margin-top:16px">Finished</h3><div class="tall scroll"><table class="stack"><thead><tr><th>Placed</th><th>Call</th><th class="num">Entry → exit</th><th class="num">Stake</th><th>Result</th></tr></thead><tbody id="pm-past"></tbody></table></div>
   </div></details>
-  <details class="card" open data-k="prizes contest weekly monthly gift card winners official rules"><summary>Weekly &amp; monthly prizes<span class="chip" id="chip-pz">–</span></summary><div class="cb">
-    <div class="actions" role="group" aria-label="Contest period" style="margin-bottom:10px"><button data-act="pzt" data-v="week" aria-pressed="true">This week</button><button data-act="pzt" data-v="month" aria-pressed="false">This month</button></div>
+  <div class="ad" data-slot="leaderboard" hidden></div>
+  <details class="card" open data-k="prizes contest monthly gift card winners official rules free play"><summary>Monthly free-play prize &amp; winners<span class="chip" id="chip-pz">–</span></summary><div class="cb">
     <div class="kpis" id="pz-kpis"></div>
-    <p class="mute" style="margin-top:0">Ranked by net tokens won on calls placed this period (winnings minus stakes), with at least 10 settled calls. Weeks run Monday to Sunday and months by calendar month, in UTC. Free to enter; no purchase is possible. <a href="rules.html">Official Rules</a></p>
+    <p class="mute" style="margin-top:0">Free-play calls race for a monthly prize: ranked by net tokens won on calls placed this month (winnings minus stakes), with at least 10 settled calls. Months run by calendar month in UTC. Last Call winners appear here too. Free to enter; no purchase is possible. <a href="rules.html">Official Rules</a></p>
     <div class="tall scroll"><table><thead><tr><th class="num">Rank</th><th>Player</th><th class="num">Profit</th><th class="num">Calls</th><th class="num">Win rate</th></tr></thead><tbody id="pz-board"></tbody></table></div>
     <h3 style="margin-top:16px">Past winners</h3><div class="scroll"><table class="stack"><thead><tr><th>Period</th><th class="num">Place</th><th>Player</th><th class="num">Profit</th><th>Prize</th></tr></thead><tbody id="pz-win"></tbody></table></div>
   </div></details>
   <details class="card" open data-k="leaderboard rank top players win rate"><summary>All-time leaderboard (tokens)<span class="chip" id="chip-lb">–</span></summary><div class="cb"><div class="scroll"><table><thead><tr><th class="num">#</th><th>Player</th><th class="num">Tokens</th><th class="num">Win rate</th><th class="num">Calls</th></tr></thead><tbody id="pm-lb"></tbody></table></div></div></details>
-  <details class="card" id="pm-admincard" hidden data-k="admin users accounts emails players owner"><summary>Admin: players<span class="chip" id="chip-admin">–</span></summary><div class="cb">
+  <details class="card" id="pm-admincard" hidden data-k="admin users accounts emails players owner"><summary>Admin<span class="chip" id="chip-admin">–</span></summary><div class="cb">
     <p class="mute" style="margin-top:0">Only accounts listed in the admins table see this. Passwords are never shown or stored readable: Supabase keeps only one-way bcrypt hashes.</p>
     <div class="kpis" id="pm-adstats"></div>
     <div class="actions" style="margin-bottom:8px"><input id="pm-adq" type="search" placeholder="Filter by username or email" style="flex:1"><button data-act="adminref">Refresh</button></div>
-    <h3>Prize winners</h3><p class="mute" style="margin-top:0">Recorded automatically within an hour after each week and month ends. Email the winner, send the gift card, then mark it paid.</p>
+    <h3>Last Call season prize</h3><p class="mute" style="margin-top:0">Shown under the pot for the current season. Include the prize's approximate retail value (ARV).</p>
+    <div class="adm"><input id="ad-sprize" placeholder="Extra prize, e.g. plus a week in Cancun (ARV $1,800)"><input id="ad-ssponsor" placeholder="Presenting sponsor, e.g. Sunset Travel Club"><button data-act="lcprize">Save season prize</button></div>
+    <h3 style="margin-top:16px">Sponsor slots</h3><p class="mute" style="margin-top:0">Views and clicks are for the last 30 days. Every live ad shows a "Sponsored" label. Links must start with https://.</p>
+    <div id="pm-adads"></div>
+    <h3 style="margin-top:16px">Prize winners</h3><p class="mute" style="margin-top:0">Recorded automatically when a Last Call season pays out and within an hour after each month ends. Email the winner, send the prize, then mark it paid.</p>
     <div class="scroll" style="margin-bottom:16px"><table class="stack"><thead><tr><th>Period</th><th class="num">Place</th><th>Winner</th><th>Prize</th><th>Status</th><th></th></tr></thead><tbody id="pm-adwin"></tbody></table></div>
     <h3>Players</h3>
     <div class="tall scroll"><table class="stack"><thead><tr><th>Username</th><th>Email</th><th>Joined</th><th>Last login</th><th class="num">Tokens</th><th class="num">W–L</th><th class="num">Open</th></tr></thead><tbody id="pm-adusers"></tbody></table></div>
   </div></details>
-  <details class="card" data-k="rules how it works terms payout refund"><summary>Rules</summary><div class="cb"><ul>
+  <details class="card" data-k="rules how it works terms payout refund"><summary>Rules</summary><div class="cb">
+  <h3>Last Call</h3><ul>
+    <li>Each day is a round: call whether Bitcoin closes the day (00:00 UTC, 7 PM Eastern) higher or lower than it opened. Calls lock when the round starts, and you can change yours until then.</li>
+    <li>A wrong or missing call costs a life. Out of lives, you're out. If every remaining player would be knocked out in the same round, nobody is.</li>
+    <li>Join during the first two days of a season. If you're knocked out in those two days, you get one free second chance.</li>
+    <li>Each friend who signs up with your link and joins the season gives you +1 life (up to 2 per season).</li>
+    <li>With at least 10 entrants, the season ends as soon as 3 or fewer remain, and they split the pot. If more than 3 are left after 14 rounds, or fewer than 10 entered, the pot rolls into the next season, which starts the next day.</li>
+  </ul>
+  <h3>Free play</h3><ul>
     <li>New accounts start with 1,000 tokens. Log in each day for a bonus: 100 tokens, +20 for each day of your streak, up to 220.</li>
     <li>Pick a coin, up or down, 1 hour or 24 hours, and a stake of 10 to 1,000 tokens. Up to 25 open calls at a time.</li>
     <li>The server locks the entry price when you place the call and reads the exit price at the close. Prices come from CoinGecko, updated every minute.</li>
     <li>A right call pays 1.9× your stake. If the price moved less than 0.01%, your stake comes back. If no price arrives within 30 minutes of the close, your stake comes back.</li>
     <li>The crowd bar shows how open calls on each coin lean, weighted by stake.</li>
-    <li>Each week and month, the top 3 qualified players by net tokens won win gift cards. See the <a href="rules.html">Official Rules</a>.</li>
+    <li>Each month, the top 3 qualified free-play players by net tokens won win gift cards. See the <a href="rules.html">Official Rules</a>.</li>
     <li>The game is free. Tokens can't be bought, and they can't be cashed out, sold, transferred or exchanged for anything; only the prizes in the Official Rules have value. Nothing here is financial advice.</li>
   </ul></div></details>
   <p class="mute"><a href="rules.html">Official Rules</a> · <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy Policy</a></p>
@@ -924,7 +973,7 @@ async function pmInit(){
  PM.sb=window.supabase.createClient(SUPA_URL,SUPA_KEY);
  const {data}=await PM.sb.auth.getSession();PM.me=data.session?data.session.user:null;
  PM.sb.auth.onAuthStateChange((ev,s)=>{PM.me=s?s.user:null;if(ev==='PASSWORD_RECOVERY'){PM.mode='newpass';location.hash='predict'}if(ev==='SIGNED_IN')pmDaily();pmLoad()});
- if(PM.me)pmDaily();pmLoad();setInterval(pmLoad,30000);
+ if(PM.me)pmDaily();pmLoad();loadAds();setInterval(pmLoad,30000);setInterval(loadAds,5*60*1000);
 }
 async function pmDaily(){if(!PM.sb||!PM.me)return;const {data,error}=await PM.sb.rpc('claim_daily');
  if(!error&&data&&data.claimed){pmASay(`Daily login bonus: +${data.reward} tokens (day ${data.streak} of your streak).`,'b');addAlert('daily',`Daily login bonus: +${data.reward} tokens.`,'b')}pmLoad()}
@@ -938,7 +987,8 @@ async function pmLoad(){const sb=PM.sb;if(!sb)return;
   if(PM.me){const[p,m]=await Promise.all([sb.from('profiles').select('*').eq('id',PM.me.id).maybeSingle(),sb.from('predictions').select('*').order('created_at',{ascending:false}).limit(80)]);PM.prof=p.data;PM.mine=m.data||[];if(PM.admin==null){const ad=await sb.rpc('is_admin');PM.admin=!!ad.data}if(PM.admin)pmAdmin()}
   else{PM.prof=null;PM.mine=[];PM.admin=null;$('pm-admincard').hidden=true}
  }catch(e){pmSay('Could not reach the game server: '+pmE(e),'s')}
- renderPm();pmContest();
+ renderPm();pmContest();lcLoad();
+ if(PM.me){let r=null;try{r=localStorage.getItem('lc.ref')}catch(e){}if(r){PM.sb.rpc('set_referrer',{p_username:r}).then(()=>{try{localStorage.removeItem('lc.ref')}catch(e){}})}}
 }
 const pmFmtP=p=>p==null?'–':'$'+fmt(p,p<1?4:p<100?2:0);
 function renderPm(){renderPmAcct();renderPmAssets();renderPmForm();renderPmMine();renderPmLb()}
@@ -994,20 +1044,21 @@ function renderPmMine(){
  const lab={won:'Won',lost:'Lost',push:'Refund (flat)',void:'Refund (no price)'};
  $('pm-past').innerHTML=done.length?done.slice(0,40).map(r=>`<tr><td>${new Date(r.created_at).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</td><td><b>${esc(r.symbol)}</b> ${r.direction==='up'?'▲':'▼'} · ${r.duration_min===60?'1h':'24h'}</td><td class="num">${pmFmtP(+r.entry_price)} → ${pmFmtP(+r.exit_price)}</td><td class="num">${fmt(r.stake)}</td><td class="${r.status==='won'?'b':r.status==='lost'?'s':''}">${lab[r.status]||r.status}${r.payout?` +${fmt(r.payout)}`:''}</td></tr>`).join(''):'<tr><td colspan="5" class="mute">Finished calls show here.</td></tr>';
 }
-const PZ={type:'week',board:[],prizes:[],mine:null,winners:[]};
+const PZ={type:'month',board:[],prizes:[],mine:null,winners:[]};
 async function pmContest(){const sb=PM.sb;if(!sb)return;
  try{const[b,pz,w]=await Promise.all([sb.rpc('contest_board',{p_type:PZ.type,p_offset:0}),sb.from('contest_prizes').select('*').order('rank'),sb.rpc('get_winners')]);
   PZ.board=b.data||[];PZ.prizes=pz.data||[];PZ.winners=w.data||[];PZ.mine=PM.me?(await sb.rpc('my_contest',{p_type:PZ.type})).data:null}catch(e){}
  renderContest()}
 function pzEnd(t){const n=new Date();if(t==='week'){const d=new Date(Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate()));d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7)+7);return d}return new Date(Date.UTC(n.getUTCFullYear(),n.getUTCMonth()+1,1))}
 function pzLeft(t){const s=Math.max(0,(pzEnd(t)-Date.now())/1000);return`${Math.floor(s/86400)}d ${Math.floor(s%86400/3600)}h ${Math.floor(s%3600/60)}m`}
+const perLab=t=>t==='week'?'Week of':t==='month'?'Month of':'Last Call season from';
 function renderContest(){const t=PZ.type,pr=PZ.prizes.filter(p=>p.period_type===t),m=PZ.mine,lab=t==='week'?'week':'month';
  $('pz-kpis').innerHTML=[[`Prizes this ${lab}`,pr.map(p=>`#${p.rank} ${esc(p.prize)}`).join('<br>')||'–'],['Ends in',`<span id="pz-left">${pzLeft(t)}</span>`],
   ['Your standing',!PM.me?'Log in to compete':m&&m.calls?`${m.eligible?'#'+m.rank:'not ranked yet'} · ${sgn(m.profit,0)} tokens`:'No settled calls yet'],
   ['Calls to qualify',!PM.me?'10 settled calls':m&&m.calls>=10?'<span class="b">Qualified</span>':`${m?10-m.calls:10} more settled call${m&&10-m.calls===1?'':'s'}`]].map(([k,v])=>`<div class="kpi"><b style="font-size:18px">${v}</b><span>${k}</span></div>`).join('');
  const me=PM.prof&&PM.prof.username;
  $('pz-board').innerHTML=PZ.board.length?PZ.board.map(r=>`<tr${r.username===me?' style="background:var(--soft)"':''}><td class="num">${r.eligible?'#'+r.rank:'–'}</td><td><b>${esc(r.username)}</b>${r.eligible?'':' <span class="mute">(needs 10 calls)</span>'}</td><td class="num ${r.profit>0?'b':r.profit<0?'s':''}">${sgn(r.profit,0)}</td><td class="num">${r.calls}</td><td class="num">${r.win_rate==null?'–':r.win_rate+'%'}</td></tr>`).join(''):`<tr><td colspan="5" class="mute">No settled calls this ${lab} yet. Be first.</td></tr>`;
- $('pz-win').innerHTML=PZ.winners.length?PZ.winners.map(w=>`<tr><td>${w.period_type==='week'?'Week of':'Month of'} ${esc(w.period_start)}</td><td class="num">#${w.rank}</td><td><b>${esc(w.username)}</b></td><td class="num">${sgn(w.profit,0)}</td><td>${esc(w.prize)}</td></tr>`).join(''):'<tr><td colspan="5" class="mute">The first winners are announced after this week ends.</td></tr>';
+ $('pz-win').innerHTML=PZ.winners.length?PZ.winners.map(w=>`<tr><td>${perLab(w.period_type)} ${esc(w.period_start)}</td><td class="num">#${w.rank}</td><td><b>${esc(w.username)}</b></td><td class="num">${sgn(w.profit,0)}</td><td>${esc(w.prize)}</td></tr>`).join(''):'<tr><td colspan="5" class="mute">No winners yet. Last Call seasons and the monthly race announce them here.</td></tr>';
  chip('pz',`${lab} ends in ${pzLeft(t)}`)}
 function renderPmLb(){const me=PM.prof&&PM.prof.username;
  $('pm-lb').innerHTML=PM.lb.length?PM.lb.map((p,i)=>{const n=p.wins+p.losses;return`<tr${p.username===me?' style="background:var(--soft)"':''}><td class="num">${i+1}</td><td><b>${esc(p.username)}</b></td><td class="num">${fmt(p.tokens)}</td><td class="num">${n?fmt(p.wins/n*100,0)+'%':'–'}</td><td class="num">${n}</td></tr>`}).join(''):'<tr><td colspan="5" class="mute">No players yet.</td></tr>';
@@ -1020,8 +1071,94 @@ async function pmAdmin(){const card=$('pm-admincard');card.hidden=false;
  $('pm-adstats').innerHTML=[['Players',s.players],['New, 24h',s.new_24h],['Active, 24h',s.active_24h],['Open calls',s.open_calls],['Calls, 24h',s.calls_24h],['Tokens in play',fmt(s.tokens_in_play)],['Prizes to send',s.prizes_pending]].map(([k,v])=>`<div class="kpi"><b>${v}</b><span>${k}</span></div>`).join('');
  $('pm-adusers').innerHTML=rows.slice(0,500).map(x=>`<tr><td><b>${esc(x.username)}</b></td><td>${esc(x.email)}${x.email_confirmed?'':' <span class="w">unconfirmed</span>'}</td><td>${new Date(x.created_at).toLocaleDateString()}</td><td>${x.last_sign_in_at?ago(new Date(x.last_sign_in_at)/1000):'never'}</td><td class="num">${fmt(x.tokens)}</td><td class="num">${x.wins}–${x.losses}</td><td class="num">${x.open_calls}</td></tr>`).join('')||'<tr><td colspan="7" class="mute">No matches.</td></tr>';
  const w=await PM.sb.rpc('admin_winners');const nx={pending:'contacted',contacted:'paid'};
- $('pm-adwin').innerHTML=(w.data||[]).length?w.data.map(x=>`<tr><td>${x.period_type==='week'?'Week of':'Month of'} ${esc(x.period_start)}</td><td class="num">#${x.rank}</td><td><b>${esc(x.username)}</b><br><span class="mute">${esc(x.email||'account deleted')}</span></td><td>${esc(x.prize)}</td><td class="${x.status==='paid'?'b':x.status==='forfeited'?'mute':'w'}">${esc(x.status)}</td><td>${nx[x.status]?`<button data-act="winst" data-id="${x.id}" data-v="${nx[x.status]}" style="min-height:36px;font-size:14px">Mark ${nx[x.status]}</button>`:''}${x.status!=='paid'&&x.status!=='forfeited'?` <button data-act="winst" data-id="${x.id}" data-v="forfeited" style="min-height:36px;font-size:14px">Forfeit</button>`:''}</td></tr>`).join(''):'<tr><td colspan="6" class="mute">No winners yet. Winners are recorded automatically within an hour after each week and month ends.</td></tr>';
+ $('pm-adwin').innerHTML=(w.data||[]).length?w.data.map(x=>`<tr><td>${perLab(x.period_type)} ${esc(x.period_start)}</td><td class="num">#${x.rank}</td><td><b>${esc(x.username)}</b><br><span class="mute">${esc(x.email||'account deleted')}</span></td><td>${esc(x.prize)}</td><td class="${x.status==='paid'?'b':x.status==='forfeited'?'mute':'w'}">${esc(x.status)}</td><td>${nx[x.status]?`<button data-act="winst" data-id="${x.id}" data-v="${nx[x.status]}" style="min-height:36px;font-size:14px">Mark ${nx[x.status]}</button>`:''}${x.status!=='paid'&&x.status!=='forfeited'?` <button data-act="winst" data-id="${x.id}" data-v="forfeited" style="min-height:36px;font-size:14px">Forfeit</button>`:''}</td></tr>`).join(''):'<tr><td colspan="6" class="mute">No winners yet.</td></tr>';
+ const ads=await PM.sb.rpc('admin_ads',{p_days:30});const box=$('pm-adads');
+ if(!box.contains(document.activeElement))box.innerHTML=(ads.data||[]).map(a=>`<div style="border-top:1px solid var(--line);padding:10px 0"><b>${esc(a.label)}</b> <span class="mute">· ${a.active?'<span class="b">live</span>':'off'} · ${fmt(a.views)} ${a.slot==='share_card'?'cards shared':'views'} · ${fmt(a.clicks)} clicks${a.views&&a.slot!=='share_card'?` · ${fmt(a.clicks/a.views*100,1)}% click rate`:''}</span>
+  <div class="adm" data-ad="${esc(a.slot)}">${[['sponsor','Sponsor name'],['headline','Headline'],['body','One line of copy'],['cta','Button text'],['url','https:// link'],['image_url','https:// image (optional)']].map(([f,ph])=>`<input data-f="${f}" placeholder="${ph}" value="${esc(a[f]||'')}" aria-label="${ph}">`).join('')}
+  <label style="display:flex;gap:6px;align-items:center;font-size:15px"><input type="checkbox" data-f="active" ${a.active?'checked':''} style="min-height:0;width:20px;height:20px"> Live</label><button data-act="adsave" data-v="${esc(a.slot)}">Save</button></div></div>`).join('');
+ if(LC.st&&!$('ad-sprize').matches(':focus')&&!$('ad-ssponsor').matches(':focus')){$('ad-sprize').value=LC.st.season.prize_extra||'';$('ad-ssponsor').value=LC.st.season.sponsor||''}
  chip('admin',`${s.players} players${s.prizes_pending?` · ${s.prizes_pending} prize${s.prizes_pending>1?'s':''} to send`:''}`)}
+
+/* ================= Last Call (daily survivor) and sponsor slots ================= */
+try{const r=new URLSearchParams(location.search).get('ref');if(r)localStorage.setItem('lc.ref',r)}catch(e){}
+const LC={st:null,ads:{},viewed:new Set(),msg:'',msgCls:'',msgAt:0};
+const lcDollars=c=>'$'+fmt((c||0)/100,(c||0)%100?2:0);
+const lcDay=d=>new Date(d+'T00:00:00Z').toLocaleDateString([], {weekday:'short',month:'short',day:'numeric',timeZone:'UTC'});
+const lcAdd=(d,n)=>{const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
+const lcWhen=t=>new Date(t).toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'});
+const lcClock=t=>{const s=Math.max(0,(new Date(t)-Date.now())/1000),p=n=>String(Math.floor(n)).padStart(2,'0');return s>=3600?`${Math.floor(s/3600)}h ${p(s%3600/60)}m ${p(s%60)}s`:`${Math.floor(s/60)}m ${p(s%60)}s`};
+async function lcLoad(){if(!PM.sb)return;const {data,error}=await PM.sb.rpc('survivor_state');if(!error&&data){LC.st=data;renderLC()}}
+async function loadAds(){if(!PM.sb)return;const {data}=await PM.sb.from('ad_slots').select('slot,sponsor,headline,body,cta,url,image_url');LC.ads=Object.fromEntries((data||[]).map(a=>[a.slot,a]));renderAds();if(LC.st)drawCard()}
+const adSeen=new IntersectionObserver(es=>{for(const e of es){const sl=e.target.dataset.slot;if(e.isIntersecting&&!LC.viewed.has(sl)&&LC.ads[sl]&&PM.sb){LC.viewed.add(sl);PM.sb.rpc('ad_event',{p_slot:sl,p_kind:'view'})}}},{threshold:.5});
+function renderAds(){for(const el of document.querySelectorAll('[data-slot]')){const a=LC.ads[el.dataset.slot];if(!a){el.hidden=true;el.innerHTML='';continue}
+ el.innerHTML=`${a.image_url?`<img src="${esc(a.image_url)}" alt="">`:'<span></span>'}<div><span class="sp">Sponsored · ${esc(a.sponsor)}</span><b>${esc(a.headline)}</b>${a.body?`<span class="mute">${esc(a.body)}</span>`:''}</div>${a.url?`<a class="btnlink cta" href="${esc(a.url)}" target="_blank" rel="sponsored noopener" data-adclick="${esc(el.dataset.slot)}">${esc(a.cta||'Learn more')}</a>`:'<span></span>'}`;
+ el.hidden=false;adSeen.observe(el)}}
+function renderLC(){const st=LC.st;if(!st)return;const s=st.season,me=st.me,r=s.next_round,started=s.day>0;
+ const total=(+st.crowd.up||0)+(+st.crowd.down||0),upPct=total?Math.round(st.crowd.up/total*100):50;
+ const left=`<div><div class="potlab">Season ${s.id} pot${s.sponsor?` · presented by ${esc(s.sponsor)}`:''}</div><div class="pot">${lcDollars(s.pot_cents)}</div>${s.prize_extra?`<div class="extra">${esc(s.prize_extra)}</div>`:''}
+  <div class="meta"><span><b>${started?`Day ${Math.min(s.day,14)}`:lcDay(s.starts_on)}</b>${started?'of 14':'first round'}</span><span><b>${st.alive}</b>still standing</span><span><b>${st.entrants}</b>entered</span><span><b>${s.entry_open?'Open':'Closed'}</b>${s.entry_open?'entry until '+lcWhen(s.entry_closes_at):'entry'}</span></div>
+  ${st.entrants<st.min_entrants?`<p class="note">The pot pays out once at least ${st.min_entrants} players enter. Until then it rolls over and grows. Bring friends.</p>`:''}
+  <div class="ad" data-slot="survivor_presenting" hidden style="margin-top:14px"></div></div>`;
+ const q=r?`Will Bitcoin close ${lcDay(r)} higher or lower than it opens?`:'Settling the final round…';
+ const clock=r?`<div><span class="note">Calls lock in</span><div class="clock" id="lc-clock">${lcClock(s.locks_at)}</div><span class="note">${lcWhen(s.locks_at)} your time</span></div>`:'';
+ const crowd=`<div><span class="note">Crowd: ${total?`${upPct}% higher · ${100-upPct}% lower (${total} call${total>1?'s':''})`:'no calls yet'}</span><span class="split"><i style="width:${upPct}%"></i></span></div>`;
+ const lives=me&&me.entered&&me.alive?`<div><span class="lives" aria-label="${me.lives} lives">${'♥'.repeat(Math.max(0,me.lives))}</span> <span class="note">${me.lives} li${me.lives===1?'fe':'ves'}${me.bonus_lives?` (${me.bonus_lives} from friends)`:''}</span></div>`:'';
+ const msg=LC.msg&&Date.now()-LC.msgAt<10000?`<p class="note ${LC.msgCls}" role="status">${esc(LC.msg)}</p>`:'';
+ let p;
+ if(!me)p=`<div class="q">${q}</div>${clock}<button class="big" data-act="lcgo">Sign up or log in to play, free</button>${crowd}`;
+ else if(me.is_admin)p=`<div class="q">${q}</div>${clock}<p class="note">Admins can't enter Last Call. This is what players see.</p>${crowd}`;
+ else if(me.entered&&!me.alive)p=`<div class="q">You're out${me.out_round?` (round ${lcDay(me.out_round)})`:''}.</div>${me.can_second_chance?`<button class="big" data-act="lcsecond">Use your free second chance</button><p class="note">One per season, open until entry closes ${lcWhen(s.entry_closes_at)}.</p>`:`<p class="note">A new season starts the day after this one ends. Invite friends now so you start the next one with extra lives.</p>`}${msg}<div class="ad" data-slot="survivor_out" hidden></div>${crowd}`;
+ else if(!me.entered&&!s.entry_open)p=`<div class="q">Entry for this season has closed.</div><p class="note">The next season starts the day after this one ends, by ${lcDay(lcAdd(s.ends_on,1))} at the latest. Invite friends now so you start with extra lives.</p>${crowd}`;
+ else if(!r)p=`<div class="q">${q}</div>${crowd}`;
+ else p=`<div class="q">${q}</div>${clock}<div class="picks"><button class="up" data-act="lcpick" data-v="up" aria-pressed="${me.next_pick==='up'}">▲ Higher</button><button class="dn" data-act="lcpick" data-v="down" aria-pressed="${me.next_pick==='down'}">▼ Lower</button></div>
+  <p class="note">${me.next_pick?`Your call: <b>${me.next_pick==='up'?'higher':'lower'}</b>. You can change it until it locks.`:me.entered?'You haven\'t called this round yet. No call costs a life.':'Make your first call to enter this season.'}</p>${msg}${lives}${crowd}`;
+ $('lc-hero').innerHTML=left+`<div class="play">${p}</div>`;
+ chip('lc',`${lcDollars(s.pot_cents)} pot · ${st.alive} standing${r?' · locks in '+lcClock(s.locks_at).replace(/ \d+s$/,''):''}`);
+ const myPick=Object.fromEntries(((me&&me.picks)||[]).map(x=>[x.date,x.direction]));
+ const resLab={up:'▲ Higher',down:'▼ Lower',flat:'Flat: no lives lost',void:'No price: void'};
+ $('lc-rounds').innerHTML=st.rounds.length?st.rounds.slice().reverse().map(x=>{const mp=myPick[x.date],ok=mp&&(x.result==='up'||x.result==='down')?mp===x.result:null;
+  return`<tr><td>${lcDay(x.date)}</td><td class="num">${x.open?'$'+fmt(x.open):'–'} → ${x.close?'$'+fmt(x.close):'–'}</td><td class="${x.result==='up'?'b':x.result==='down'?'s':''}">${resLab[x.result]}${x.forgiven?' · everyone missed, forgiven':''}</td><td class="num">${x.players}</td><td class="num">${x.knocked_out}</td><td>${mp?`${mp==='up'?'▲':'▼'} ${ok===true?'<span class="b">✓</span>':ok===false?'<span class="s">✗</span>':''}`:'–'}</td></tr>`}).join('')
+  :`<tr><td colspan="6" class="mute">Results appear here after each round. The first round runs ${lcDay(s.starts_on)}.</td></tr>`;
+ chip('log',`${st.rounds.length} of 14 rounds`);
+ $('lc-hist').innerHTML=(st.history||[]).length?st.history.map(x=>`<tr><td>#${x.id}</td><td>${lcDay(x.starts_on)}</td><td class="num">${lcDollars(x.pot_cents)}${x.prize_extra?' + prize':''}</td><td>${x.status==='paid'?'<span class="b">Paid out</span>':x.status==='rolled'?'Rolled over':'Running'}</td></tr>`).join(''):'<tr><td colspan="4" class="mute">This is the first season.</td></tr>';
+ const link=PM.prof?`${location.origin}${location.pathname}?ref=${encodeURIComponent(PM.prof.username)}#predict`:null;
+ if(!$('lc-invite').contains(document.activeElement))$('lc-invite').innerHTML=link?`<div class="actions"><input id="lc-link" readonly value="${esc(link)}" style="flex:1" aria-label="Your invite link"><button data-act="lccopy" data-v="link">Copy link</button></div><p class="mute">${me&&me.friends?`${me.friends} friend${me.friends>1?'s':''} joined with your link.`:'No friends have joined with your link yet.'}</p>`:'<p class="mute">Log in to get your invite link.</p>';
+ chip('inv',me&&me.friends?`${me.friends} friend${me.friends>1?'s':''} joined`:'+1 life per friend');
+ renderAds();drawCard()}
+function lcWrap(x,t,X,Y,w,lh){const ws=t.split(' ');let line='';for(const wd of ws){const tt=line?line+' '+wd:wd;if(x.measureText(tt).width>w&&line){x.fillText(line,X,Y);Y+=lh;line=wd}else line=tt}x.fillText(line,X,Y)}
+function lcStory(){const st=LC.st,s=st.season,me=st.me;const right=((me&&me.picks)||[]).filter(p=>st.rounds.some(r=>r.date===p.date&&r.result===p.direction)).length;
+ if(me&&me.entered&&me.alive)return started(s)?{head:'Still standing.',sub:`Day ${Math.min(s.day,14)}: ${st.alive} of ${st.entrants} left`}:{head:"I'm in.",sub:`Season ${s.id} starts ${lcDay(s.starts_on)}`};
+ if(me&&me.entered)return{head:`${right} right call${right===1?'':'s'}.`,sub:`Knocked out of season ${s.id}`};
+ return{head:'Can you call it?',sub:'One Bitcoin call a day. Last one standing wins.'}}
+const started=s=>s.day>0;
+function drawCard(){const c=$('lc-canvas'),x=c.getContext('2d'),st=LC.st;if(!st)return;const s=st.season,o=lcStory();
+ x.fillStyle='#0b0b0b';x.fillRect(0,0,1080,1080);x.fillStyle='#b8f5d0';x.fillRect(0,0,1080,14);
+ x.textBaseline='alphabetic';x.fillStyle='#b8f5d0';x.font='700 64px "Space Grotesk",system-ui,sans-serif';x.fillText('LAST CALL',80,150);
+ x.fillStyle='#a4a4a4';x.font='400 34px Inter,system-ui,sans-serif';x.fillText(`Daily Bitcoin survivor · Season ${s.id}`,80,205);
+ x.fillStyle='#f2f2f2';x.font='700 118px "Space Grotesk",system-ui,sans-serif';lcWrap(x,o.head,80,420,920,124);
+ x.fillStyle='#c9c9c9';x.font='400 44px Inter,system-ui,sans-serif';x.fillText(o.sub,80,620);
+ x.fillStyle='#b8f5d0';x.font='700 160px "Space Grotesk",system-ui,sans-serif';x.fillText(lcDollars(s.pot_cents),80,830);
+ x.fillStyle='#a4a4a4';x.font='400 34px Inter,system-ui,sans-serif';x.fillText((s.prize_extra?'pot '+s.prize_extra:'pot · free to play').slice(0,52),80,885);
+ const sp=LC.ads.share_card;if(sp){x.fillStyle='#7a7a7a';x.font='400 28px Inter,system-ui,sans-serif';x.fillText(`Sponsored by ${sp.sponsor}`.slice(0,60),80,965)}
+ x.fillStyle='#f2f2f2';x.font='600 32px Inter,system-ui,sans-serif';x.fillText((location.host+location.pathname).replace(/\/$/,'').slice(0,56),80,1020)}
+function lcPost(){const st=LC.st,o=lcStory(),link=$('lc-link')?$('lc-link').value:location.href.split('#')[0]+'#predict';return`${o.head} ${o.sub}. Last Call season ${st.season.id} pot: ${lcDollars(st.season.pot_cents)}${st.season.prize_extra?' '+st.season.prize_extra:''}. One Bitcoin call a day, free to play: ${link}`}
+const lcSay=(m,c)=>{LC.msg=m;LC.msgCls=c||'';LC.msgAt=Date.now();renderLC()};
+document.addEventListener('click',async e=>{const ac=e.target.closest('[data-adclick]');if(ac&&PM.sb)PM.sb.rpc('ad_event',{p_slot:ac.dataset.adclick,p_kind:'click'});
+ const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const act=b.dataset.act,v=b.dataset.v;
+ if(act==='lcgo'){const c=$('pm-acct').closest('details');c.open=true;if(!PM.me){PM.mode='signup';PM.acctKey='';renderPmAcct()}c.scrollIntoView({behavior:'smooth',block:'start'})}
+ else if(act==='lcpick'){for(const x of document.querySelectorAll('[data-act=lcpick]'))x.disabled=true;const {data,error}=await PM.sb.rpc('survivor_pick',{p_direction:v});
+  if(error)lcSay(pmE(error),'s');else{LC.msg=data.joined?`You're in Season ${LC.st.season.id}. Good luck.`:'Call saved.';LC.msgCls='b';LC.msgAt=Date.now();if(data.joined)addAlert('lcjoin',`You joined Last Call season ${LC.st.season.id}.`,'b');await lcLoad()}}
+ else if(act==='lcsecond'){const {error}=await PM.sb.rpc('survivor_second_chance');if(error)lcSay(pmE(error),'s');else{LC.msg="You're back in. Make your call.";LC.msgCls='b';LC.msgAt=Date.now();await lcLoad()}}
+ else if(act==='lccopy'){const t=v==='link'?$('lc-link').value:lcPost();try{await navigator.clipboard.writeText(t);$('lc-shmsg').textContent=v==='link'?'Invite link copied.':'Post text copied.'}catch(x){$('lc-shmsg').textContent=t}}
+ else if(act==='lcshare'||act==='lcdl'){if(!LC.st)return;const blob=await new Promise(r=>$('lc-canvas').toBlob(r,'image/png'));const file=new File([blob],'last-call.png',{type:'image/png'});
+  if(LC.ads.share_card&&PM.sb)PM.sb.rpc('ad_event',{p_slot:'share_card',p_kind:'view'});
+  if(act==='lcshare'&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text:lcPost()});$('lc-shmsg').textContent='Shared.'}catch(x){}}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='last-call.png';document.body.appendChild(a);a.click();a.remove();$('lc-shmsg').textContent=act==='lcshare'?'Your device can\'t share images directly, so the image was downloaded. Post it with the copied text.':'Image downloaded.';if(act==='lcshare'){try{await navigator.clipboard.writeText(lcPost())}catch(x){}}}}
+ else if(act==='lcprize'){const {error}=await PM.sb.rpc('admin_set_season_prize',{p_prize_extra:$('ad-sprize').value.trim(),p_sponsor:$('ad-ssponsor').value.trim()});pmASay(error?pmE(error):'Season prize saved.',error?'s':'b');await lcLoad()}
+ else if(act==='adsave'){const box=document.querySelector(`[data-ad="${CSS.escape(v)}"]`),g=f=>box.querySelector(`[data-f=${f}]`);
+  const {error}=await PM.sb.rpc('admin_set_ad',{p_slot:v,p_sponsor:g('sponsor').value.trim(),p_headline:g('headline').value.trim(),p_body:g('body').value.trim(),p_cta:g('cta').value.trim(),p_url:g('url').value.trim(),p_image_url:g('image_url').value.trim(),p_active:g('active').checked});
+  pmASay(error?pmE(error):'Sponsor slot saved.',error?'s':'b');if(!error){document.activeElement.blur();await loadAds();pmAdmin()}}});
+setInterval(()=>{const c=$('lc-clock');if(c&&LC.st&&LC.st.season.locks_at){if(new Date(LC.st.season.locks_at)<=Date.now()){LC.st.season.locks_at=null;lcLoad()}else c.textContent=lcClock(LC.st.season.locks_at)}},1000);
 document.getElementById('p-predict').addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const act=b.dataset.act,v=b.dataset.v;
  if(act==='asset'){PM.sym=b.dataset.sym;pmSay('');renderPmAssets();renderPmForm()}
  else if(act==='dir'){PM.dir=v;renderPmForm()}
@@ -1035,7 +1172,6 @@ document.getElementById('p-predict').addEventListener('click',async e=>{const b=
   const {error}=await PM.sb.rpc('delete_my_account');if(error){pmASay(pmE(error),'s');return}await PM.sb.auth.signOut();PM.mode='login';PM.acctKey='';pmASay('Your account and all its data were deleted.','b')}
  else if(act==='adminref'){pmAdmin()}
  else if(act==='winst'){const {error}=await PM.sb.rpc('admin_set_winner_status',{p_id:+b.dataset.id,p_status:v});if(error)pmASay(pmE(error),'s');pmAdmin()}
- else if(act==='pzt'){PZ.type=v;for(const x of document.querySelectorAll('[data-act=pzt]'))x.setAttribute('aria-pressed',x.dataset.v===v);pmContest()}
  else if(act==='place'){if(PM.stake<10||PM.stake>1000){pmSay('Stake must be between 10 and 1,000 tokens.','s');return}PM.busy=true;renderPmForm();
   const {data,error}=await PM.sb.rpc('place_prediction',{p_symbol:PM.sym,p_direction:PM.dir,p_stake:PM.stake,p_minutes:PM.mins});PM.busy=false;
   if(error)pmSay(pmE(error),'s');else pmSay(`Call placed: ${PM.sym} ${PM.dir} at ${pmFmtP(+data.entry_price)}. Balance ${fmt(data.tokens)}.`,'b');await pmLoad()}});

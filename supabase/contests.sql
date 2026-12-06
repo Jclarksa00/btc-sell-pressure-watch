@@ -53,6 +53,7 @@ alter table public.contest_prizes enable row level security;
 drop policy if exists "prizes are public" on public.contest_prizes;
 create policy "prizes are public" on public.contest_prizes for select using (true);
 revoke insert, update, delete on public.contest_prizes from anon, authenticated;
+grant select on public.contest_prizes to anon, authenticated;
 
 create table if not exists public.contest_winners (
   id bigint generated always as identity primary key,
