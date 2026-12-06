@@ -101,9 +101,9 @@ nav a{flex:none;color:var(--ink);text-decoration:none;font-weight:600;font-size:
 
 <section class="band" id="exchanges">
   <h2>Exchange wallets: in and out</h2>
-  <p class="mute">Flows into exchanges usually mean coins headed for sale; flows out mean coins going to cold storage. This covers only the exchange addresses labelled here (exchanges use thousands), so read it as a sample, not a total. "Window" says how far back the fetched transactions reach.</p>
+  <p class="mute">Flows into exchanges usually mean coins headed for sale; flows out mean coins going to cold storage. This covers only the exchange addresses labelled here (exchanges use thousands), so read it as a sample, not a total. A send of 100+ BTC from an exchange wallet to one unknown address is treated as the exchange moving coins to new storage: it shows under "Rotated", is left out of the net, and the new address is followed automatically as a probable wallet of the same exchange. "Window" says how far back the fetched transactions reach.</p>
   <div class="kpis" id="exkpis"></div>
-  <div class="scroll"><table class="stack"><thead><tr><th>Wallet</th><th class="num">Balance</th><th class="num">In 24h</th><th class="num">Out 24h</th><th class="num">Net 24h</th><th class="num">Net 7d</th><th>Window</th></tr></thead><tbody id="extbl"></tbody></table></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Wallet</th><th class="num">Balance</th><th class="num">In 24h</th><th class="num">Out 24h</th><th class="num">Net 24h</th><th class="num">Net 7d</th><th class="num">Rotated 24h</th><th>Window</th></tr></thead><tbody id="extbl"></tbody></table></div>
 </section>
 
 <section class="band" id="holders">
@@ -292,12 +292,22 @@ async function scanBalances(why){
 }
 function addLedger(e){S.ledger.unshift(e);S.ledger=S.ledger.slice(0,500);store.set('bspw.ledger',S.ledger);renderLedger()}
 function netOf(tx,a){const spent=tx.vin.reduce((x,v)=>x+(v.prevout&&v.prevout.scriptpubkey_address===a?v.prevout.value:0),0);const got=tx.vout.reduce((x,v)=>x+(v.scriptpubkey_address===a?v.value:0),0);return(got-spent)/1e8}
+/* big single-destination sends from an exchange wallet to an unknown address look like cold-storage rotation:
+   count them as internal, and follow the destination as a probable wallet of the same exchange */
+function followAddr(dest,from){if(S.labels[dest])return;const base=labelOf(from).l.replace(/ \(.*\)$/,'');const mine=store.get('bspw.labels',{});
+ mine[dest]={l:base+' (followed, unverified)',t:'exchange',auto:true};S.labels[dest]=mine[dest];store.set('bspw.labels',mine);
+ const ex=store.get('bspw.extra',[]);if(!ex.includes(dest)){ex.push(dest);store.set('bspw.extra',ex)}
+ if(!S.rich.some(r=>r.a===dest)){S.rich.push({a:dest,bal:null,net7:null,last:null});trackAll()}}
+function internalDest(tx,a){if(typeOf(a)!=='exchange')return null;const outs=tx.vout.filter(v=>v.scriptpubkey_address&&v.scriptpubkey_address!==a);
+ if(outs.length!==1||outs[0].value<100e8)return null;const d=outs[0].scriptpubkey_address,t=typeOf(d);return t==='unknown'||t==='exchange'?d:null}
 async function flows(a,pages){/* returns in/out over 24h and 7d plus window covered */
  let txs=[],after=null;for(let p=0;p<pages;p++){const page=await mp('/address/'+a+'/txs'+(after?'/chain/'+after:''));if(!page.length)break;txs=txs.concat(page);const conf=page.filter(t=>t.status.confirmed);if(!conf.length)break;after=conf[conf.length-1].txid;if(conf[conf.length-1].status.block_time<Date.now()/1000-7*86400||page.length<25)break}
- const now=Date.now()/1000;let in1=0,out1=0,n7=0,last=null,oldest=now;
+ const now=Date.now()/1000;let in1=0,out1=0,n7=0,int1=0,int7=0,last=null,oldest=now;
  for(const t of txs){const tt=t.status.confirmed?t.status.block_time:now;oldest=Math.min(oldest,tt);const n=netOf(t,a);if(n<0&&(!last||tt>last))last=tt;
+  const dest=n<0?internalDest(t,a):null;
+  if(dest&&tt>=now-7*86400){followAddr(dest,a);if(tt>=now-86400)int1-=n;int7-=n;continue}
   if(tt>=now-86400){n>0?in1+=n:out1-=n}if(tt>=now-7*86400)n7+=n}
- return{in1,out1,n1:in1-out1,n7,last,oldest,full:txs.length<25}}
+ return{in1,out1,n1:in1-out1,n7,int1,int7,last,oldest,full:txs.length<25}}
 let detailing=false;
 async function detailPass(){
  if(detailing)return;detailing=true;
@@ -338,13 +348,13 @@ function trackAll(){mws.send({'track-addresses':S.rich.map(r=>r.a).slice(0,100)}
 
 /* ---------- exchanges ---------- */
 function renderExchanges(){
- const rows=S.rich.filter(r=>typeOf(r.a)==='exchange');let tin=0,tout=0,t7=0,tb=0;
- $('extbl').innerHTML=rows.map(r=>{const f=S.exflow[r.a];tb+=r.bal||0;if(f){tin+=f.in1;tout+=f.out1;t7+=f.n7}
+ const rows=S.rich.filter(r=>typeOf(r.a)==='exchange');let tin=0,tout=0,t7=0,tb=0,tint=0;
+ $('extbl').innerHTML=rows.map(r=>{const f=S.exflow[r.a];tb+=r.bal||0;if(f){tin+=f.in1;tout+=f.out1;t7+=f.n7;tint+=f.int1||0}
   const win=f?(f.full?'all history':'back to '+ago(f.oldest).replace(' ago','')):'loading…';
-  return`<tr><td><b>${esc(labelOf(r.a).l)}</b><br><code>${esc(short(r.a))}</code></td><td class="num">${fmt(r.bal,0)}</td><td class="num">${f?fmt(f.in1,1):'…'}</td><td class="num">${f?fmt(f.out1,1):'…'}</td><td class="num ${f&&f.n1>0?'s':f&&f.n1<0?'b':''}">${f?sgn(f.n1,1):'…'}</td><td class="num ${f&&f.n7>0?'s':f&&f.n7<0?'b':''}">${f?sgn(f.n7,0):'…'}</td><td>${win}</td></tr>`}).join('')||'<tr><td colspan="7" class="mute">No exchange wallets labelled yet.</td></tr>';
+  return`<tr><td><b>${esc(labelOf(r.a).l)}</b><br><code>${esc(short(r.a))}</code></td><td class="num">${fmt(r.bal,0)}</td><td class="num">${f?fmt(f.in1,1):'…'}</td><td class="num">${f?fmt(f.out1,1):'…'}</td><td class="num ${f&&f.n1>0?'s':f&&f.n1<0?'b':''}">${f?sgn(f.n1,1):'…'}</td><td class="num ${f&&f.n7>0?'s':f&&f.n7<0?'b':''}">${f?sgn(f.n7,0):'…'}</td><td class="num">${f&&f.int1?fmt(f.int1,0):f?'0':'…'}</td><td>${win}</td></tr>`}).join('')||'<tr><td colspan="8" class="mute">No exchange wallets labelled yet.</td></tr>';
  S.exNet=tin-tout;S.exBal=tb;
  $('exkpis').innerHTML=[['Into exchanges, 24h',`<span class="${tin?'s':''}">${fmt(tin,0)} BTC</span>`],['Out of exchanges, 24h',`<span class="${tout?'b':''}">${fmt(tout,0)} BTC</span>`],
-  ['Net 24h',`<span class="${tin-tout>0?'s':'b'}">${sgn(tin-tout,0)} BTC</span>`],['Net 7d',`<span class="${t7>0?'s':'b'}">${sgn(t7,0)} BTC</span>`]].map(([k,v])=>`<div class="kpi"><b>${v}</b><span>${k}${k.startsWith('Net')?' · positive = inflow (bearish)':''}</span></div>`).join('');
+  ['Net 24h',`<span class="${tin-tout>0?'s':'b'}">${sgn(tin-tout,0)} BTC</span>`],['Net 7d',`<span class="${t7>0?'s':'b'}">${sgn(t7,0)} BTC</span>`],['Rotated to new exchange wallets, 24h',`${fmt(tint,0)} BTC`]].map(([k,v])=>`<div class="kpi"><b>${v}</b><span>${k}${k.startsWith('Net')?' · positive = inflow (bearish)':''}</span></div>`).join('');
 }
 
 /* ---------- slow data ---------- */
@@ -400,7 +410,7 @@ function snapshot(){
   feeds:Object.fromEntries(Object.entries(S.feeds).map(([k,v])=>[k,v.st])),
   liquidations:Object.fromEntries(COINS.map(c=>[c,coin(c)])),
   order_book_imbalance_2pct:S.imb||null,funding_pct_per_year:S.perp?r(S.perp.fundYr,2):null,open_interest_btc:S.perp?r(S.perp.oiBtc):null,hash_ribbon:S.min?r(S.min.ribbon,3):null,next_difficulty_pct:S.min?r(S.min.next,2):null,fear_greed:S.fng,
-  exchanges:{net_24h_btc:r(S.exNet,1),tracked_balance_btc:r(S.exBal),wallets:S.rich.filter(x=>typeOf(x.a)==='exchange').map(x=>{const f=S.exflow[x.a]||{};return{label:labelOf(x.a).l,balance:r(x.bal),in_24h:r(f.in1,1),out_24h:r(f.out1,1),net_7d:r(f.n7,1)}})},
+  exchanges:{net_24h_btc:r(S.exNet,1),tracked_balance_btc:r(S.exBal),wallets:S.rich.filter(x=>typeOf(x.a)==='exchange').map(x=>{const f=S.exflow[x.a]||{};return{label:labelOf(x.a).l,balance:r(x.bal),in_24h:r(f.in1,1),out_24h:r(f.out1,1),net_7d:r(f.n7,1),rotated_24h:r(f.int1,0)}})},
   ledger_24h:S.ledger.filter(e=>e.t>=since).slice(0,60).map(e=>({time:new Date(e.t).toISOString(),wallet:labelOf(e.a)?labelOf(e.a).l:e.a,type:typeOf(e.a),change_btc:r(e.d,2),status:e.st})),
   biggest_7d_movers:[...S.rich].filter(x=>x.net7).sort((a,b)=>Math.abs(b.net7)-Math.abs(a.net7)).slice(0,10).map(x=>({wallet:labelOf(x.a)?labelOf(x.a).l:x.a,type:typeOf(x.a),balance:r(x.bal),net_7d:r(x.net7,1)}))},null,1)}
 $('snap').addEventListener('click',async()=>{const t=snapshot(),b=$('snap'),o=$('snapout');
