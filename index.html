@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LuxCG4ANc+oCnLD5N+YoBgxe5du0/Y9bm7n933lk/TQ=' 'sha256-ucgR57d56dPc5g8SP3/wRLm8gfxeaqHOG4IWtTSWHyI=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https: wss:; frame-src https://challenges.cloudflare.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LuxCG4ANc+oCnLD5N+YoBgxe5du0/Y9bm7n933lk/TQ=' 'sha256-m+XKXdPWuDHm4Il02HnsQ8VDfd6OfhH9aQIXk9XBw3Y=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https: wss:; frame-src https://challenges.cloudflare.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Candle Standing · one Bitcoin call a day</title>
 <meta name="description" content="One Bitcoin call a day: higher or lower. Wrong call costs a life. Last one standing takes the pot. Free to play, plus a live sell-pressure dashboard.">
@@ -1124,7 +1124,7 @@ async function loadMiners(){
   ['Next difficulty change',m&&m.next!=null?`${sgn(m.next,1)}%`:'–',ad?`in ${fmt(ad.remainingBlocks)} blocks, about ${new Date(ad.estimatedRetargetDate).toLocaleDateString([],{month:'short',day:'numeric'})}`:'negative = mining power leaving'],
   ['Mining power',m&&m.hr?`${fmt(m.hr/1e18,0)} EH/s`:'–','network hashrate'],
   ['Fees, next block',S.fees?`${S.fees.fastestFee} sat/vB`:'–',S.fees?`within an hour ${S.fees.hourFee} · low ${S.fees.economyFee}`:''],
-  ['Waiting transactions',mp0?fmt(mp0.count):'–',mp0?`${fmt(mp0.vsize/1e6,1)} MB of blocks`:''],
+  ['Waiting transactions',mp0?fmt(mp0.count):'–',mp0?`about ${fmt(mp0.vsize/1e6,0)} blocks' worth`:''],
   ['Block height',S.height?fmt(S.height):'–','']].map(([k,v,n])=>`<div class="kpi"><b>${v}</b><span>${k}${n?' · '+n:''}</span></div>`).join('');
  if(pools&&pools.pools){const tot=pools.blockCount||pools.pools.reduce((s,p)=>s+p.blockCount,0),top=pools.pools.slice(0,7),other=tot-top.reduce((s,p)=>s+p.blockCount,0);
   $('pools').innerHTML=[...top.map(p=>[p.name,p.blockCount]),...(other>0?[['Everyone else',other]]:[])].map(([n,c])=>`<div class="pool"><b>${esc(n)}</b><div class="bar" role="img" aria-label="${esc(n)} ${fmt(c/tot*100,1)}%"><i style="width:${(c/tot*100).toFixed(1)}%"></i></div><span class="num">${fmt(c/tot*100,1)}%</span></div>`).join('')+`<p class="mute" style="margin:4px 0 0">${fmt(tot)} blocks in the last 7 days.</p>`}

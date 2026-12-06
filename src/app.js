@@ -508,7 +508,7 @@ async function loadMiners(){
   ['Next difficulty change',m&&m.next!=null?`${sgn(m.next,1)}%`:'–',ad?`in ${fmt(ad.remainingBlocks)} blocks, about ${new Date(ad.estimatedRetargetDate).toLocaleDateString([],{month:'short',day:'numeric'})}`:'negative = mining power leaving'],
   ['Mining power',m&&m.hr?`${fmt(m.hr/1e18,0)} EH/s`:'–','network hashrate'],
   ['Fees, next block',S.fees?`${S.fees.fastestFee} sat/vB`:'–',S.fees?`within an hour ${S.fees.hourFee} · low ${S.fees.economyFee}`:''],
-  ['Waiting transactions',mp0?fmt(mp0.count):'–',mp0?`${fmt(mp0.vsize/1e6,1)} MB of blocks`:''],
+  ['Waiting transactions',mp0?fmt(mp0.count):'–',mp0?`about ${fmt(mp0.vsize/1e6,0)} blocks' worth`:''],
   ['Block height',S.height?fmt(S.height):'–','']].map(([k,v,n])=>`<div class="kpi"><b>${v}</b><span>${k}${n?' · '+n:''}</span></div>`).join('');
  if(pools&&pools.pools){const tot=pools.blockCount||pools.pools.reduce((s,p)=>s+p.blockCount,0),top=pools.pools.slice(0,7),other=tot-top.reduce((s,p)=>s+p.blockCount,0);
   $('pools').innerHTML=[...top.map(p=>[p.name,p.blockCount]),...(other>0?[['Everyone else',other]]:[])].map(([n,c])=>`<div class="pool"><b>${esc(n)}</b><div class="bar" role="img" aria-label="${esc(n)} ${fmt(c/tot*100,1)}%"><i style="width:${(c/tot*100).toFixed(1)}%"></i></div><span class="num">${fmt(c/tot*100,1)}%</span></div>`).join('')+`<p class="mute" style="margin:4px 0 0">${fmt(tot)} blocks in the last 7 days.</p>`}
