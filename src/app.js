@@ -50,7 +50,7 @@ async function j(url,opt){const r=await fetch(url,{signal:AbortSignal.timeout?Ab
 let qTail=Promise.resolve();
 function mp(path){const p=qTail.then(async()=>{for(let i=0;i<3;i++){let r;try{r=await fetch(MP+path,{signal:AbortSignal.timeout(15000)})}catch(e){break}if(r.status===429){await sleep(3000*(i+1));continue}if(!r.ok)break;await sleep(450);return r.json()}return j('https://blockstream.info/api'+path)});qTail=p.catch(()=>{});return p}
 
-const S={coin:(c=>['BTC','ETH','SOL'].includes(c)?c:'BTC')(store.get('bspw.coin','BTC')),price:null,perp:null,min:null,fng:null,errs:new Set(),liqs:store.get('bspw.liqs',[]),feeds:{},books:{},rich:[],ledger:store.get('bspw.ledger',[]),exflow:{},labels:Object.assign({},LABELS,store.get('bspw.labels',{}))};
+const S={coin:(c=>['BTC','ETH','SOL'].includes(c)?c:'BTC')(store.get('bspw.coin','BTC')),price:null,perp:null,min:null,fng:null,errs:new Set(),liqs:store.get('bspw.liqs',[]),feeds:{},books:{},rich:[],ledger:[],exflow:{},labels:Object.assign({},LABELS,store.get('bspw.labels',{}))};
 const labelOf=a=>S.labels[a]||null;
 const typeOf=a=>{const l=labelOf(a);return l?(l.t||(EXCH_RE.test(l.l)?'exchange':'other')):'unknown'};
 
@@ -159,101 +159,105 @@ $('coinbtns').addEventListener('click',e=>{const b=e.target.closest('[data-coin]
 function coinNote(){const n=$('coinnote');if(n)n.textContent=S.coin==='BTC'?'':`${S.coin} now drives the price, chart, fibs, liquidations and order books. The sell-pressure score, on-chain, funding and sentiment stay Bitcoin-wide.`;
  for(const e of document.querySelectorAll('[data-coinlab]'))e.textContent=S.coin}
 
-/* ---------- top 100 + ledger ---------- */
-async function loadRich(){
- const cache=store.get('bspw.rich',null);let list=null;const prevBal=store.get('bspw.bal',{});
- try{const r=await j(`${SUPA_URL}/rest/v1/data_cache?key=eq.rich&select=value,updated_at`,{headers:{apikey:SUPA_KEY}});
-  if(r[0]&&r[0].value.length>=50){list=r[0].value.map(x=>x.a);for(const x of r[0].value)if(prevBal[x.a]==null)prevBal[x.a]=x.bal;store.set('bspw.bal',prevBal);store.set('bspw.rich',{t:Date.now(),list});S.feeds['Rich list (shared daily copy)']={g:'whale',st:'ok'}}}catch(e){}
- if(!list&&cache&&Date.now()-cache.t<7*864e5)list=cache.list;
- if(!list&&Date.now()-store.get('bspw.richfail',0)>6*36e5){try{const d=await j('https://api.blockchair.com/bitcoin/addresses?s=balance(desc)&limit=100');list=d.data.map(x=>x.address);store.set('bspw.rich',{t:Date.now(),list});S.feeds['Blockchair rich list']={g:'whale',st:'ok'}}
-  catch(e){store.set('bspw.richfail',Date.now());S.feeds['Blockchair rich list']={g:'whale',st:'bad'}}}
- if(!list){try{list=await j('rich.json')}catch(e){list=cache?cache.list:[]}}
- const extra=store.get('bspw.extra',[]);const all=[...new Set([...list,...Object.keys(LABELS),...extra])];
- const prev=store.get('bspw.bal',{});
- S.rich=all.map(a=>({a,bal:prev[a]!=null?prev[a]:null,net7:null,last:null,top:list.includes(a)}));renderFeeds();renderRich();renderExchanges();
+/* ---------- on-chain: shared wallet tracker ----------
+   The database watches the wallets (supabase/onchain.sql) and every visitor reads the same result in one call.
+   The browser only listens for brand-new pending moves on the mempool.space websocket. */
+const OC_TYPES={exchange:'Exchanges',whale:'Whales',gov:'Governments & funds'};
+S.ledFilt=store.get('bspw.ledfilt','all');S.exOpen=new Set();
+async function loadOnchain(){
+ try{const d=await j(`${SUPA_URL}/rest/v1/rpc/onchain_state`,{method:'POST',headers:{apikey:SUPA_KEY,'Content-Type':'application/json'},body:'{}'});
+  S.oc=d;S.wmap={};const mine=store.get('bspw.labels',{});
+  for(const w of d.wallets){S.wmap[w.a]=w;if(w.l&&!(mine[w.a]&&!mine[w.a].auto))S.labels[w.a]={l:w.l,t:w.k}}
+  S.rich=d.wallets.map(w=>({a:w.a,bal:w.bal==null?null:+w.bal,net7:w.u?+w.net7:null,last:w.last,dt:w.u,top:w.top}));
+  S.exflow={};for(const w of d.wallets)if(w.k==='exchange'&&w.u&&w.in24!=null)S.exflow[w.a]={in1:+w.in24,out1:+w.out24,n1:w.in24-w.out24,n7:+w.net7,int1:+w.rot24,int7:+w.rot7,oldest:w.from,full:w.full};
+  const local=S.ledger.filter(e=>e.local&&!d.ledger.some(x=>x.tx===e.tx&&x.a===e.a)&&e.t>Date.now()-36e5);
+  S.ledger=[...local,...d.ledger.map(e=>({t:e.t*1000,a:e.a,d:+e.d,tx:e.tx,int:e.int,p:e.p,st:e.p?'Pending':e.int?'To own wallet':'Confirmed'}))].sort((x,y)=>y.t-x.t);
+  S.lastScan=d.updated?Date.parse(d.updated):null;S.ocHist=d.hist||[];
+  S.feeds['Shared wallet tracker']={g:'whale',st:S.lastScan&&Date.now()-S.lastScan<30*6e4?'ok':'wait'};
+ }catch(e){S.feeds['Shared wallet tracker']={g:'whale',st:'bad'}}
+ renderFeeds();renderRich();renderLedger();renderExchanges();renderOnchain();trackAll();
 }
-async function bal(a){const i=await mp('/address/'+a),s=i.chain_stats,m=i.mempool_stats;return{c:(s.funded_txo_sum-s.spent_txo_sum)/1e8,u:(m.funded_txo_sum-m.spent_txo_sum)/1e8}}
-let scanning=false;
-async function scanBalances(why){
- if(scanning)return;scanning=true;const prev=store.get('bspw.bal',{});
- for(const r of S.rich){try{const b=await bal(r.a);const old=prev[r.a];
-   if(old!=null&&Math.abs(b.c-old)>=0.5)addLedger({t:Date.now(),a:r.a,d:b.c-old,st:why==='block'?'Confirmed':'Since last check'});
-   r.bal=b.c;prev[r.a]=b.c;store.set('bspw.bal',prev)}catch(e){}
-  renderRichSoon()}
- scanning=false;S.lastScan=Date.now();detailPass();
-}
-function addLedger(e){S.ledger.unshift(e);S.ledger=S.ledger.slice(0,500);store.set('bspw.ledger',S.ledger);renderLedger()}
+function addLedger(e){if(S.ledger.some(x=>x.tx===e.tx&&x.a===e.a))return;S.ledger.unshift(e);renderLedger();renderRich();renderOnchain()}
 function netOf(tx,a){const spent=tx.vin.reduce((x,v)=>x+(v.prevout&&v.prevout.scriptpubkey_address===a?v.prevout.value:0),0);const got=tx.vout.reduce((x,v)=>x+(v.scriptpubkey_address===a?v.value:0),0);return(got-spent)/1e8}
-/* big single-destination sends from an exchange wallet to an unknown address look like cold-storage rotation:
-   count them as internal, and follow the destination as a probable wallet of the same exchange */
-function followAddr(dest,from){if(S.labels[dest])return;const base=labelOf(from).l.replace(/ \(.*\)$/,'');const mine=store.get('bspw.labels',{});
- mine[dest]={l:base+' (followed, unverified)',t:'exchange',auto:true};S.labels[dest]=mine[dest];store.set('bspw.labels',mine);
- const ex=store.get('bspw.extra',[]);if(!ex.includes(dest)){ex.push(dest);store.set('bspw.extra',ex)}
- if(!S.rich.some(r=>r.a===dest)){S.rich.push({a:dest,bal:null,net7:null,last:null});trackAll()}}
-function internalDest(tx,a){if(typeOf(a)!=='exchange')return null;const outs=tx.vout.filter(v=>v.scriptpubkey_address&&v.scriptpubkey_address!==a);
- if(outs.length!==1||outs[0].value<100e8)return null;const d=outs[0].scriptpubkey_address,t=typeOf(d);return t==='unknown'||t==='exchange'?d:null}
-async function flows(a,pages){/* returns in/out over 24h and 7d plus window covered */
- let txs=[],after=null;for(let p=0;p<pages;p++){const page=await mp('/address/'+a+'/txs'+(after?'/chain/'+after:''));if(!page.length)break;txs=txs.concat(page);const conf=page.filter(t=>t.status.confirmed);if(!conf.length)break;after=conf[conf.length-1].txid;if(conf[conf.length-1].status.block_time<Date.now()/1000-7*86400||page.length<25)break}
- const now=Date.now()/1000;let in1=0,out1=0,n7=0,int1=0,int7=0,last=null,oldest=now;
- for(const t of txs){const tt=t.status.confirmed?t.status.block_time:now;oldest=Math.min(oldest,tt);const n=netOf(t,a);if(n<0&&(!last||tt>last))last=tt;
-  const dest=n<0?internalDest(t,a):null;
-  if(dest&&tt>=now-7*86400){followAddr(dest,a);if(tt>=now-86400)int1-=n;int7-=n;continue}
-  if(tt>=now-86400){n>0?in1+=n:out1-=n}if(tt>=now-7*86400)n7+=n}
- return{in1,out1,n1:in1-out1,n7,int1,int7,last,oldest,full:txs.length<25}}
-let detailing=false;
-async function detailPass(){
- if(detailing)return;detailing=true;
- for(const r of S.rich){if(r.dt&&Date.now()-r.dt<18e5)continue;const ex=typeOf(r.a)==='exchange';
-  try{const f=await flows(r.a,ex?4:1);r.net7=f.n7;r.last=f.last;r.dt=Date.now();if(ex)S.exflow[r.a]=f}catch(e){}renderRichSoon();if(ex)renderExchanges()}
- detailing=false;
-}
+const entOf=a=>{const w=S.wmap&&S.wmap[a];if(w&&w.e)return w.e;const l=labelOf(a);return l?l.l.replace(/ \(.*\)$/,'').replace(/ (cold|hot) wallet.*$/i,'').replace(/ wallet.*$/i,''):null};
+const grpOf=a=>{const t=typeOf(a);return t==='exchange'?'exchange':['government','issuer','estate'].includes(t)?'gov':'whale'};
+function whaleOut24(){const since=Date.now()-864e5;return S.ledger.filter(e=>e.t>=since&&e.d<0&&!e.int&&!e.p&&typeOf(e.a)!=='exchange').reduce((s,e)=>s-e.d,0)}
 let richT=null;function renderRichSoon(){if(!richT)richT=setTimeout(()=>{richT=null;renderRich()},400)}
 function renderRich(){
  const rows=[...S.rich].sort((x,y)=>(y.bal||0)-(x.bal||0));
  $('rich').innerHTML=rows.length?rows.map((r,i)=>{const l=labelOf(r.a),t=typeOf(r.a);
-  return`<tr><td class="num">${i+1}</td><td>${l?`<b>${esc(l.l)}</b>${['exchange','government','issuer','dormant','estate'].includes(t)?` <span class="pill">${t}</span>`:''}<br>`:''}<code title="${esc(r.a)}">${esc(short(r.a))}</code></td><td class="num">${fmt(r.bal,0)}</td><td class="num ${r.net7<0?'s':r.net7>0?'b':''}">${r.net7==null?'…':sgn(r.net7,0)}</td><td>${r.last?ago(r.last):r.dt?'not recently':'…'}</td><td><button data-lab="${esc(r.a)}" style="min-height:36px;font-size:14px">Label</button></td></tr>`}).join(''):'<tr><td colspan="6" class="mute">Loading the rich list…</td></tr>';
+  return`<tr><td class="num">${i+1}</td><td>${l?`<b>${esc(l.l)}</b>${['exchange','government','issuer','dormant','estate'].includes(t)?` <span class="pill">${t}</span>`:''}<br>`:''}<a href="https://mempool.space/address/${esc(r.a)}" target="_blank" rel="noopener"><code title="${esc(r.a)}">${esc(short(r.a))}</code></a></td><td class="num">${fmt(r.bal,0)}</td><td class="num ${r.net7<0?'s':r.net7>0?'b':''}">${r.net7==null?'…':sgn(r.net7,0)}</td><td>${r.last?ago(r.last):r.dt?'not recently':'…'}</td><td><button data-lab="${esc(r.a)}" style="min-height:36px;font-size:14px">Label</button></td></tr>`}).join(''):'<tr><td colspan="6" class="mute">Loading the tracked wallets…</td></tr>';
  const tot=rows.reduce((s,r)=>s+(r.bal||0),0),exTot=rows.filter(r=>typeOf(r.a)==='exchange').reduce((s,r)=>s+(r.bal||0),0);
- const since=Date.now()-864e5,moves=S.ledger.filter(e=>e.t>=since);
- const whaleOut=moves.filter(e=>e.d<0&&typeOf(e.a)!=='exchange').reduce((s,e)=>s-e.d,0);S.whaleOut=whaleOut;
- $('whalekpis').innerHTML=[['BTC in tracked wallets',fmt(tot,0)],['Of which labelled exchanges',fmt(exTot,0)],['Ledger moves, 24h',moves.length],['Non-exchange BTC leaving, 24h',`<span class="${whaleOut>0?'s':''}">${fmt(whaleOut,0)}</span>`],
-  ['Last full scan',S.lastScan?ago(S.lastScan/1000):scanning?'running…':'–']].map(([k,v])=>`<div class="kpi"><b>${v}</b><span>${k}</span></div>`).join('');
+ S.whaleOut=whaleOut24();
+ $('whalekpis').innerHTML=[['BTC in tracked wallets',fmt(tot,0)],['Of which exchanges',fmt(exTot,0)],['Wallets watched',rows.length],['Last checked',S.lastScan?ago(S.lastScan/1000):'–']].map(([k,v])=>`<div class="kpi"><b>${v}</b><span>${k}</span></div>`).join('');
+ chip('rich',`${rows.length} wallets`);
 }
+function ledLine(e){const ent=entOf(e.a),t=typeOf(e.a),who=`<b>${esc(ent||'Unidentified wallet')}</b>`,amt=fmt(Math.abs(e.d),Math.abs(e.d)<10?2:0)+' BTC';
+ if(e.int)return`${who} moved ${amt} to its own new wallet`;
+ if(t==='exchange')return e.d>0?`${who} received ${amt} <span class="mute">(deposits: coins that could be sold)</span>`:`${who} sent out ${amt} <span class="mute">(withdrawals)</span>`;
+ return e.d>0?`${who} received ${amt}`:`${who} sent ${amt}`}
 function renderLedger(){
- $('ledger').innerHTML=S.ledger.length?S.ledger.slice(0,150).map(e=>{const l=labelOf(e.a),px=S.price||0;
-  return`<tr><td>${new Date(e.t).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</td><td>${l?esc(l.l):`<code>${esc(short(e.a))}</code>`}</td><td class="num ${e.d<0?'s':'b'}">${sgn(e.d,2)}</td><td class="num">${px?usd(e.d*px):'–'}</td><td>${esc(e.st)}</td></tr>`}).join(''):'<tr><td colspan="5" class="mute">No moves yet. The first scan sets the baseline; changes appear from the next block on.</td></tr>';
+ const f=S.ledFilt,list=S.ledger.filter(e=>f==='all'||grpOf(e.a)===f).slice(0,80),px=S.price||0;
+ $('ledfilt').innerHTML=[['all','All'],...Object.entries(OC_TYPES)].map(([k,l])=>`<button data-led="${k}" aria-pressed="${k===f}">${l}</button>`).join('');
+ $('ledger').innerHTML=list.length?list.map(e=>`<div class="mv ${e.int?'own':e.d>0?(typeOf(e.a)==='exchange'?'in':'up'):'out'}"><span class="when">${e.p?'<span class="pill wait">pending</span>':ago(e.t/1000)}</span><span class="what">${ledLine(e)}</span><span class="usd num">${px?usd(Math.abs(e.d)*px):''}</span>${e.tx?`<a class="tx" href="https://mempool.space/tx/${esc(e.tx)}" target="_blank" rel="noopener" aria-label="View transaction">view</a>`:'<span></span>'}</div>`).join('')
+  :`<p class="mute">${S.oc?'No moves of 0.5 BTC or more in this group yet.':'Loading the shared move history…'}</p>`;
+ const n=S.ledger.filter(e=>e.t>Date.now()-864e5&&!e.int).length;chip('whale',`${n} move${n===1?'':'s'} 24h`)}
+$('ledfilt').addEventListener('click',e=>{const b=e.target.closest('[data-led]');if(!b)return;S.ledFilt=b.dataset.led;store.set('bspw.ledfilt',S.ledFilt);renderLedger()});
+function renderExchanges(){
+ const ws=S.rich.filter(r=>typeOf(r.a)==='exchange'),g={};
+ for(const r of ws){const e=entOf(r.a)||'Other',f=S.exflow[r.a],x=g[e]||(g[e]={e,bal:0,in1:0,out1:0,n7:0,int7:0,n:0,seen:0,ws:[]});x.bal+=r.bal||0;x.n++;x.ws.push(r);if(f){x.seen++;x.in1+=f.in1;x.out1+=f.out1;x.n7+=f.n7;x.int7+=f.int7||0}}
+ const ents=Object.values(g).sort((a,b)=>b.bal-a.bal);let tin=0,tout=0,t7=0,tb=0,ti=0;
+ const cls=v=>v>0?'s':v<0?'b':'';
+ $('extbl').innerHTML=ents.map(x=>{tb+=x.bal;tin+=x.in1;tout+=x.out1;t7+=x.n7;ti+=x.int7;const open=S.exOpen.has(x.e),ok=x.seen>0;
+  return`<tr class="ent"><td><button class="exp" data-ex="${esc(x.e)}" aria-expanded="${open}">${open?'▾':'▸'} <b>${esc(x.e)}</b> <span class="mute">${x.n} wallet${x.n>1?'s':''}</span></button></td><td class="num">${fmt(x.bal,0)}</td><td class="num">${ok?fmt(x.in1,1):'…'}</td><td class="num">${ok?fmt(x.out1,1):'…'}</td><td class="num ${cls(x.in1-x.out1)}">${ok?sgn(x.in1-x.out1,1):'…'}</td><td class="num ${cls(x.n7)}">${ok?sgn(x.n7,0):'…'}</td><td class="num">${ok?fmt(x.int7,0):'…'}</td></tr>`
+   +(open?x.ws.sort((a,b)=>(b.bal||0)-(a.bal||0)).map(r=>{const f=S.exflow[r.a];return`<tr class="sub"><td><a href="https://mempool.space/address/${esc(r.a)}" target="_blank" rel="noopener">${esc(labelOf(r.a).l)}</a> <code>${esc(short(r.a))}</code>${f&&!f.full&&f.oldest?` <span class="mute">· covers ${ago(f.oldest).replace(' ago','')}</span>`:''}</td><td class="num">${fmt(r.bal,0)}</td><td class="num">${f?fmt(f.in1,1):'…'}</td><td class="num">${f?fmt(f.out1,1):'…'}</td><td class="num ${f?cls(f.n1):''}">${f?sgn(f.n1,1):'…'}</td><td class="num ${f?cls(f.n7):''}">${f?sgn(f.n7,0):'…'}</td><td class="num">${f?fmt(f.int7||0,0):'…'}</td></tr>`}).join(''):'')}).join('')||'<tr><td colspan="7" class="mute">Loading exchange wallets…</td></tr>';
+ const have=Object.keys(S.exflow).length>0;S.exNet=have?tin-tout:null;S.exBal=tb;S.exT7=have?t7:null;S.exRot7=ti;
+ $('exkpis').innerHTML=[['Into exchanges, 24h',have?`${fmt(tin,0)} BTC`:'…'],['Out of exchanges, 24h',have?`${fmt(tout,0)} BTC`:'…'],
+  ['Net 24h',have?`<span class="${cls(tin-tout)}">${sgn(tin-tout,0)} BTC</span>`:'…'],['Net 7d',have?`<span class="${cls(t7)}">${sgn(t7,0)} BTC</span>`:'…'],['Moved to own new wallets, 7d',`${fmt(ti,0)} BTC`]].map(([k,v])=>`<div class="kpi"><b>${v}</b><span>${k}${k.startsWith('Net')?' · plus = more coins on exchanges':''}</span></div>`).join('');
+ if(S.exNet!=null)chip('ex',`net ${sgn(S.exNet,0)} BTC 24h`);
 }
+$('extbl').addEventListener('click',e=>{const b=e.target.closest('[data-ex]');if(!b)return;const x=b.dataset.ex;S.exOpen.has(x)?S.exOpen.delete(x):S.exOpen.add(x);renderExchanges()});
+function renderOnchain(){
+ const m=S.min,wo=S.whaleOut||0,parts=[];
+ if(S.exT7!=null)parts.push(S.exT7>500?`More bitcoin went into the tracked exchange wallets than came out this week (${sgn(S.exT7,0)} BTC). Coins on exchanges are coins that can be sold quickly.`:S.exT7<-500?`Bitcoin has been leaving the tracked exchange wallets this week (${sgn(S.exT7,0)} BTC). Coins pulled off exchanges are usually being held, not sold.`:`Tracked exchange wallets are roughly flat this week (${sgn(S.exT7,0)} BTC).`);
+ if(S.oc)parts.push(wo>=1000?`Large non-exchange wallets sent out ${fmt(wo,0)} BTC in the last day.`:'No large whale sending in the last day.');
+ if(m)parts.push(m.ribbon<1?`Miners are under strain: the hash ribbon is ${fmt(m.ribbon,3)} (below 1)${m.next!=null&&m.next<0?' and the next difficulty change is '+sgn(m.next,1)+'%':''}.`:`Miners look healthy (hash ribbon ${fmt(m.ribbon,3)}).`);
+ $('oc-verdict').textContent=parts.join(' ')||'Loading…';
+ const cls=v=>v>0?'s':v<0?'b':'';
+ $('ockpis').innerHTML=[['#oc-ex','Exchange net 24h',S.exNet==null?'…':`<span class="${cls(S.exNet)}">${sgn(S.exNet,0)} BTC</span>`],['#oc-ex','Exchange net 7d',S.exT7==null?'…':`<span class="${cls(S.exT7)}">${sgn(S.exT7,0)} BTC</span>`],
+  ['#oc-moves','Whales sent, 24h',S.oc?`${fmt(wo,0)} BTC`:'…'],['#oc-net','Hash ribbon',m?`<span class="${m.ribbon<1?'s':''}">${fmt(m.ribbon,3)}</span>`:'…']]
+  .map(([h,k,v])=>`<a class="kpi" href="${h}"><b>${v}</b><span>${k} →</span></a>`).join('');
+ const h=(S.ocHist||[]).filter(x=>x.ex!=null),svg=$('oc-spark'),W=svg.clientWidth,H=svg.clientHeight;
+ if(W){if(h.length<3)svg.innerHTML=`<text x="0" y="${H/2}" fill="currentColor" font-size="14" opacity=".65">The exchange-balance trend fills in as the tracker runs (hourly points from Dec 6).</text>`;
+  else{const v=h.map(x=>+x.ex),lo=Math.min(...v),hi=Math.max(...v),sp=hi-lo||1,X=i=>4+i*(W-8)/(h.length-1),Y=y=>H-18-(y-lo)/sp*(H-30);
+   svg.innerHTML=`<polyline points="${v.map((y,i)=>X(i).toFixed(1)+','+Y(y).toFixed(1)).join(' ')}" fill="none" stroke="#FF8501" stroke-width="2.5"/><text x="4" y="${H-2}" fill="currentColor" font-size="12" opacity=".7">${new Date(h[0].t*1000).toLocaleDateString([],{month:'short',day:'numeric'})}</text><text x="${W-4}" y="${H-2}" text-anchor="end" fill="currentColor" font-size="12" opacity=".7">now · ${fmt(v[v.length-1],0)} BTC on tracked exchanges</text>`}}
+ $('oc-note').innerHTML=`Checked by our server every few minutes from public block explorers${S.lastScan?`, last ${ago(S.lastScan/1000)}`:''}. Exchange flow, whale sends and miners feed the <a href="#overview">sell-pressure score</a> (20%, 15% and 10% of it).`;
+ chip('oc',S.exNet==null?'loading':`${sgn(S.exNet,0)} BTC to exchanges 24h`);
+}
+const ocObs=new ResizeObserver(()=>renderOnchain());ocObs.observe($('oc-spark'));
 $('rich').addEventListener('click',e=>{const b=e.target.closest('[data-lab]');if(!b)return;const a=b.dataset.lab,cur=labelOf(a);
- const l=window.prompt('Label for '+a+' (include the exchange name to count it as an exchange):',cur?cur.l:'');if(l==null)return;
- const mine=store.get('bspw.labels',{});if(l.trim()){mine[a]={l:l.trim(),t:EXCH_RE.test(l)?'exchange':'other'};S.labels[a]=mine[a]}else{delete mine[a];S.labels=Object.assign({},LABELS,mine)}
- store.set('bspw.labels',mine);const r=S.rich.find(x=>x.a===a);if(r)r.dt=0;renderRich();renderLedger();detailPass()});
-$('addForm').addEventListener('submit',e=>{e.preventDefault();const a=$('addr').value.trim();
+ const l=window.prompt('Your own label for '+a+' (only on this device; include the exchange name to count it as an exchange):',cur?cur.l:'');if(l==null)return;
+ const mine=store.get('bspw.labels',{});if(l.trim()){mine[a]={l:l.trim(),t:EXCH_RE.test(l)?'exchange':'other'};S.labels[a]=mine[a]}else{delete mine[a];const w=S.wmap&&S.wmap[a];S.labels=Object.assign({},LABELS,mine);if(w&&w.l)S.labels[a]={l:w.l,t:w.k}}
+ store.set('bspw.labels',mine);renderRich();renderLedger();renderExchanges()});
+$('addForm').addEventListener('submit',async e=>{e.preventDefault();const a=$('addr').value.trim(),msg=$('addmsg');
  if(!/^(bc1|[13])[a-zA-HJ-NP-Z0-9]{20,90}$/.test(a)){$('addr').setCustomValidity('That doesn\'t look like a Bitcoin address');$('addr').reportValidity();return}
- $('addr').setCustomValidity('');const ex=store.get('bspw.extra',[]);if(!ex.includes(a)){ex.push(a);store.set('bspw.extra',ex)}
- if(!S.rich.some(r=>r.a===a)){S.rich.push({a,bal:null,net7:null,last:null});trackAll()}$('addr').value='';renderRich();scanBalances('add')});
+ $('addr').setCustomValidity('');
+ if(typeof PM==='undefined'||!PM.sb||!PM.me){msg.innerHTML='<a href="#me">Log in</a> to add a wallet for everyone to watch (up to 5 each).';return}
+ const {data,error}=await PM.sb.rpc('oc_watch',{p_addr:a});msg.textContent=error?(error.message||'Could not add it'):data==='added'?'Added. The tracker checks it within a few minutes.':'Already watched.';
+ if(!error){$('addr').value='';setTimeout(loadOnchain,4000)}});
 $('addr').addEventListener('input',()=>$('addr').setCustomValidity(''));
 
-/* mempool websocket: new blocks trigger a rescan; tracked addresses report pending moves */
+/* mempool websocket: new blocks refresh the shared data; tracked wallets report pending moves right away */
 const mws=sock('mempool.space blocks','whale','wss://mempool.space/api/v1/ws',{open:ws=>{ws.send(JSON.stringify({action:'want',data:['blocks']}));if(S.rich.length)ws.send(JSON.stringify({'track-addresses':S.rich.map(r=>r.a).slice(0,100)}))},
- msg:d=>{if(d.block){S.height=d.block.height;scanBalances('block')}
-  const m=d['multi-address-transactions'];if(m)for(const[a,v]of Object.entries(m))for(const tx of v.mempool||[]){const n=netOf(tx,a);if(Math.abs(n)>=0.5&&!S.ledger.some(e=>e.tx===tx.txid&&e.a===a)){addLedger({t:Date.now(),a,d:n,st:'Pending',tx:tx.txid})}}}});
+ msg:d=>{if(d.block){S.height=d.block.height;setTimeout(loadOnchain,90000)}
+  const m=d['multi-address-transactions'];if(m)for(const[a,v]of Object.entries(m))for(const tx of v.mempool||[]){const n=netOf(tx,a);if(Math.abs(n)>=0.5)addLedger({t:Date.now(),a,d:n,st:'Pending',p:true,tx:tx.txid,local:true})}}});
 function trackAll(){mws.send({'track-addresses':S.rich.map(r=>r.a).slice(0,100)})}
-
-/* ---------- exchanges ---------- */
-function renderExchanges(){
- const rows=S.rich.filter(r=>typeOf(r.a)==='exchange');let tin=0,tout=0,t7=0,tb=0,tint=0;
- $('extbl').innerHTML=rows.map(r=>{const f=S.exflow[r.a];tb+=r.bal||0;if(f){tin+=f.in1;tout+=f.out1;t7+=f.n7;tint+=f.int1||0}
-  const win=f?(f.full?'all history':'back to '+ago(f.oldest).replace(' ago','')):'loading…';
-  return`<tr><td><b>${esc(labelOf(r.a).l)}</b><br><code>${esc(short(r.a))}</code></td><td class="num">${fmt(r.bal,0)}</td><td class="num">${f?fmt(f.in1,1):'…'}</td><td class="num">${f?fmt(f.out1,1):'…'}</td><td class="num ${f&&f.n1>0?'s':f&&f.n1<0?'b':''}">${f?sgn(f.n1,1):'…'}</td><td class="num ${f&&f.n7>0?'s':f&&f.n7<0?'b':''}">${f?sgn(f.n7,0):'…'}</td><td class="num">${f&&f.int1?fmt(f.int1,0):f?'0':'…'}</td><td>${win}</td></tr>`}).join('')||'<tr><td colspan="8" class="mute">No exchange wallets labelled yet.</td></tr>';
- S.exNet=tin-tout;S.exBal=tb;S.exT7=t7;
- $('exkpis').innerHTML=[['Into exchanges, 24h',`<span class="${tin?'s':''}">${fmt(tin,0)} BTC</span>`],['Out of exchanges, 24h',`<span class="${tout?'b':''}">${fmt(tout,0)} BTC</span>`],
-  ['Net 24h',`<span class="${tin-tout>0?'s':'b'}">${sgn(tin-tout,0)} BTC</span>`],['Net 7d',`<span class="${t7>0?'s':'b'}">${sgn(t7,0)} BTC</span>`],['Rotated to new exchange wallets, 24h',`${fmt(tint,0)} BTC`]].map(([k,v])=>`<div class="kpi"><b>${v}</b><span>${k}${k.startsWith('Net')?' · positive = inflow (bearish)':''}</span></div>`).join('');
-}
 
 /* ---------- slow data ---------- */
 async function getPerp(){const[meta,ctx]=await j('https://api.hyperliquid.xyz/info',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'metaAndAssetCtxs'})});
  const i=meta.universe.findIndex(u=>u.name==='BTC'),c=ctx[i];return{fundYr:+c.funding*24*365*100,oiBtc:+c.openInterest}}
 async function getMiners(){const d=await jm('/v1/mining/hashrate/3m'),h=d.hashrates.map(x=>x.avgHashrate),sma=n=>h.slice(-n).reduce((a,b)=>a+b,0)/Math.min(n,h.length);
- const adj=await jm('/v1/difficulty-adjustment').catch(()=>null);return{ribbon:sma(30)/sma(60),next:adj?adj.difficultyChange:null}}
+ const adj=await jm('/v1/difficulty-adjustment').catch(()=>null);return{ribbon:sma(30)/sma(60),next:adj?adj.difficultyChange:null,adj,hr:d.currentHashrate||h[h.length-1]}}
 async function slow(){
  $('refresh').disabled=true;$('refresh').textContent='Loading…';S.errs.clear();
  const t=async(n,f)=>{try{return await f()}catch(e){S.errs.add(n);return null}};
@@ -261,7 +265,7 @@ async function slow(){
  if(p)S.price=p;S.fng=f;if(pe){const prev=store.get('bspw.oi',null);if(prev&&prev.v)pe.oiCh=(pe.oiBtc-prev.v)/prev.v*100;store.set('bspw.oi',{v:pe.oiBtc,t:Date.now()});S.perp=pe}if(mi)S.min=mi;
  $('refresh').disabled=false;$('refresh').textContent='Refresh';renderScore();
 }
-$('refresh').addEventListener('click',()=>{slow();loadDeriv();loadPremium();loadSentiment();Promise.all([loadChart(),loadWeekly()]).then(renderTech);for(const r of S.rich)r.dt=0;scanBalances('manual')});
+$('refresh').addEventListener('click',()=>{slow();loadDeriv();loadPremium();loadSentiment();Promise.all([loadChart(),loadWeekly()]).then(renderTech);loadOnchain()});
 
 /* ---------- score ---------- */
 function renderScore(){
@@ -271,7 +275,7 @@ function renderScore(){
  if(liveLiq){const h=liqStats('BTC',36e5);c.push({k:'Liquidations',w:20,s:clamp(h.L/50e6*100),det:`${usd(h.L)} of BTC longs force-sold in the last hour (${usd(h.Sh)} shorts).`})}
  if(S.mids&&S.imb&&S.imb.BTC!=null){c.push({k:'Order books',w:10,s:clamp(50-S.imb.BTC*1.5),det:`BTC books ${sgn(S.imb.BTC,0)}% imbalance within 2% (negative = sellers heavier).`})}
  if(S.exBal){c.push({k:'Exchange flow',w:20,s:clamp((S.exNet||0)/S.exBal*100*40+20),det:`${sgn(S.exNet,0)} BTC net into labelled exchange wallets in 24h.`})}
- if(S.lastScan){c.push({k:'Whales',w:15,s:clamp((S.whaleOut||0)/20000*100),det:`${fmt(S.whaleOut||0,0)} BTC left non-exchange top wallets in 24h of ledger.`})}
+ if(S.oc){c.push({k:'Whales',w:15,s:clamp((S.whaleOut||0)/20000*100),det:`${fmt(S.whaleOut||0,0)} BTC sent out by large non-exchange wallets in the last 24h.`})}
  if(S.sell24!=null){c.push({k:'Spot selling',w:10,s:clamp((S.sell24-45)/15*100),det:`Binance taker sells ${fmt(S.sell24,1)}% of 24h volume (50% = balanced) · ${S.spikes?S.spikes.filter(b=>b.t>=Date.now()-864e5).length:0} volume spikes in 24h.`})}
  if(S.min){let s=clamp((1-S.min.ribbon)/0.08*100);if(S.min.next!=null&&S.min.next<0)s=clamp(s+15);c.push({k:'Miners',w:10,s,det:`Hash ribbon ${fmt(S.min.ribbon,3)}${S.min.next!=null?` · next difficulty ${sgn(S.min.next,1)}%`:''}.`})}
  if(price){const u=(COST_STRATEGY-price)/COST_STRATEGY;c.push({k:'Treasuries',w:10,s:clamp(u/0.6*100),det:`Price ${fmt(Math.abs(u)*100)}% ${u>0?'below':'above'} Strategy's $75,424 cost.`})}
@@ -494,10 +498,20 @@ async function loadPremium(){try{const[cbt,bn]=await Promise.all([j('https://api
  chip('prem',`${sgn(p,3)}% ${p<-0.05?'US selling':p>0.05?'US buying':'flat'}`)}catch(e){chip('prem','unavailable')}}
 
 /* ================= miners panel ================= */
-async function loadMiners(){try{const f=await jm('/v1/fees/recommended');S.fees=f}catch(e){}try{let h=0;for(const b of ESP){try{h=+(await (await fetch(b+'/blocks/tip/height',{signal:AbortSignal.timeout(10000)})).text());if(h>0)break}catch(e){}}if(h>0)S.height=Math.max(S.height||0,h)}catch(e){}
- const m=S.min;$('minerkpis').innerHTML=[['Hash ribbon (30d/60d)',m?`<span class="${m.ribbon<1?'s':'b'}">${fmt(m.ribbon,3)}</span>`:'–',m?(m.ribbon<1?'miners capitulating':'recovered'):''],['Next difficulty change',m&&m.next!=null?`${sgn(m.next,1)}%`:'–','negative = hashrate leaving'],
-  ['Fees (fast / hour)',S.fees?`${S.fees.fastestFee} / ${S.fees.hourFee} sat/vB`:'–','low = quiet network'],['Block height',S.height?fmt(S.height):'–','']].map(([k,v,n])=>`<div class="kpi"><b>${v}</b><span>${k}${n?' · '+n:''}</span></div>`).join('');
- if(m)chip('miner',`ribbon ${fmt(m.ribbon,3)}${m.ribbon<1?' · stress':''}`)}
+async function loadMiners(){
+ const[f,mp0,pools,tip]=await Promise.all([jm('/v1/fees/recommended').catch(()=>null),jm('/mempool').catch(()=>null),jm('/v1/mining/pools/1w').catch(()=>null),jm('/blocks/tip/height').catch(()=>null)]);
+ if(f)S.fees=f;if(tip)S.height=Math.max(S.height||0,+tip);
+ const m=S.min,ad=m&&m.adj;
+ $('minerkpis').innerHTML=[['Hash ribbon (30d / 60d)',m?`<span class="${m.ribbon<1?'s':''}">${fmt(m.ribbon,3)}</span>`:'–',m?(m.ribbon<1?'below 1: miners under strain':'above 1: healthy'):''],
+  ['Next difficulty change',m&&m.next!=null?`${sgn(m.next,1)}%`:'–',ad?`in ${fmt(ad.remainingBlocks)} blocks, about ${new Date(ad.estimatedRetargetDate).toLocaleDateString([],{month:'short',day:'numeric'})}`:'negative = mining power leaving'],
+  ['Mining power',m&&m.hr?`${fmt(m.hr/1e18,0)} EH/s`:'–','network hashrate'],
+  ['Fees, next block',S.fees?`${S.fees.fastestFee} sat/vB`:'–',S.fees?`within an hour ${S.fees.hourFee} · low ${S.fees.economyFee}`:''],
+  ['Waiting transactions',mp0?fmt(mp0.count):'–',mp0?`${fmt(mp0.vsize/1e6,1)} MB of blocks`:''],
+  ['Block height',S.height?fmt(S.height):'–','']].map(([k,v,n])=>`<div class="kpi"><b>${v}</b><span>${k}${n?' · '+n:''}</span></div>`).join('');
+ if(pools&&pools.pools){const tot=pools.blockCount||pools.pools.reduce((s,p)=>s+p.blockCount,0),top=pools.pools.slice(0,7),other=tot-top.reduce((s,p)=>s+p.blockCount,0);
+  $('pools').innerHTML=[...top.map(p=>[p.name,p.blockCount]),...(other>0?[['Everyone else',other]]:[])].map(([n,c])=>`<div class="pool"><b>${esc(n)}</b><div class="bar" role="img" aria-label="${esc(n)} ${fmt(c/tot*100,1)}%"><i style="width:${(c/tot*100).toFixed(1)}%"></i></div><span class="num">${fmt(c/tot*100,1)}%</span></div>`).join('')+`<p class="mute" style="margin:4px 0 0">${fmt(tot)} blocks in the last 7 days.</p>`}
+ else $('pools').innerHTML='<p class="mute">Mining-pool data unavailable right now.</p>';
+ if(m)chip('miner',`ribbon ${fmt(m.ribbon,3)}${m.ribbon<1?' · strain':''}`);renderOnchain()}
 
 /* ================= sentiment: F&G history, stables, dominance ================= */
 async function loadSentiment(){
@@ -581,7 +595,7 @@ let lastPx=null;
 function scanAlerts(){
  const m5=liqStats('BTC',3e5);if(m5.L>5e6)addAlert('casc',`Liquidation cascade: ${usd(m5.L)} of BTC longs force-sold in 5 minutes.`,'s');
  const big=S.liqs.find(x=>x.t>Date.now()-6e4&&x.usd>=1e6);if(big)addAlert('bigliq'+big.t,`${usd(big.usd)} ${big.coin} ${big.side} liquidated on ${big.ex}.`,big.side==='long'?'s':'b');
- for(const e of S.ledger.filter(e=>e.t>Date.now()-36e5&&Math.abs(e.d)>=1000)){const t=typeOf(e.a),l=labelOf(e.a);addAlert('led'+e.a+e.t,`${l?l.l:short(e.a)} ${e.d<0?'sent':'received'} ${fmt(Math.abs(e.d),0)} BTC${t==='government'?' (government wallet)':''}.`,t==='government'||t==='dormant'?'s':'')}
+ for(const e of S.ledger.filter(e=>e.t>Date.now()-36e5&&Math.abs(e.d)>=1000&&!e.int)){const t=typeOf(e.a),l=labelOf(e.a);addAlert('led'+e.a+e.t,`${l?l.l:short(e.a)} ${e.d<0?'sent':'received'} ${fmt(Math.abs(e.d),0)} BTC${t==='government'?' (government wallet)':''}.`,t==='government'||t==='dormant'?'s':'')}
  for(const b of (S.spikes||[]).filter(b=>b.t>Date.now()-2*36e5&&b.mult>=8))addAlert('spk'+b.ex+b.t,`${b.ex} volume spike ${fmt(b.mult,1)}× normal, price ${sgn((b.c/b.o-1)*100,2)}%.`,b.c<b.o?'s':'b');
  const hw=S.dex.find(x=>x.t>Date.now()-6e4&&x.usd>=5e6);if(hw)addAlert('hl'+hw.t,`Hyperliquid whale ${hw.side}: ${usd(hw.usd)} ${hw.coin}.`,hw.side==='sell'?'s':'b');
  if(S.fundAvg!=null&&S.fundAvg<0)addAlert('fneg','Average funding turned negative: shorts are paying longs.','b',true);
@@ -1032,10 +1046,10 @@ $('snap').addEventListener('click',async()=>{const t=snapshot(),b=$('snap'),o=$(
 renderLedger();renderHistory();
 setInterval(()=>{renderLiq();renderBooks()},1000);
 setInterval(renderScore,15000);
-setInterval(slow,5*60*1000);
-setInterval(()=>{if(!scanning&&(!S.lastScan||Date.now()-S.lastScan>15*60*1000))scanBalances('timer')},60000);
+setInterval(()=>slow().then(loadMiners),5*60*1000);
+setInterval(loadOnchain,120000);
 showPanel(location.hash.slice(1));renderAlerts();
-loadDeriv();slow().then(()=>{loadMiners();loadDeriv()});loadRich().then(()=>{trackAll();scanBalances('start')});
+loadDeriv();slow().then(()=>{loadMiners();loadDeriv()});loadOnchain();
 Promise.all([loadChart(),loadWeekly()]).then(renderTech);loadSpikes();loadLlama();loadPremium();loadSentiment();loadTickers();setInterval(loadTickers,20000);coinNote();
 /* ================= rainbow chart: original 2014 curve and the 2022 redraw ================= */
 const RB={pts:null,view:'both'};

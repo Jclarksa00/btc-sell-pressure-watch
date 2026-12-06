@@ -228,25 +228,36 @@ details.card>summary .chip{margin-left:auto;font-size:13px;font-weight:600;backg
 
 <section class="panel" id="p-onchain" hidden>
   <h2>On-chain</h2>
-  <p class="mute">Whale wallets, exchange storage, miners and the big corporate holders.</p>
+  <p class="mute">What exchanges, big wallets and miners are doing on the Bitcoin blockchain. Our server checks the wallets every few minutes, so everyone sees the same history.</p>
   <div class="pills" id="whalefeeds"></div>
-  <details class="card" open data-k="whales top 100 ledger rich list wallets moves government"><summary>Whale ledger and rich list<span class="chip" id="chip-whale">–</span></summary><div class="cb">
-    <div class="kpis" id="whalekpis"></div>
-    <div class="split">
-      <div><h3>Ledger</h3><div class="tall scroll"><table><thead><tr><th>Time</th><th>Wallet</th><th class="num">Change BTC</th><th class="num">USD</th><th>Status</th></tr></thead><tbody id="ledger"></tbody></table></div></div>
-      <div><h3>Rich list</h3><form class="actions" id="addForm" style="margin-bottom:8px"><input id="addr" placeholder="Add any address" autocomplete="off" spellcheck="false" style="flex:1"><button class="pri" type="submit">Add</button></form>
-      <div class="tall scroll"><table><thead><tr><th>#</th><th>Wallet</th><th class="num">BTC</th><th class="num">7d net</th><th>Last move</th><th></th></tr></thead><tbody id="rich"></tbody></table></div></div>
-    </div>
+  <details class="card" open data-k="on-chain today summary verdict exchange flow whales miners trend"><summary>On-chain today<span class="chip" id="chip-oc">–</span></summary><div class="cb">
+    <p class="verdict2" id="oc-verdict">Loading…</p>
+    <div class="kpis ockpis" id="ockpis"></div>
+    <div class="ocspark"><svg id="oc-spark" role="img" aria-label="Bitcoin held in tracked exchange wallets over time"></svg></div>
+    <p class="mute" id="oc-note" style="margin-bottom:0"></p>
   </div></details>
-  <details class="card" open data-k="exchange wallets inflow outflow rotation binance bitfinex robinhood okx kraken"><summary>Exchange wallets: in, out, rotated<span class="chip" id="chip-ex">–</span></summary><div class="cb">
-    <p class="mute" style="margin-top:0">A sample of labelled exchange wallets, not a total. A 100+ BTC send to one unknown address counts as "Rotated" (the exchange moving its own coins) and the new address is followed automatically.</p>
+  <details class="card" open id="oc-ex" data-k="exchange wallets inflow outflow binance bitfinex robinhood okx kraken bitmex rotated deposits withdrawals"><summary>Exchanges<span class="chip" id="chip-ex">–</span></summary><div class="cb">
+    <p class="mute" style="margin-top:0">Known exchange wallets, grouped by company. This is a sample, not every wallet an exchange owns. When an exchange moves coins to its own new wallet, that is shown separately and not counted as in or out. Tap a company to see its wallets.</p>
     <div class="kpis" id="exkpis"></div>
-    <div class="scroll"><table class="stack"><thead><tr><th>Wallet</th><th class="num">Balance</th><th class="num">In 24h</th><th class="num">Out 24h</th><th class="num">Net 24h</th><th class="num">Net 7d</th><th class="num">Rotated 24h</th><th>Window</th></tr></thead><tbody id="extbl"></tbody></table></div>
+    <div class="scroll"><table class="stack extbl"><thead><tr><th>Exchange</th><th class="num">Balance BTC</th><th class="num">In 24h</th><th class="num">Out 24h</th><th class="num">Net 24h</th><th class="num">Net 7d</th><th class="num">To own wallets 7d</th></tr></thead><tbody id="extbl"></tbody></table></div>
   </div></details>
-  <details class="card" open data-k="miners hash ribbon difficulty hashrate fees network"><summary>Miners and network<span class="chip" id="chip-miner">–</span></summary><div class="cb"><div class="kpis" id="minerkpis"></div></div></details>
-  <details class="card" data-k="treasury companies strategy mstr metaplanet galaxy trump media mt gox holders"><summary>Big holders and what could force them to sell</summary><div class="cb">
+  <details class="card" open id="oc-moves" data-k="whales ledger moves feed transactions government tether mt gox"><summary>Big moves<span class="chip" id="chip-whale">–</span></summary><div class="cb">
+    <div class="actions" role="group" aria-label="Show moves from" id="ledfilt" style="margin-bottom:12px"></div>
+    <div class="feed" id="ledger"></div>
+  </div></details>
+  <details class="card" open id="oc-net" data-k="miners hash ribbon difficulty hashrate fees mempool pools network blocks"><summary>Network and miners<span class="chip" id="chip-miner">–</span></summary><div class="cb">
+    <div class="kpis" id="minerkpis"></div>
+    <h3 style="margin-top:14px">Who mined the last week</h3><div class="pools" id="pools"><p class="mute">Loading…</p></div>
+  </div></details>
+  <details class="card" open id="oc-holders" data-k="treasury companies strategy mstr metaplanet galaxy trump media mt gox holders"><summary>Big holders and what could force them to sell</summary><div class="cb">
     <p class="mute" style="margin-top:0">Company figures from public reports as of Dec 6, 2026. "Underwater" uses the live price.</p>
     <div class="scroll"><table class="stack"><thead><tr><th>Holder</th><th class="num">BTC</th><th class="num">Avg cost</th><th class="num">Underwater</th><th>Forced-sale route</th><th>Watch for</th></tr></thead><tbody id="treas"></tbody></table></div>
+  </div></details>
+  <details class="card" data-k="rich list top wallets add address label watch"><summary>Every tracked wallet<span class="chip" id="chip-rich">–</span></summary><div class="cb">
+    <div class="kpis" id="whalekpis"></div>
+    <form class="actions" id="addForm" style="margin-bottom:6px"><input id="addr" placeholder="Add a wallet for everyone to watch" aria-label="Bitcoin address to watch" autocomplete="off" spellcheck="false" style="flex:1"><button class="pri" type="submit">Add</button></form>
+    <p class="mute" id="addmsg" style="margin:0 0 10px"></p>
+    <div class="tall scroll"><table><thead><tr><th>#</th><th>Wallet</th><th class="num">BTC</th><th class="num">7d net</th><th>Last sent</th><th></th></tr></thead><tbody id="rich"></tbody></table></div>
   </div></details>
 </section>
 
@@ -447,6 +458,17 @@ nav.side a[aria-current=page]{background:#FF8501;color:#000F25}
 .pchead h2{font-family:var(--disp);font-style:italic;text-transform:uppercase}
 .ttl{background:#FFB306;color:#000F25}
 /* Play */
+.ocspark{height:150px;margin:6px 0 10px}.ocspark svg{width:100%;height:100%;display:block}
+.kpi b>span{font-size:inherit;color:inherit}.kpi b>span.s{color:var(--sell)}.kpi b>span.b{color:var(--buy)}.kpi b>span.w{color:var(--warn)}
+a.kpi{color:inherit;text-decoration:none}a.kpi:hover{outline:2px solid var(--brand);outline-offset:-2px}
+.feed{display:grid;gap:2px}.mv{display:grid;grid-template-columns:6.5em minmax(0,1fr) auto 3em;gap:10px;align-items:baseline;padding:10px 4px;border-bottom:1px solid var(--line);font-size:16px}
+.mv .when{font-size:13px;color:var(--mute)}.mv .usd{font-size:14px;color:var(--mute)}.mv .tx{font-size:13px;text-align:right}.mv .what .mute{font-size:13px}
+.mv.in .what b{color:var(--sell)}.mv.out .what b{color:inherit}.mv.own{opacity:.75}
+.extbl tr.ent button.exp{background:none;border:0;padding:0;min-height:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.extbl tr.sub td{font-size:14px;background:var(--soft2)}.extbl tr.sub td:first-child{padding-left:22px}
+.pools{display:grid;gap:8px}.pool{display:grid;grid-template-columns:9em minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:15px}.pool .bar{height:10px}.pool .bar i{background:#FF8501}
+@media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.kpi{padding:12px 14px}.kpi b{font-size:21px}.ocspark{height:120px}}
+@media(max-width:600px){.mv{grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}.mv .when{grid-column:1/-1}.mv .tx{grid-row:2;grid-column:2}.mv .usd{display:none}.pool{grid-template-columns:7em minmax(0,1fr) 4em}}
 .playhead{display:none}
 #lc-edge{display:none}
 .lc{background:none;color:var(--ink);padding:0;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:24px;align-items:start}
