@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Last Call · daily Bitcoin survivor · BTC Watch</title>
+<title>Candle Standing · one Bitcoin call a day</title>
 <meta name="description" content="One Bitcoin call a day: higher or lower. Wrong call costs a life. Last one standing takes the pot. Free to play, plus a live sell-pressure dashboard.">
-<meta property="og:title" content="Last Call: one Bitcoin call a day. Last one standing takes the pot.">
+<meta property="og:title" content="Candle Standing: one Bitcoin call a day. Last one standing takes the pot.">
 <meta property="og:description" content="Free daily Bitcoin survivor game with a growing pot, plus the live sell-pressure dashboard to make your call.">
-<meta property="og:image" content="https://jclarksa00.github.io/btc-sell-pressure-watch/og.png"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://candlestanding.win/og.png"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#b8f5d0"><meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
@@ -47,7 +47,7 @@ h3{margin:0 0 6px;font-size:16px}
 
 <style>
 header.top{position:sticky;top:0;z-index:20;background:var(--mint);color:#0b0b0b;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:8px max(2vw,14px)}
-.brand{font:700 20px/1.1 "Space Grotesk",system-ui,sans-serif;color:#0b0b0b;text-decoration:none;white-space:nowrap}
+.brand{font:700 20px/1.1 "Space Grotesk",system-ui,sans-serif;letter-spacing:-.3px;color:#0b0b0b;text-decoration:none;white-space:nowrap}
 .hdrnum{font-family:"Space Grotesk",system-ui,sans-serif;font-weight:700;font-size:20px;white-space:nowrap}
 .hdrscore{background:#0b0b0b;color:var(--mint);border-radius:99px;padding:2px 12px;font-weight:700;white-space:nowrap}
 header.top .grow{flex:1}
@@ -92,14 +92,14 @@ details.card>summary .chip{margin-left:auto;font-size:13px;font-weight:600;backg
 .alert{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
 .glossary dt{font-weight:700;margin-top:12px}.glossary dd{margin:2px 0 0}
 @media(max-width:900px){.shell{grid-template-columns:minmax(0,1fr)}nav.side{position:sticky;top:var(--hdr,52px);z-index:10;flex-direction:row;overflow-x:auto;max-height:none;border-right:0;border-bottom:1px solid var(--line);background:var(--bg);padding:6px 8px}nav.side a{flex:none;padding:10px}nav.side a small{display:none}.gauge{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:760px){header.top{flex-wrap:nowrap;gap:10px}.brand{font-size:18px}.hdrnum{font-size:17px}.hdrscore{font-size:14px;padding:2px 9px}
+@media(max-width:760px){header.top{flex-wrap:nowrap;gap:10px}.brand{font-size:16px}.hdrnum{font-size:17px}.hdrscore{font-size:14px;padding:2px 9px}
  nav.modes{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--bg);border-top:1px solid var(--line);justify-content:space-around;padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
  nav.modes a{flex:1;flex-direction:column;gap:2px;font-size:12px;padding:6px 2px;border-radius:10px;color:var(--ink);min-height:52px;justify-content:center}
  nav.modes a[aria-current=page]{background:var(--soft);color:var(--ink)}nav.modes a[aria-current=page] svg{stroke:#2f9e64}nav.modes .dot{top:4px;right:calc(50% - 18px);border-color:var(--bg)}
  body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}.wbar #snap,.wbar #notif{display:none}main{padding-top:12px}}
 </style>
 <header class="top">
-  <a class="brand" href="#play">BTC Watch</a>
+  <a class="brand" href="#play">Candle Standing</a>
   <a class="hdrlink" href="#technicals" title="BTC chart and technicals"><span class="hdrnum" id="hdrprice">–</span></a><a class="hdrlink" href="#overview" title="Sell-pressure score: open the market dashboard"><span class="hdrscore" id="hdrscore">score –</span></a>
   <span class="grow"></span>
   <nav class="modes" id="modes" aria-label="Sections">
@@ -892,7 +892,7 @@ setInterval(renderDex,1000);
 /* ================= compartments, search, keys ================= */
 const WATCH=['overview','technicals','derivatives','flow','onchain','dex','sentiment','playbook','guide'],PANELS=[...WATCH,'play','leaders','free','me'];
 const ALIAS={predict:'play','':'play',watch:'overview'};let CUR='play';
-const TITLES={play:'Last Call · daily Bitcoin survivor · BTC Watch',free:'Free play · BTC Watch',leaders:'Leaders · Last Call · BTC Watch',me:'Account · BTC Watch'};
+const TITLES={play:'Candle Standing · one Bitcoin call a day',free:'Free play · Candle Standing',leaders:'Leaders · Candle Standing',me:'Account · Candle Standing'};
 function trackView(sec){try{let v=localStorage.getItem('bspw.vid');if(!v){v=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now());localStorage.setItem('bspw.vid',v)}
  const day=new Date().toISOString().slice(0,10),k='bspw.tv.'+day,seen=JSON.parse(localStorage.getItem(k)||'[]');if(seen.includes(sec))return;seen.push(sec);localStorage.setItem(k,JSON.stringify(seen));
  for(const x of Object.keys(localStorage))if(x.startsWith('bspw.tv.')&&x!==k)localStorage.removeItem(x);
@@ -900,7 +900,7 @@ function trackView(sec){try{let v=localStorage.getItem('bspw.vid');if(!v){v=(cry
  fetch(`${SUPA_URL}/rest/v1/rpc/track_view`,{method:'POST',headers:{apikey:SUPA_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_vid:v,p_section:sec,p_ref:ref}),keepalive:true}).catch(()=>{})}catch(e){}}
 function showPanel(name){name=ALIAS[name]??name;if(!PANELS.includes(name))name='play';const moved=CUR!==name;CUR=name;if(moved&&!$('main').classList.contains('searching'))scrollTo(0,0);
  for(const p of PANELS){const el=$('p-'+p);if(el)el.hidden=p!==name}
- const mode=WATCH.includes(name)?'watch':name;setTimeout(()=>trackView(name),0);document.body.dataset.mode=mode;document.title=TITLES[name]||'BTC Sell-Pressure Watch · '+name;
+ const mode=WATCH.includes(name)?'watch':name;setTimeout(()=>trackView(name),0);document.body.dataset.mode=mode;document.title=TITLES[name]||'Market · '+name+' · Candle Standing';
  for(const a of document.querySelectorAll('#modes a'))a.setAttribute('aria-current',a.dataset.m===mode?'page':'false');
  for(const a of document.querySelectorAll('#nav a'))a.setAttribute('aria-current',a.getAttribute('href')==='#'+name?'page':'false');
  if(window.placeAcct)window.placeAcct();if(window.ldLoad&&(name==='leaders'||name==='play'))window.ldLoad();
@@ -1395,7 +1395,7 @@ function renderTraffic(t,days){const el=$('ad-traffic');if(!el)return;const d7=t
   if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}}
  setInterval(()=>{renderEdge();renderIntel();const l=$('lc-live');if(l&&CUR==='play'&&!l.contains(document.activeElement)){const h=lcLiveHtml();if(h)l.outerHTML=h}},3000);
  function lcRemind(){const d=new Date(),day=d.toISOString().slice(0,10).replace(/-/g,''),url=location.href.split('#')[0].split('?')[0]+'#play';
-  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//BTC Watch//Last Call//EN','BEGIN:VEVENT','UID:lastcall-daily-'+Date.now()+'@btcwatch','DTSTAMP:'+d.toISOString().replace(/[-:]/g,'').slice(0,15)+'Z','DTSTART:'+day+'T233000Z','DTEND:'+day+'T234500Z','RRULE:FREQ=DAILY',
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Candle Standing//Last Call//EN','BEGIN:VEVENT','UID:lastcall-daily-'+Date.now()+'@candlestanding.win','DTSTAMP:'+d.toISOString().replace(/[-:]/g,'').slice(0,15)+'Z','DTSTART:'+day+'T233000Z','DTEND:'+day+'T234500Z','RRULE:FREQ=DAILY',
    'SUMMARY:Last Call: make your Bitcoin call','DESCRIPTION:Calls lock in 30 minutes. '+url,'URL:'+url,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Last Call locks in 30 minutes','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download='last-call-reminder.ics';document.body.appendChild(a);a.click();a.remove();
   $('lc-habmsg').textContent='Open the downloaded file to add a daily reminder 30 minutes before calls lock.'}

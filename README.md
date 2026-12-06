@@ -1,4 +1,4 @@
-# BTC Sell-Pressure Watch
+# Candle Standing
 
 A live Bitcoin market-pressure dashboard plus a play-money prediction game.
 

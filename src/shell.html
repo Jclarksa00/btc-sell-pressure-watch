@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Last Call · daily Bitcoin survivor · BTC Watch</title>
+<title>Candle Standing · one Bitcoin call a day</title>
 <meta name="description" content="One Bitcoin call a day: higher or lower. Wrong call costs a life. Last one standing takes the pot. Free to play, plus a live sell-pressure dashboard.">
-<meta property="og:title" content="Last Call: one Bitcoin call a day. Last one standing takes the pot.">
+<meta property="og:title" content="Candle Standing: one Bitcoin call a day. Last one standing takes the pot.">
 <meta property="og:description" content="Free daily Bitcoin survivor game with a growing pot, plus the live sell-pressure dashboard to make your call.">
-<meta property="og:image" content="https://jclarksa00.github.io/btc-sell-pressure-watch/og.png"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://candlestanding.win/og.png"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#b8f5d0"><meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
@@ -47,7 +47,7 @@ h3{margin:0 0 6px;font-size:16px}
 
 <style>
 header.top{position:sticky;top:0;z-index:20;background:var(--mint);color:#0b0b0b;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:8px max(2vw,14px)}
-.brand{font:700 20px/1.1 "Space Grotesk",system-ui,sans-serif;color:#0b0b0b;text-decoration:none;white-space:nowrap}
+.brand{font:700 20px/1.1 "Space Grotesk",system-ui,sans-serif;letter-spacing:-.3px;color:#0b0b0b;text-decoration:none;white-space:nowrap}
 .hdrnum{font-family:"Space Grotesk",system-ui,sans-serif;font-weight:700;font-size:20px;white-space:nowrap}
 .hdrscore{background:#0b0b0b;color:var(--mint);border-radius:99px;padding:2px 12px;font-weight:700;white-space:nowrap}
 header.top .grow{flex:1}
@@ -92,14 +92,14 @@ details.card>summary .chip{margin-left:auto;font-size:13px;font-weight:600;backg
 .alert{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
 .glossary dt{font-weight:700;margin-top:12px}.glossary dd{margin:2px 0 0}
 @media(max-width:900px){.shell{grid-template-columns:minmax(0,1fr)}nav.side{position:sticky;top:var(--hdr,52px);z-index:10;flex-direction:row;overflow-x:auto;max-height:none;border-right:0;border-bottom:1px solid var(--line);background:var(--bg);padding:6px 8px}nav.side a{flex:none;padding:10px}nav.side a small{display:none}.gauge{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:760px){header.top{flex-wrap:nowrap;gap:10px}.brand{font-size:18px}.hdrnum{font-size:17px}.hdrscore{font-size:14px;padding:2px 9px}
+@media(max-width:760px){header.top{flex-wrap:nowrap;gap:10px}.brand{font-size:16px}.hdrnum{font-size:17px}.hdrscore{font-size:14px;padding:2px 9px}
  nav.modes{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--bg);border-top:1px solid var(--line);justify-content:space-around;padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
  nav.modes a{flex:1;flex-direction:column;gap:2px;font-size:12px;padding:6px 2px;border-radius:10px;color:var(--ink);min-height:52px;justify-content:center}
  nav.modes a[aria-current=page]{background:var(--soft);color:var(--ink)}nav.modes a[aria-current=page] svg{stroke:#2f9e64}nav.modes .dot{top:4px;right:calc(50% - 18px);border-color:var(--bg)}
  body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}.wbar #snap,.wbar #notif{display:none}main{padding-top:12px}}
 </style>
 <header class="top">
-  <a class="brand" href="#play">BTC Watch</a>
+  <a class="brand" href="#play">Candle Standing</a>
   <a class="hdrlink" href="#technicals" title="BTC chart and technicals"><span class="hdrnum" id="hdrprice">–</span></a><a class="hdrlink" href="#overview" title="Sell-pressure score: open the market dashboard"><span class="hdrscore" id="hdrscore">score –</span></a>
   <span class="grow"></span>
   <nav class="modes" id="modes" aria-label="Sections">

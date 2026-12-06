@@ -6,7 +6,7 @@ The site is static (index.html, privacy.html, terms.html). `raw.githack.com` is 
 Production options, best first:
 1. **GitHub Pages (live).** `.github/workflows/pages.yml` validates and deploys on every push to `main`.
    One-time: repo **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-   Site: `https://jclarksa00.github.io/btc-sell-pressure-watch/`
+   Site: `https://candlestanding.win/` (custom domain on GitHub Pages; DNS at Cloudflare: 4 A records to GitHub, www CNAME to jclarksa00.github.io, all DNS-only)
 2. **Cloudflare Pages or Netlify:** connect this GitHub repo, no build command, output folder `/`. Free, with custom domains.
 
 After the final address is live, update Supabase **Authentication → URL Configuration** (Site URL and Redirect URLs) to it.

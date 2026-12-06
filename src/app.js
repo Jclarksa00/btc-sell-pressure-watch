@@ -380,7 +380,7 @@ setInterval(renderDex,1000);
 /* ================= compartments, search, keys ================= */
 const WATCH=['overview','technicals','derivatives','flow','onchain','dex','sentiment','playbook','guide'],PANELS=[...WATCH,'play','leaders','free','me'];
 const ALIAS={predict:'play','':'play',watch:'overview'};let CUR='play';
-const TITLES={play:'Last Call · daily Bitcoin survivor · BTC Watch',free:'Free play · BTC Watch',leaders:'Leaders · Last Call · BTC Watch',me:'Account · BTC Watch'};
+const TITLES={play:'Candle Standing · one Bitcoin call a day',free:'Free play · Candle Standing',leaders:'Leaders · Candle Standing',me:'Account · Candle Standing'};
 function trackView(sec){try{let v=localStorage.getItem('bspw.vid');if(!v){v=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now());localStorage.setItem('bspw.vid',v)}
  const day=new Date().toISOString().slice(0,10),k='bspw.tv.'+day,seen=JSON.parse(localStorage.getItem(k)||'[]');if(seen.includes(sec))return;seen.push(sec);localStorage.setItem(k,JSON.stringify(seen));
  for(const x of Object.keys(localStorage))if(x.startsWith('bspw.tv.')&&x!==k)localStorage.removeItem(x);
@@ -388,7 +388,7 @@ function trackView(sec){try{let v=localStorage.getItem('bspw.vid');if(!v){v=(cry
  fetch(`${SUPA_URL}/rest/v1/rpc/track_view`,{method:'POST',headers:{apikey:SUPA_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_vid:v,p_section:sec,p_ref:ref}),keepalive:true}).catch(()=>{})}catch(e){}}
 function showPanel(name){name=ALIAS[name]??name;if(!PANELS.includes(name))name='play';const moved=CUR!==name;CUR=name;if(moved&&!$('main').classList.contains('searching'))scrollTo(0,0);
  for(const p of PANELS){const el=$('p-'+p);if(el)el.hidden=p!==name}
- const mode=WATCH.includes(name)?'watch':name;setTimeout(()=>trackView(name),0);document.body.dataset.mode=mode;document.title=TITLES[name]||'BTC Sell-Pressure Watch · '+name;
+ const mode=WATCH.includes(name)?'watch':name;setTimeout(()=>trackView(name),0);document.body.dataset.mode=mode;document.title=TITLES[name]||'Market · '+name+' · Candle Standing';
  for(const a of document.querySelectorAll('#modes a'))a.setAttribute('aria-current',a.dataset.m===mode?'page':'false');
  for(const a of document.querySelectorAll('#nav a'))a.setAttribute('aria-current',a.getAttribute('href')==='#'+name?'page':'false');
  if(window.placeAcct)window.placeAcct();if(window.ldLoad&&(name==='leaders'||name==='play'))window.ldLoad();
@@ -883,7 +883,7 @@ function renderTraffic(t,days){const el=$('ad-traffic');if(!el)return;const d7=t
   if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}}
  setInterval(()=>{renderEdge();renderIntel();const l=$('lc-live');if(l&&CUR==='play'&&!l.contains(document.activeElement)){const h=lcLiveHtml();if(h)l.outerHTML=h}},3000);
  function lcRemind(){const d=new Date(),day=d.toISOString().slice(0,10).replace(/-/g,''),url=location.href.split('#')[0].split('?')[0]+'#play';
-  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//BTC Watch//Last Call//EN','BEGIN:VEVENT','UID:lastcall-daily-'+Date.now()+'@btcwatch','DTSTAMP:'+d.toISOString().replace(/[-:]/g,'').slice(0,15)+'Z','DTSTART:'+day+'T233000Z','DTEND:'+day+'T234500Z','RRULE:FREQ=DAILY',
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Candle Standing//Last Call//EN','BEGIN:VEVENT','UID:lastcall-daily-'+Date.now()+'@candlestanding.win','DTSTAMP:'+d.toISOString().replace(/[-:]/g,'').slice(0,15)+'Z','DTSTART:'+day+'T233000Z','DTEND:'+day+'T234500Z','RRULE:FREQ=DAILY',
    'SUMMARY:Last Call: make your Bitcoin call','DESCRIPTION:Calls lock in 30 minutes. '+url,'URL:'+url,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Last Call locks in 30 minutes','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download='last-call-reminder.ics';document.body.appendChild(a);a.click();a.remove();
   $('lc-habmsg').textContent='Open the downloaded file to add a daily reminder 30 minutes before calls lock.'}

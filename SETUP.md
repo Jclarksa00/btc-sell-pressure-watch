@@ -28,7 +28,7 @@ The game is free: tokens can't be bought, cashed out or traded. Real prizes are 
 
 ## 4. Logins
 1. **Authentication → URL Configuration**: set **Site URL** to the page address:
-   `https://jclarksa00.github.io/btc-sell-pressure-watch/`
+   `https://candlestanding.win/`
    and add the same address to **Redirect URLs**.
 2. **Authentication → Providers → Email** is on by default. New players confirm their email before logging in.
 
@@ -67,6 +67,6 @@ Before the first payout, fill in the sponsor name and contact in `rules.html`.
 - Up to 25 open calls per player.
 
 ## Bot check on sign-up (Cloudflare Turnstile)
-1. In Cloudflare, add a Turnstile widget for `jclarksa00.github.io`; copy the site key and secret key.
+1. In Cloudflare, add a Turnstile widget for `candlestanding.win`; copy the site key and secret key.
 2. Put the site key in `TURNSTILE_KEY` in `src/app.js`, rebuild, push.
 3. Then in Supabase: Authentication > Attack Protection > enable CAPTCHA, provider Turnstile, paste the secret key. Doing step 3 before step 2 blocks every sign-in.
