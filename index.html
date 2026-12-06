@@ -744,7 +744,7 @@ async function loadPremium(){try{const[cbt,bn]=await Promise.all([j('https://api
  chip('prem',`${sgn(p,3)}% ${p<-0.05?'US selling':p>0.05?'US buying':'flat'}`)}catch(e){chip('prem','unavailable')}}
 
 /* ================= miners panel ================= */
-async function loadMiners(){try{const f=await j(MP+'/v1/fees/recommended');S.fees=f}catch(e){}
+async function loadMiners(){try{const f=await j(MP+'/v1/fees/recommended');S.fees=f}catch(e){}try{const h=+(await (await fetch(MP+'/blocks/tip/height')).text());if(h>0)S.height=Math.max(S.height||0,h)}catch(e){}
  const m=S.min;$('minerkpis').innerHTML=[['Hash ribbon (30d/60d)',m?`<span class="${m.ribbon<1?'s':'b'}">${fmt(m.ribbon,3)}</span>`:'–',m?(m.ribbon<1?'miners capitulating':'recovered'):''],['Next difficulty change',m&&m.next!=null?`${sgn(m.next,1)}%`:'–','negative = hashrate leaving'],
   ['Fees (fast / hour)',S.fees?`${S.fees.fastestFee} / ${S.fees.hourFee} sat/vB`:'–','low = quiet network'],['Block height',S.height?fmt(S.height):'–','']].map(([k,v,n])=>`<div class="kpi"><b>${v}</b><span>${k}${n?' · '+n:''}</span></div>`).join('');
  if(m)chip('miner',`ribbon ${fmt(m.ribbon,3)}${m.ribbon<1?' · stress':''}`)}
@@ -770,7 +770,7 @@ const PLAN={start:Date.UTC(2026,11,6),total:5000,now:{amt:1000,ref:44000},dca:{e
 function renderPlan(){
  const px=curPx();if(!px||!C.d.length)return;const since=C.d.filter(x=>x.t>=PLAN.start-864e5),low=Math.min(...since.map(x=>x.l),px);
  const weeks=Math.min(PLAN.dca.weeks,Math.floor((Date.now()-PLAN.start)/(7*864e5))+1),dcaDone=weeks*PLAN.dca.each;
- const weeklyCloseAbove=(C.w||[]).slice(-2,-1).some(w=>w.c>PLAN.reclaim);
+ const weeklyCloseAbove=(C.w||[]).filter(w=>w.t+7*864e5>PLAN.start&&w.t+7*864e5<=Date.now()).some(w=>w.c>PLAN.reclaim);
  const rows=[[`Buy now`,PLAN.now.amt,`Market buy around $${fmt(PLAN.now.ref)}`,'Done on Dec 6 (if you placed it)'],
   [`Weekly buy`,PLAN.dca.each*PLAN.dca.weeks,`$${PLAN.dca.each} every week for ${PLAN.dca.weeks} weeks`,`Week ${weeks} of ${PLAN.dca.weeks} · $${fmt(dcaDone)} in`],
   ...PLAN.ladder.map(l=>[`Limit $${fmt(l.p)}`,l.amt,`Rests at $${fmt(l.p)}`,low<=l.p?'<span class="b">Price reached it: filled if placed</span>':`Waiting · ${fmt((px/l.p-1)*100,1)}% above`]),
@@ -796,7 +796,7 @@ function checks(){
   ['Options put/call above 1',o.pc==null?null:o.pc>1,o.pc==null?null:fmt(o.pc,2)]];
  const lastW=(C.w||[]).slice(-2,-1)[0],lastD=C.d.length?C.d[C.d.length-2]:null;
  const K=[
-  ['Weekly close back above $54K (Glassnode band)',lastW?lastW.c>54000:null,lastW?'last close $'+fmt(lastW.c):null],
+  ['Weekly close above $54K and price holding it (Glassnode band)',lastW&&px?(lastW.c>54000&&px>54000):null,lastW?`last weekly close $${fmt(lastW.c)} · now $${fmt(px)}`:null],
   ['Daily close above the 50-day MA',lastD&&lastD.m50?lastD.c>lastD.m50:null,lastD&&lastD.m50?'$'+fmt(lastD.m50):null],
   ['Hash ribbon back above 1',S.min?S.min.ribbon>=1:null,S.min?fmt(S.min.ribbon,3):null],
   ['MACD above its signal line',T.hist==null?null:T.hist>0,T.hist==null?null:sgn(T.hist,0)],
