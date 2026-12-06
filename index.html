@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LuxCG4ANc+oCnLD5N+YoBgxe5du0/Y9bm7n933lk/TQ=' 'sha256-m+XKXdPWuDHm4Il02HnsQ8VDfd6OfhH9aQIXk9XBw3Y=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https: wss:; frame-src https://challenges.cloudflare.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LuxCG4ANc+oCnLD5N+YoBgxe5du0/Y9bm7n933lk/TQ=' 'sha256-oDsMjbkVOHsj8/0s33XaJBVcSo/rlNb1tLcfZhpdwfY=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https: wss:; frame-src https://challenges.cloudflare.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Candle Standing · one Bitcoin call a day</title>
 <meta name="description" content="One Bitcoin call a day: higher or lower. Wrong call costs a life. Last one standing takes the pot. Free to play, plus a live sell-pressure dashboard.">
@@ -235,6 +235,14 @@ details.card>summary .chip{margin-left:auto;font-size:13px;font-weight:600;backg
     <div class="kpis ockpis" id="ockpis"></div>
     <div class="ocspark"><svg id="oc-spark" role="img" aria-label="Bitcoin held in tracked exchange wallets over time"></svg></div>
     <p class="mute" id="oc-note" style="margin-bottom:0"></p>
+  </div></details>
+  <details class="card" open id="oc-mkt" data-k="all exchanges supply reserve inflow outflow mvrv realized price active addresses coin metrics valuation"><summary>All exchanges and valuation<span class="chip" id="chip-cm">–</span></summary><div class="cb">
+    <div class="kpis" id="cmkpis"><p class="mute">Loading daily market data…</p></div>
+    <div class="split"><div><h3>Bitcoin held on all exchanges, past year</h3><div class="ocspark"><svg id="cm-sply" role="img" aria-label="Bitcoin held on exchanges over the past year"></svg></div></div>
+    <div><h3>MVRV, past year</h3><div class="ocspark"><svg id="cm-mvrv" role="img" aria-label="MVRV over the past year"></svg></div></div></div>
+    <h3>Net flow into all exchanges, last 90 days</h3><div class="ocspark"><svg id="cm-flow" role="img" aria-label="Daily net flow into exchanges, last 90 days"></svg></div>
+    <p class="mute" style="margin-bottom:0">MVRV compares today's price with the average price every coin last moved at (the realized price). Below 1 means the average holder is at a loss.</p>
+    <p class="mute" id="cm-note" style="margin-bottom:0"></p>
   </div></details>
   <details class="card" open id="oc-ex" data-k="exchange wallets inflow outflow binance bitfinex robinhood okx kraken bitmex rotated deposits withdrawals"><summary>Exchanges<span class="chip" id="chip-ex">–</span></summary><div class="cb">
     <p class="mute" style="margin-top:0">Known exchange wallets, grouped by company. This is a sample, not every wallet an exchange owns. When an exchange moves coins to its own new wallet, that is shown separately and not counted as in or out. Tap a company to see its wallets.</p>
@@ -836,20 +844,22 @@ function renderExchanges(){
 }
 $('extbl').addEventListener('click',e=>{const b=e.target.closest('[data-ex]');if(!b)return;const x=b.dataset.ex;S.exOpen.has(x)?S.exOpen.delete(x):S.exOpen.add(x);renderExchanges()});
 function renderOnchain(){
- const m=S.min,wo=S.whaleOut||0,parts=[];
- if(S.exT7!=null)parts.push(S.exT7>500?`More bitcoin went into the tracked exchange wallets than came out this week (${sgn(S.exT7,0)} BTC). Coins on exchanges are easier to sell quickly, though big exchange wallets also shuffle coins with wallets we can't see, so treat this as a rough signal.`:S.exT7<-500?`Bitcoin has been leaving the tracked exchange wallets this week (${sgn(S.exT7,0)} BTC). Coins pulled off exchanges are usually being held, not sold, though exchanges also shuffle coins with wallets we can't see.`:`Tracked exchange wallets are roughly flat this week (${sgn(S.exT7,0)} BTC).`);
+ const m=S.min,wo=S.whaleOut||0,parts=[],c=S.cm;
+ if(c&&c.net7!=null){parts.push(c.net7>0?`Across all exchanges, ${fmt(c.net7,0)} more bitcoin went in than came out over the last 7 days, so more coins are sitting where they can be sold quickly.`:`Across all exchanges, ${fmt(-c.net7,0)} more bitcoin came out than went in over the last 7 days, which usually means holders are taking coins off to keep.`);
+  if(c.mvrv)parts.push(c.mvrv<1?`MVRV is ${fmt(c.mvrv,2)}: the price is below what the average holder paid ($${fmt(c.rp)}), which in past cycles happened near the lows.`:`MVRV is ${fmt(c.mvrv,2)}: the average holder is in profit (they paid about $${fmt(c.rp)}).`)}
+ else if(S.exT7!=null)parts.push(S.exT7>500?`More bitcoin went into the tracked exchange wallets than came out this week (${sgn(S.exT7,0)} BTC). Coins on exchanges are easier to sell quickly, though big exchange wallets also shuffle coins with wallets we can't see, so treat this as a rough signal.`:S.exT7<-500?`Bitcoin has been leaving the tracked exchange wallets this week (${sgn(S.exT7,0)} BTC). Coins pulled off exchanges are usually being held, not sold, though exchanges also shuffle coins with wallets we can't see.`:`Tracked exchange wallets are roughly flat this week (${sgn(S.exT7,0)} BTC).`);
  if(S.oc)parts.push(wo>=1000?`Large non-exchange wallets sent out ${fmt(wo,0)} BTC in the last day.`:'No large whale sending in the last day.');
  if(m)parts.push(m.ribbon<1?`Miners are under strain: the hash ribbon is ${fmt(m.ribbon,3)} (below 1)${m.next!=null&&m.next<0?' and the next difficulty change is '+sgn(m.next,1)+'%':''}.`:`Miners look healthy (hash ribbon ${fmt(m.ribbon,3)}).`);
  $('oc-verdict').textContent=parts.join(' ')||'Loading…';
  const cls=v=>v>0?'s':v<0?'b':'';
- $('ockpis').innerHTML=[['#oc-ex','Exchange net 24h',S.exNet==null?'…':`<span class="${cls(S.exNet)}">${sgn(S.exNet,0)} BTC</span>`],['#oc-ex','Exchange net 7d',S.exT7==null?'…':`<span class="${cls(S.exT7)}">${sgn(S.exT7,0)} BTC</span>`],
+ $('ockpis').innerHTML=[...(c?[['#oc-mkt','All exchanges net, 7 days',c.net7==null?'…':`<span class="${cls(c.net7)}">${sgn(c.net7,0)} BTC</span>`],['#oc-mkt','MVRV',c.mvrv?fmt(c.mvrv,2):'…']]:[]),['#oc-ex','Tracked exchange wallets, 24h',S.exNet==null?'…':`<span class="${cls(S.exNet)}">${sgn(S.exNet,0)} BTC</span>`],
   ['#oc-moves','Whales sent, 24h',S.oc?`${fmt(wo,0)} BTC`:'…'],['#oc-net','Hash ribbon',m?`<span class="${m.ribbon<1?'s':''}">${fmt(m.ribbon,3)}</span>`:'…']]
   .map(([h,k,v])=>`<a class="kpi" href="${h}"><b>${v}</b><span>${k} →</span></a>`).join('');
  const h=(S.ocHist||[]).filter(x=>x.ex!=null),svg=$('oc-spark'),W=svg.clientWidth,H=svg.clientHeight;
  if(W){if(h.length<3)svg.innerHTML=`<text x="0" y="${H/2}" fill="currentColor" font-size="14" opacity=".65">The exchange-balance trend fills in as the tracker runs (hourly points from Dec 6).</text>`;
   else{const v=h.map(x=>+x.ex),lo=Math.min(...v),hi=Math.max(...v),sp=hi-lo||1,X=i=>4+i*(W-8)/(h.length-1),Y=y=>H-18-(y-lo)/sp*(H-30);
    svg.innerHTML=`<polyline points="${v.map((y,i)=>X(i).toFixed(1)+','+Y(y).toFixed(1)).join(' ')}" fill="none" stroke="#FF8501" stroke-width="2.5"/><text x="4" y="${H-2}" fill="currentColor" font-size="12" opacity=".7">${new Date(h[0].t*1000).toLocaleDateString([],{month:'short',day:'numeric'})}</text><text x="${W-4}" y="${H-2}" text-anchor="end" fill="currentColor" font-size="12" opacity=".7">now · ${fmt(v[v.length-1],0)} BTC on tracked exchanges</text>`}}
- $('oc-note').innerHTML=`Checked by our server every few minutes from public block explorers${S.lastScan?`, last ${ago(S.lastScan/1000)}`:''}. Exchange flow, whale sends and miners feed the <a href="#overview">sell-pressure score</a> (20%, 15% and 10% of it).`;
+ $('oc-note').innerHTML=`Checked by our server every few minutes from public block explorers${S.lastScan?`, last ${ago(S.lastScan/1000)}`:''}. Exchange flow, whale sends and miners feed the <a href="#overview">sell-pressure score</a> (20%, 15% and 10% of it).${S.cm?' All-exchange flows and MVRV: Coin Metrics, daily.':''}`;
  chip('oc',S.exNet==null?'loading':`${sgn(S.exNet,0)} BTC to exchanges 24h`);
 }
 const ocObs=new ResizeObserver(()=>renderOnchain());ocObs.observe($('oc-spark'));
@@ -870,6 +880,48 @@ const mws=sock('mempool.space blocks','whale','wss://mempool.space/api/v1/ws',{o
  msg:d=>{if(d.block){S.height=d.block.height;setTimeout(loadOnchain,90000)}
   const m=d['multi-address-transactions'];if(m)for(const[a,v]of Object.entries(m))for(const tx of v.mempool||[]){const n=netOf(tx,a);if(Math.abs(n)>=0.5)addLedger({t:Date.now(),a,d:n,st:'Pending',p:true,tx:tx.txid,local:true})}}});
 function trackAll(){mws.send({'track-addresses':S.rich.map(r=>r.a).slice(0,100)})}
+
+/* ---------- whole market: Coin Metrics community data ----------
+   Free data under CC BY-NC 4.0 (non-commercial, attribution). Set CM_ON=false before the site earns money
+   (paid sponsor, shop) unless Coin Metrics grants a licence. */
+const CM_ON=true;
+async function loadCM(){if(!CM_ON)return;let rows=null;const c=store.get('bspw.cm',null);
+ if(c&&Date.now()-c.t<3*36e5)rows=c.rows;else{try{const from=new Date(Date.now()-400*864e5).toISOString().slice(0,10);
+  const d=await j(`https://community-api.coinmetrics.io/v4/timeseries/asset-metrics?assets=btc&metrics=SplyExNtv,FlowInExNtv,FlowOutExNtv,CapMVRVCur,AdrActCnt,TxCnt,PriceUSD&frequency=1d&start_time=${from}&page_size=1000`);
+  rows=d.data.map(x=>({t:Date.parse(x.time),sup:+x.SplyExNtv||null,fin:+x.FlowInExNtv||0,fout:+x.FlowOutExNtv||0,mvrv:+x.CapMVRVCur||null,act:+x.AdrActCnt||null,tx:+x.TxCnt||null,px:+x.PriceUSD||null}));
+  store.set('bspw.cm',{t:Date.now(),rows});S.feeds['Coin Metrics (daily)']={g:'whale',st:'ok'}}
+  catch(e){S.feeds['Coin Metrics (daily)']={g:'whale',st:'bad'};rows=c?c.rows:null}}
+ if(!rows||!rows.length)return;
+ const last=k=>{for(let i=rows.length-1;i>=0;i--)if(rows[i][k])return rows[i];return null};
+ const L=last('sup'),sum=(k,n)=>rows.slice(-n).reduce((s,r)=>s+(r[k]||0),0),back=n=>rows[Math.max(0,rows.length-1-n)];
+ const lf=rows.filter(r=>r.fin||r.fout),lastF=lf[lf.length-1],net1=lastF?lastF.fin-lastF.fout:null,net7=lf.slice(-7).reduce((s,r)=>s+r.fin-r.fout,0);
+ const M=last('mvrv'),A=last('act'),actAvg=rows.slice(-30).reduce((s,r)=>s+(r.act||0),0)/Math.max(1,rows.slice(-30).filter(r=>r.act).length);
+ S.cm={rows,sup:L&&L.sup,sup30:back(30).sup,net1,net7,day:lastF&&lastF.t,fin:lastF&&lastF.fin,fout:lastF&&lastF.fout,mvrv:M&&M.mvrv,rp:M&&M.px&&M.mvrv?M.px/M.mvrv:null,act:A&&A.act,actAvg};
+ renderCM();renderOnchain();renderFeeds()}
+function cmLine(svg,pts,o={}){const W=svg.clientWidth,H=svg.clientHeight;if(!W||pts.length<2){svg.innerHTML='';return}
+ const v=pts.map(p=>p.v),lo=Math.min(...v,o.ref??Infinity),hi=Math.max(...v,o.ref??-Infinity),sp=hi-lo||1,X=i=>4+i*(W-8)/(pts.length-1),Y=y=>H-18-(y-lo)/sp*(H-30);
+ svg.innerHTML=(o.ref!=null?`<line x1="0" x2="${W}" y1="${Y(o.ref)}" y2="${Y(o.ref)}" stroke="currentColor" stroke-dasharray="4 4" opacity=".35"/><text x="${W-4}" y="${Y(o.ref)-4}" text-anchor="end" fill="currentColor" font-size="11" opacity=".6">${o.refLab||o.ref}</text>`:'')
+  +`<polyline points="${v.map((y,i)=>X(i).toFixed(1)+','+Y(y).toFixed(1)).join(' ')}" fill="none" stroke="#FF8501" stroke-width="2.2"/>`
+  +`<text x="4" y="${H-2}" fill="currentColor" font-size="11" opacity=".7">${new Date(pts[0].t).toLocaleDateString([],{month:'short',year:'numeric'})}</text><text x="${W-4}" y="${H-2}" text-anchor="end" fill="currentColor" font-size="11" opacity=".7">${o.lab?o.lab(v[v.length-1]):fmt(v[v.length-1])}</text>`}
+function cmBars(svg,pts){const W=svg.clientWidth,H=svg.clientHeight;if(!W||!pts.length){svg.innerHTML='';return}
+ const m=Math.max(...pts.map(p=>Math.abs(p.v)))||1,bw=(W-8)/pts.length,mid=(H-16)/2;
+ svg.innerHTML=`<line x1="0" x2="${W}" y1="${mid}" y2="${mid}" stroke="currentColor" opacity=".25"/>`+pts.map((p,i)=>{const h=Math.abs(p.v)/m*(mid-4);return`<rect x="${(4+i*bw).toFixed(1)}" y="${(p.v>0?mid-h:mid).toFixed(1)}" width="${Math.max(1,bw-1.5).toFixed(1)}" height="${h.toFixed(1)}" fill="${p.v>0?'var(--sell)':'var(--buy)'}"><title>${new Date(p.t).toLocaleDateString([],{month:'short',day:'numeric'})}: ${sgn(p.v,0)} BTC</title></rect>`}).join('')
+  +`<text x="4" y="${H-2}" fill="currentColor" font-size="11" opacity=".7">above the line: more coins went in · below: more came out</text>`}
+function renderCM(){const c=S.cm,card=$('oc-mkt');if(!card)return;card.hidden=!CM_ON;if(!c)return;const cls=v=>v>0?'s':v<0?'b':'';
+ const day=c.day?new Date(c.day).toLocaleDateString([],{month:'short',day:'numeric'}):'';
+ $('cmkpis').innerHTML=[['Bitcoin on all exchanges',`${fmt(c.sup,0)} BTC`,c.sup30?`${sgn(c.sup-c.sup30,0)} in 30 days`:''],
+  [`Net into exchanges, ${day}`,c.net1==null?'–':`<span class="${cls(c.net1)}">${sgn(c.net1,0)} BTC</span>`,`${fmt(c.fin,0)} in · ${fmt(c.fout,0)} out`],
+  ['Net into exchanges, 7 days',`<span class="${cls(c.net7)}">${sgn(c.net7,0)} BTC</span>`,'plus = more coins on exchanges'],
+  ['MVRV',c.mvrv?fmt(c.mvrv,2):'–',c.mvrv?(c.mvrv<1?'below 1: price under what holders paid':'price above what holders paid'):''],
+  ['Realized price',c.rp?'$'+fmt(c.rp):'–','average price holders paid'],
+  ['Active addresses',c.act?fmt(c.act):'–',c.actAvg?`${sgn((c.act/c.actAvg-1)*100,0)}% vs 30-day average`:'']].map(([k,v,n])=>`<div class="kpi"><b>${v}</b><span>${k}${n?' · '+n:''}</span></div>`).join('');
+ const yr=c.rows.slice(-365);
+ cmLine($('cm-sply'),yr.filter(r=>r.sup).map(r=>({t:r.t,v:r.sup})),{lab:v=>fmt(v,0)+' BTC'});
+ cmLine($('cm-mvrv'),yr.filter(r=>r.mvrv).map(r=>({t:r.t,v:r.mvrv})),{ref:1,refLab:'1.0 = break-even',lab:v=>fmt(v,2)});
+ cmBars($('cm-flow'),c.rows.filter(r=>r.fin||r.fout).slice(-90).map(r=>({t:r.t,v:r.fin-r.fout})));
+ $('cm-note').innerHTML=`Daily figures for every exchange Coin Metrics tracks, updated once a day (latest: ${day}). Source: <a href="https://coinmetrics.io" target="_blank" rel="noopener">Coin Metrics</a> community data (CC BY-NC 4.0).`;
+ chip('cm',c.net7==null?'–':`${sgn(c.net7,0)} BTC to exchanges 7d`)}
+const cmObs=new ResizeObserver(()=>renderCM());for(const id of ['cm-sply','cm-mvrv','cm-flow'])cmObs.observe($(id));
 
 /* ---------- slow data ---------- */
 async function getPerp(){const[meta,ctx]=await j('https://api.hyperliquid.xyz/info',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'metaAndAssetCtxs'})});
@@ -892,7 +944,8 @@ function renderScore(){
  const liveLiq=Object.entries(S.feeds).some(([,f])=>f.g==='liq'&&f.st==='ok');
  if(liveLiq){const h=liqStats('BTC',36e5);c.push({k:'Liquidations',w:20,s:clamp(h.L/50e6*100),det:`${usd(h.L)} of BTC longs force-sold in the last hour (${usd(h.Sh)} shorts).`})}
  if(S.mids&&S.imb&&S.imb.BTC!=null){c.push({k:'Order books',w:10,s:clamp(50-S.imb.BTC*1.5),det:`BTC books ${sgn(S.imb.BTC,0)}% imbalance within 2% (negative = sellers heavier).`})}
- if(S.exBal){c.push({k:'Exchange flow',w:20,s:clamp((S.exNet||0)/S.exBal*100*40+20),det:`${sgn(S.exNet,0)} BTC net into labelled exchange wallets in 24h.`})}
+ if(S.cm&&S.cm.net1!=null&&S.cm.sup){const n=S.cm.net1;c.push({k:'Exchange flow',w:20,s:clamp(n/S.cm.sup*100*40+20),det:`${sgn(n,0)} BTC net into all exchanges on the latest day (Coin Metrics); tracked big wallets ${sgn(S.exNet||0,0)} BTC in 24h.`})}
+ else if(S.exBal){c.push({k:'Exchange flow',w:20,s:clamp((S.exNet||0)/S.exBal*100*40+20),det:`${sgn(S.exNet,0)} BTC net into labelled exchange wallets in 24h.`})}
  if(S.oc){c.push({k:'Whales',w:15,s:clamp((S.whaleOut||0)/20000*100),det:`${fmt(S.whaleOut||0,0)} BTC sent out by large non-exchange wallets in the last 24h.`})}
  if(S.sell24!=null){c.push({k:'Spot selling',w:10,s:clamp((S.sell24-45)/15*100),det:`Binance taker sells ${fmt(S.sell24,1)}% of 24h volume (50% = balanced) · ${S.spikes?S.spikes.filter(b=>b.t>=Date.now()-864e5).length:0} volume spikes in 24h.`})}
  if(S.min){let s=clamp((1-S.min.ribbon)/0.08*100);if(S.min.next!=null&&S.min.next<0)s=clamp(s+15);c.push({k:'Miners',w:10,s,det:`Hash ribbon ${fmt(S.min.ribbon,3)}${S.min.next!=null?` · next difficulty ${sgn(S.min.next,1)}%`:''}.`})}
@@ -1240,7 +1293,7 @@ function renderOverview(){const px=curPx(),h=liqStats('BTC',36e5);
   ['BTC price',px?'$'+fmt(px):'–','#technicals'],['Bottom signals',S.bottomN==null?'–':`${S.bottomN} of 10`,'#playbook'],['Trend confirmations',S.confN==null?'–':`${S.confN} of 8`,'#playbook'],
   ['Longs liquidated, 1h',`<span class="s">${usd(h.L)}</span>`,'#derivatives'],['Avg funding / yr',S.fundAvg==null?'–':sgn(S.fundAvg,1)+'%','#derivatives'],
   ['Binance taker sells 24h',S.sell24==null?'–':fmt(S.sell24,1)+'%','#flow'],['Coinbase premium',S.prem==null?'–':sgn(S.prem,3)+'%','#flow'],
-  ['Exchange net 24h',S.exNet==null?'–':sgn(S.exNet,0)+' BTC','#onchain'],['Fear & Greed',S.fng?S.fng.v:'–','#sentiment']
+  S.cm&&S.cm.net1!=null?['Exchanges net, latest day',sgn(S.cm.net1,0)+' BTC','#onchain']:['Exchange net 24h',S.exNet==null?'–':sgn(S.exNet,0)+' BTC','#onchain'],['Fear & Greed',S.fng?S.fng.v:'–','#sentiment']
  ].map(([k,v,href])=>`<a class="kpi" href="${href}" style="color:inherit;text-decoration:none"><b>${v}</b><span>${k} →</span></a>`).join('');
  const lq=liqStats(S.coin,36e5);chip('liq',`${S.coin} longs ${usd(lq.L)} · shorts ${usd(lq.Sh)} 1h`);
  if(S.imb&&S.imb[S.coin]!=null)chip('book',`${S.coin} ${sgn(S.imb[S.coin],0)}% at 2%`);
@@ -1667,7 +1720,7 @@ setInterval(renderScore,15000);
 setInterval(()=>slow().then(loadMiners),5*60*1000);
 setInterval(loadOnchain,120000);
 showPanel(location.hash.slice(1));renderAlerts();
-loadDeriv();loadMiners();slow().then(()=>{loadMiners();loadDeriv()});loadOnchain();
+loadDeriv();loadMiners();slow().then(()=>{loadMiners();loadDeriv()});loadOnchain();loadCM();setInterval(loadCM,3*36e5);
 Promise.all([loadChart(),loadWeekly()]).then(renderTech);loadSpikes();loadLlama();loadPremium();loadSentiment();loadTickers();setInterval(loadTickers,20000);coinNote();
 /* ================= rainbow chart: original 2014 curve and the 2022 redraw ================= */
 const RB={pts:null,view:'both'};

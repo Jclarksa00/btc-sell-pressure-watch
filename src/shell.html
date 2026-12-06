@@ -236,6 +236,14 @@ details.card>summary .chip{margin-left:auto;font-size:13px;font-weight:600;backg
     <div class="ocspark"><svg id="oc-spark" role="img" aria-label="Bitcoin held in tracked exchange wallets over time"></svg></div>
     <p class="mute" id="oc-note" style="margin-bottom:0"></p>
   </div></details>
+  <details class="card" open id="oc-mkt" data-k="all exchanges supply reserve inflow outflow mvrv realized price active addresses coin metrics valuation"><summary>All exchanges and valuation<span class="chip" id="chip-cm">–</span></summary><div class="cb">
+    <div class="kpis" id="cmkpis"><p class="mute">Loading daily market data…</p></div>
+    <div class="split"><div><h3>Bitcoin held on all exchanges, past year</h3><div class="ocspark"><svg id="cm-sply" role="img" aria-label="Bitcoin held on exchanges over the past year"></svg></div></div>
+    <div><h3>MVRV, past year</h3><div class="ocspark"><svg id="cm-mvrv" role="img" aria-label="MVRV over the past year"></svg></div></div></div>
+    <h3>Net flow into all exchanges, last 90 days</h3><div class="ocspark"><svg id="cm-flow" role="img" aria-label="Daily net flow into exchanges, last 90 days"></svg></div>
+    <p class="mute" style="margin-bottom:0">MVRV compares today's price with the average price every coin last moved at (the realized price). Below 1 means the average holder is at a loss.</p>
+    <p class="mute" id="cm-note" style="margin-bottom:0"></p>
+  </div></details>
   <details class="card" open id="oc-ex" data-k="exchange wallets inflow outflow binance bitfinex robinhood okx kraken bitmex rotated deposits withdrawals"><summary>Exchanges<span class="chip" id="chip-ex">–</span></summary><div class="cb">
     <p class="mute" style="margin-top:0">Known exchange wallets, grouped by company. This is a sample, not every wallet an exchange owns. When an exchange moves coins to its own new wallet, that is shown separately and not counted as in or out. Tap a company to see its wallets.</p>
     <div class="kpis" id="exkpis"></div>
