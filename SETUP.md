@@ -1,5 +1,8 @@
 # Predict tab setup (Supabase)
 
+**Status (Dec 6, 2026):** project `yiewqmuxypuwskzsdkaj` created, `schema.sql` and `prices.sql` run, site connected. Remaining: login URLs, admin, SMTP, CAPTCHA, contact email.
+
+
 The Predict tab needs a free Supabase project for accounts, tokens and predictions. About 15 minutes, once.
 
 Tokens are play money only. They can't be cashed out, traded or redeemed for anything. Keep it that way unless a lawyer signs off.
@@ -17,17 +20,15 @@ Tokens are play money only. They can't be cashed out, traded or redeemed for any
 2. Paste all of `supabase/schema.sql` and click **Run**. It is safe to run again later.
 
 ## 3. Price updater
-1. Open **Edge Functions → Deploy a new function → Via Editor**. Name it `update-prices`.
-2. Paste `supabase/functions/update-prices/index.ts` and deploy.
-3. In the function's **Details / Settings**, turn **Verify JWT** off.
-4. Open **Edge Functions → Secrets** and add `CRON_SECRET` with any long random text.
-   Optional: add `COINGECKO_KEY` with a free CoinGecko demo key for steadier rate limits.
-5. Open **SQL Editor**, paste `supabase/cron.sql`, put in your project ref and the same `CRON_SECRET`, and Run.
-   Prices now update every minute and finished predictions settle by themselves.
+1. Open **SQL Editor → New query**, paste all of `supabase/prices.sql`, and click **Run**.
+   It runs inside the database every minute (pg_cron + pg_net): it fetches the top 10 coins from CoinGecko,
+   stores prices and history, and settles finished predictions. No edge function or secrets needed.
+2. Optional: for steadier CoinGecko limits, get a free demo key and run
+   `insert into public.app_settings values ('coingecko_key', 'CG-xxxx') on conflict (key) do update set value = excluded.value;`
 
 ## 4. Logins
 1. **Authentication → URL Configuration**: set **Site URL** to the page address:
-   `https://raw.githack.com/Jclarksa00/btc-sell-pressure-watch/main/index.html`
+   `https://jclarksa00.github.io/btc-sell-pressure-watch/`
    and add the same address to **Redirect URLs**.
 2. **Authentication → Providers → Email** is on by default. New players confirm their email before logging in.
 
@@ -47,7 +48,7 @@ Reload the page: an **Admin: players** card appears in the Predict tab with ever
 ## 7. Token packs (optional, later)
 Packs stay "coming soon" until this is done.
 1. In Stripe, create three Payment Links (Starter 1,000 / Trader 6,000 / Whale 15,000 tokens).
-2. Deploy `supabase/functions/stripe-webhook/index.ts` as `stripe-webhook` (Verify JWT off) with secrets
+2. Deploy `supabase/functions/stripe-webhook/index.ts` as an Edge Function named `stripe-webhook` (Verify JWT off) with secrets
    `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, and `PACK_TOKENS` such as `{"plink_abc":1000,"plink_def":6000,"plink_ghi":15000}`.
 3. In Stripe → Webhooks, point `checkout.session.completed` at `https://YOUR-PROJECT-REF.supabase.co/functions/v1/stripe-webhook`.
 4. Put the three Payment Link URLs into `PACKS` in `index.html`.

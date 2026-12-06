@@ -4,7 +4,7 @@
 The site is static (index.html, privacy.html, terms.html). `raw.githack.com` is a development mirror: it shows a notice page first and isn't meant for production traffic.
 
 Production options, best first:
-1. **GitHub Pages (set up in this repo).** `.github/workflows/pages.yml` validates and deploys on every push to `main`.
+1. **GitHub Pages (live).** `.github/workflows/pages.yml` validates and deploys on every push to `main`.
    One-time: repo **Settings → Pages → Build and deployment → Source: GitHub Actions**.
    Site: `https://jclarksa00.github.io/btc-sell-pressure-watch/`
 2. **Cloudflare Pages or Netlify:** connect this GitHub repo, no build command, output folder `/`. Free, with custom domains.
@@ -12,9 +12,9 @@ Production options, best first:
 After the final address is live, update Supabase **Authentication → URL Configuration** (Site URL and Redirect URLs) to it.
 
 ## Before launch
-- [ ] Supabase project created, `supabase/schema.sql` run (see SETUP.md)
-- [ ] `update-prices` function deployed, secrets set, `supabase/cron.sql` run; Prices table refreshing every minute
-- [ ] `SUPA_URL` and `SUPA_KEY` (anon key only) set at the top of the Predict section in `src/app.js`, then `python3 tools/build.py`
+- [x] Supabase project created, `supabase/schema.sql` run
+- [x] `supabase/prices.sql` run; prices refresh every minute inside the database
+- [x] `SUPA_URL` and `SUPA_KEY` (publishable key) set in `src/app.js`
 - [ ] You are in the `admins` table
 - [ ] Custom SMTP connected (built-in email only sends a few per hour)
 - [ ] CAPTCHA on for sign-ups

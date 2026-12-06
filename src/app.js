@@ -572,7 +572,7 @@ $('notes').value=store.get('bspw.notes','');$('notes').addEventListener('input',
 
 
 /* ================= Predict: play-money up/down game on Supabase ================= */
-const SUPA_URL='',SUPA_KEY='';/* filled in after Supabase setup (see SETUP.md); both are safe to publish */
+const SUPA_URL='https://yiewqmuxypuwskzsdkaj.supabase.co',SUPA_KEY='sb_publishable_l6KUiqpasar2nXNHt9U5Vg_PFWytTxY';/* filled in after Supabase setup (see SETUP.md); both are safe to publish */
 const PACKS=[{n:'Starter',t:1000,price:'$0.99',link:''},{n:'Trader',t:6000,price:'$4.99',link:''},{n:'Whale',t:15000,price:'$9.99',link:''}];
 const PM={sb:null,me:null,prof:null,assets:[],crowd:{},mine:[],lb:[],sym:null,dir:'up',stake:100,mins:60,msg:'',msgCls:'',amsg:'',amsgCls:'',mode:'login',acctKey:'',busy:false};
 const pmE=e=>(e&&(e.message||e.error_description||e.msg))||String(e);
