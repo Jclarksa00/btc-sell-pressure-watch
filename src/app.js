@@ -293,7 +293,7 @@ function renderHistory(){const h=store.get('bspw.hist2',[]);
  const W=ssvg.clientWidth,H=ssvg.clientHeight;if(!W)return;
  if(h.length<2){ssvg.innerHTML=`<text x="0" y="${H/2}" fill="currentColor" font-size="14" opacity=".6">The line appears after two readings.</text>`;return}
  const x=i=>8+i*(W-16)/(h.length-1),y=s=>H-8-s/100*(H-16);
- ssvg.innerHTML=`<line x1="0" x2="${W}" y1="${y(50)}" y2="${y(50)}" stroke="currentColor" opacity=".15"/><polyline points="${h.map((e,i)=>x(i).toFixed(1)+','+y(e.s).toFixed(1)).join(' ')}" fill="none" stroke="#2f9e64" stroke-width="2.5"/>`}
+ ssvg.innerHTML=`<line x1="0" x2="${W}" y1="${y(50)}" y2="${y(50)}" stroke="currentColor" opacity=".15"/><polyline points="${h.map((e,i)=>x(i).toFixed(1)+','+y(e.s).toFixed(1)).join(' ')}" fill="none" stroke="#FF8501" stroke-width="2.5"/>`}
 const sparkObs=new ResizeObserver(renderHistory);sparkObs.observe(ssvg);
 
 
@@ -339,7 +339,7 @@ function drawChart(){
  let g='';
  for(const f of fibsIn)g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(f.p)}" y2="${Y(f.p)}" stroke="currentColor" opacity=".3" stroke-dasharray="4 4"/><text x="${W-pr+4}" y="${Y(f.p)+4}" font-size="11" fill="currentColor">${W<520?(f.p>=1000?fmt(f.p/1000,0)+'K':fmt(f.p,f.p<100?1:0)):f.n.split(' ')[0]+' '+fmt(f.p/1000,1)+'K'}</text>`;
  d.forEach((x,i)=>{const up=x.c>=x.o,col=up?'var(--buy)':'var(--sell)';g+=`<line x1="${X(i)}" x2="${X(i)}" y1="${Y(x.h)}" y2="${Y(x.l)}" stroke="${col}"/><rect x="${X(i)-bw/2}" y="${Y(Math.max(x.o,x.c))}" width="${bw}" height="${Math.max(1,Math.abs(Y(x.o)-Y(x.c)))}" fill="${col}"/>`});
- for(const[k,c]of[['m50','#2f9e64'],['m100','#c9a227'],['m200','#7a5cff']]){const pts=d.map((x,i)=>x[k]?`${X(i).toFixed(1)},${Y(x[k]).toFixed(1)}`:null).filter(Boolean).join(' ');if(pts)g+=`<polyline points="${pts}" fill="none" stroke="${c}" stroke-width="2"/>`}
+ for(const[k,c]of[['m50','#FF8501'],['m100','#c9a227'],['m200','#7a5cff']]){const pts=d.map((x,i)=>x[k]?`${X(i).toFixed(1)},${Y(x[k]).toFixed(1)}`:null).filter(Boolean).join(' ');if(pts)g+=`<polyline points="${pts}" fill="none" stroke="${c}" stroke-width="2"/>`}
  const step=Math.ceil(d.length/(W<520?3:6));d.forEach((x,i)=>{if(i%step===0)g+=`<text x="${X(i)}" y="${H-6}" font-size="11" text-anchor="middle" fill="currentColor" opacity=".7">${new Date(x.t).toLocaleDateString([], {month:'short',year:'2-digit'})}</text>`});
  csvg.innerHTML=g;
 }
@@ -511,7 +511,7 @@ async function loadSentiment(){
 const fsvg=$('fngsvg');
 function drawFng(){const h=S.fngH;const W=fsvg.clientWidth,H=fsvg.clientHeight;if(!h||!W)return;const x=i=>10+i*(W-20)/(h.length-1),y=v=>H-18-v/100*(H-28);
  fsvg.innerHTML=`<rect x="0" y="${y(25)}" width="${W}" height="${y(0)-y(25)}" fill="var(--sell)" opacity=".08"/><line x1="0" x2="${W}" y1="${y(50)}" y2="${y(50)}" stroke="currentColor" opacity=".15"/>
- <polyline points="${h.map((p,i)=>x(i).toFixed(1)+','+y(p.v).toFixed(1)).join(' ')}" fill="none" stroke="#2f9e64" stroke-width="2.5"/><circle cx="${x(h.length-1)}" cy="${y(h[h.length-1].v)}" r="4" fill="#2f9e64"/>
+ <polyline points="${h.map((p,i)=>x(i).toFixed(1)+','+y(p.v).toFixed(1)).join(' ')}" fill="none" stroke="#FF8501" stroke-width="2.5"/><circle cx="${x(h.length-1)}" cy="${y(h[h.length-1].v)}" r="4" fill="#2f9e64"/>
  <text x="${W-6}" y="${y(h[h.length-1].v)-8}" text-anchor="end" font-size="12" fill="currentColor">${h[h.length-1].v}</text><text x="6" y="${H-4}" font-size="11" fill="currentColor" opacity=".7">30 days ago</text><text x="${W-6}" y="${H-4}" text-anchor="end" font-size="11" fill="currentColor" opacity=".7">today</text>`}
 const fngObs=new ResizeObserver(drawFng);fngObs.observe(fsvg);
 
@@ -634,7 +634,7 @@ const pmSay=(m,c)=>{PM.msg=m;PM.msgCls=c||'';const el=$('pm-msg');if(el){el.text
 const pmASay=(m,c)=>{PM.amsg=m;PM.amsgCls=c||'';const el=$('pm-amsg');if(el){el.textContent=m;el.className=c||''}};
 const amsgHtml=()=>`<p id="pm-amsg" class="${PM.amsgCls}">${esc(PM.amsg)}</p>`;
 let capWidget=null;
-function captcha(){if(!TURNSTILE_KEY||!$('pm-captcha'))return;const draw=()=>{try{capWidget=turnstile.render('#pm-captcha',{sitekey:TURNSTILE_KEY,theme:'auto'})}catch(e){}};
+function captcha(){if(!TURNSTILE_KEY||!$('pm-captcha'))return;const draw=()=>{try{capWidget=turnstile.render('#pm-captcha',{sitekey:TURNSTILE_KEY,theme:'dark'})}catch(e){}};
  if(window.turnstile)draw();else if(!document.getElementById('ts-js')){const sc=document.createElement('script');sc.id='ts-js';sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';sc.onload=draw;document.head.appendChild(sc)}else setTimeout(captcha,400)}
 const capTok=()=>TURNSTILE_KEY&&window.turnstile&&capWidget!=null?turnstile.getResponse(capWidget)||undefined:undefined;
 async function pmInit(){
@@ -773,7 +773,7 @@ const LC={st:null,ads:{},viewed:new Set(),msg:'',msgCls:'',msgAt:0,pending:null,
   g+=`<path d="M13 64 C13 47 21 40 32 40 C43 40 51 47 51 64 Z" fill="${OC}" stroke="#0b0b0b" stroke-opacity=".25"/>`;
   if(o==='o_tee')g+=`<path d="M27 41 Q32 46 37 41" fill="none" stroke="#bbb" stroke-width="1.5"/>`;
   if(o==='o_hoodie')g+=`<path d="M22 44 Q32 52 42 44" fill="none" stroke="#2d3748" stroke-width="3"/><line x1="29" y1="47" x2="29" y2="55" stroke="#ddd" stroke-width="1.2"/><line x1="35" y1="47" x2="35" y2="55" stroke="#ddd" stroke-width="1.2"/>`;
-  if(o==='o_jersey')g+=`<text x="32" y="58" font-size="12" font-weight="700" text-anchor="middle" fill="#b8f5d0" font-family="Space Grotesk,system-ui,sans-serif">CS</text>`;
+  if(o==='o_jersey')g+=`<text x="32" y="58" font-size="12" font-weight="700" text-anchor="middle" fill="#FFB306" font-family="Kanit,system-ui,sans-serif">CS</text>`;
   if(o==='o_suit'||o==='o_tux')g+=`<path d="M27 41 L32 52 L37 41 Z" fill="#fff"/>`+(o==='o_suit'?`<path d="M32 44 L30 47 L32 56 L34 47 Z" fill="#c4321c"/>`:`<path d="M27 44 L32 46 L37 44 L37 48 L32 46 L27 48 Z" fill="#111"/>`);
   if(o==='o_astro')g+=`<rect x="25" y="48" width="14" height="9" rx="2" fill="#3a7bd5"/><circle cx="44" cy="50" r="2.5" fill="#e5603c"/>`;
   g+=`<circle cx="32" cy="27" r="13" fill="${sk}" stroke="#0b0b0b" stroke-opacity=".25"/>`;
@@ -905,11 +905,11 @@ function renderAds(){for(const el of document.querySelectorAll('[data-slot]')){c
  el.hidden=false;adSeen.observe(el)}}
 function renderLC(){const st=LC.st;if(!st)return;const s=st.season,me=st.me,r=s.next_round,started=s.day>0;
  const total=(+st.crowd.up||0)+(+st.crowd.down||0),upPct=total?Math.round(st.crowd.up/total*100):50;
- const left=`<div><div class="potlab">Season ${s.id} pot${s.sponsor?` · presented by ${esc(s.sponsor)}`:''}</div><div class="pot">${lcDollars(s.pot_cents)}</div>${s.prize_extra?`<div class="extra">${esc(s.prize_extra)}</div>`:''}
+ const left=`<div class="potc"><div class="potlab">Season ${s.id} pot${s.sponsor?` · presented by ${esc(s.sponsor)}`:''}</div><div class="pot">${lcDollars(s.pot_cents)}</div>${s.prize_extra?`<div class="extra">${esc(s.prize_extra)}</div>`:''}
   <div class="meta"><span><b>${started?`Day ${Math.min(s.day,14)}`:lcDay(s.starts_on)}</b>${started?'of 14':'first round'}</span><span><b>${st.alive}</b>still standing</span><span><b>${st.entrants}</b>entered</span><span><b>${s.entry_open?'Open':'Closed'}</b>${s.entry_open?'entry till '+lcWhen(s.entry_closes_at):'entry'}</span></div>
   ${st.entrants<st.min_entrants?`<p class="note">The pot pays out once at least ${st.min_entrants} players enter. Until then it rolls over and grows. Bring friends.</p>`:''}
 </div>`;
- const q=r?`Will Bitcoin close ${lcDay(r)} higher or lower than it opens?`:'Settling the final round…';
+ const q=r?`Will Bitcoin close ${lcDay(r)} higher or lower?`:'Settling the final round…';
  const clock=r?`<div><span class="note">Calls lock in</span><div class="clock" id="lc-clock">${lcClock(s.locks_at)}</div><span class="note">${lcWhen(s.locks_at)} your time</span></div>`:'';
  const crowd=`<div><span class="note">Crowd: ${total?`${upPct}% higher · ${100-upPct}% lower (${total} call${total>1?'s':''})`:'no calls yet'}</span><span class="split"><i style="width:${upPct}%"></i></span></div>`;
  const lives=me&&me.entered&&me.alive?`<div><span class="lives" aria-label="${me.lives} lives">${'♥'.repeat(Math.max(0,me.lives))}</span> <span class="note">${me.lives} li${me.lives===1?'fe':'ves'}${me.bonus_lives?` (${me.bonus_lives} from friends)`:''}</span></div>`:'';
@@ -944,16 +944,18 @@ function lcStory(){const st=LC.st,s=st.season,me=st.me;const right=((me&&me.pick
  if(me&&me.entered)return{head:`${right} right call${right===1?'':'s'}.`,sub:`Knocked out of season ${s.id}`};
  return{head:'Can you call it?',sub:'One Bitcoin call a day. Last one standing wins.'}}
 const started=s=>s.day>0;
+const LOGO=new Image();LOGO.src='logo@2x.png';LOGO.onload=()=>{if(LC.st)drawCard()};
 function drawCard(){const c=$('lc-canvas'),x=c.getContext('2d'),st=LC.st;if(!st)return;const s=st.season,o=lcStory();
- x.fillStyle='#0b0b0b';x.fillRect(0,0,1080,1080);x.fillStyle='#b8f5d0';x.fillRect(0,0,1080,14);
- x.textBaseline='alphabetic';x.fillStyle='#b8f5d0';x.font='700 64px "Space Grotesk",system-ui,sans-serif';x.fillText('CANDLE STANDING',80,150);
- x.fillStyle='#a4a4a4';x.font='400 34px Inter,system-ui,sans-serif';x.fillText(`Daily Bitcoin survivor · Season ${s.id}`,80,205);
- x.fillStyle='#f2f2f2';x.font='700 118px "Space Grotesk",system-ui,sans-serif';lcWrap(x,o.head,80,420,920,124);
- x.fillStyle='#c9c9c9';x.font='400 44px Inter,system-ui,sans-serif';x.fillText(o.sub,80,620);
- x.fillStyle='#b8f5d0';x.font='700 160px "Space Grotesk",system-ui,sans-serif';x.fillText(lcDollars(s.pot_cents),80,830);
- x.fillStyle='#a4a4a4';x.font='400 34px Inter,system-ui,sans-serif';x.fillText((s.prize_extra?'pot '+s.prize_extra:'pot · free to play').slice(0,52),80,885);
- const sp=LC.ads.share_card;if(sp){x.fillStyle='#7a7a7a';x.font='400 28px Inter,system-ui,sans-serif';x.fillText(`Sponsored by ${sp.sponsor}`.slice(0,60),80,965)}
- x.fillStyle='#f2f2f2';x.font='600 32px Inter,system-ui,sans-serif';x.fillText((location.host+location.pathname).replace(/\/$/,'').slice(0,56),80,1020)}
+ x.fillStyle='#000F25';x.fillRect(0,0,1080,1080);x.fillStyle='#FF8501';x.fillRect(0,0,1080,14);
+ x.textBaseline='alphabetic';
+ if(LOGO.complete&&LOGO.naturalWidth){const h=200,w=h*LOGO.naturalWidth/LOGO.naturalHeight;x.drawImage(LOGO,64,40,w,h)}else{x.fillStyle='#FF8501';x.font='italic 800 64px Kanit,system-ui,sans-serif';x.fillText('CANDLE STANDING',80,150)}
+ x.fillStyle='#9FB0C8';x.font='400 34px Inter,system-ui,sans-serif';x.fillText(`Daily Bitcoin survivor · Season ${s.id}`,80,290);
+ x.fillStyle='#F3EEE6';x.font='italic 800 104px Kanit,system-ui,sans-serif';lcWrap(x,o.head.toUpperCase(),80,440,920,112);
+ x.fillStyle='#C9D3E3';x.font='400 44px Inter,system-ui,sans-serif';x.fillText(o.sub,80,640);
+ x.fillStyle='#FF8501';x.font='italic 800 160px Kanit,system-ui,sans-serif';x.fillText(lcDollars(s.pot_cents),80,840);
+ x.fillStyle='#9FB0C8';x.font='400 34px Inter,system-ui,sans-serif';x.fillText((s.prize_extra?'pot '+s.prize_extra:'pot · free to play').slice(0,52),80,895);
+ const sp=LC.ads.share_card;if(sp){x.fillStyle='#7F8FA8';x.font='400 28px Inter,system-ui,sans-serif';x.fillText(`Sponsored by ${sp.sponsor}`.slice(0,60),80,965)}
+ x.fillStyle='#FFB306';x.font='600 32px Inter,system-ui,sans-serif';x.fillText((location.host+location.pathname).replace(/\/$/,'').slice(0,56),80,1020)}
 function lcPost(){const st=LC.st,o=lcStory(),link=$('lc-link')?$('lc-link').value:location.href.split('#')[0]+'#play';const g=lcGrid(),me=st.me,hearts=me&&me.entered&&me.alive?' '+'♥'.repeat(Math.max(0,me.lives)):'';return`${g?`Candle Standing S${st.season.id} ${g}${hearts}\n`:''}${o.head} ${o.sub}. Candle Standing season ${st.season.id} pot: ${lcDollars(st.season.pot_cents)}${st.season.prize_extra?' '+st.season.prize_extra:''}. One Bitcoin call a day, free to play: ${link}`}
 const lcSay=(m,c)=>{LC.msg=m;LC.msgCls=c||'';LC.msgAt=Date.now();renderLC()};
 document.addEventListener('click',async e=>{const pl=e.target.closest('[data-player]');if(pl){e.preventDefault();openPlayer(pl.dataset.player);return}
