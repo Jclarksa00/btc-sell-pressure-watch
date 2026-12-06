@@ -629,7 +629,7 @@ const SUPA_URL='https://yiewqmuxypuwskzsdkaj.supabase.co',SUPA_KEY='sb_publishab
 const PM_OAUTH=[];
 const OAUTH_NAMES={github:'GitHub',google:'Google',discord:'Discord',x:'X'};
 const PM={sb:null,me:null,prof:null,assets:[],crowd:{},mine:[],lb:[],sym:null,dir:'up',stake:100,mins:60,msg:'',msgCls:'',amsg:'',amsgCls:'',mode:'login',acctKey:'',busy:false};
-const pmE=e=>(e&&(e.message||e.error_description||e.msg))||String(e);
+const pmE=e=>{const m=(e&&(e.message||e.error_description||e.msg))||String(e);return/captcha/i.test(m)&&/no captcha_token|timeout-or-duplicate|invalid-input-response/i.test(m)?'The human check expired. Tick “Verify you are human” again, then retry.':/captcha/i.test(m)?'Sign-in is briefly unavailable while we fix a setting. Please try again in a few minutes.':m};
 const pmSay=(m,c)=>{PM.msg=m;PM.msgCls=c||'';const el=$('pm-msg');if(el){el.textContent=m;el.className=c||''}};
 const pmASay=(m,c)=>{PM.amsg=m;PM.amsgCls=c||'';const el=$('pm-amsg');if(el){el.textContent=m;el.className=c||''}};
 const amsgHtml=()=>`<p id="pm-amsg" class="${PM.amsgCls}">${esc(PM.amsg)}</p>`;
@@ -999,6 +999,7 @@ document.getElementById('main').addEventListener('click',async e=>{const b=e.tar
   const {data,error}=await PM.sb.rpc('place_prediction',{p_symbol:PM.sym,p_direction:PM.dir,p_stake:PM.stake,p_minutes:PM.mins});PM.busy=false;
   if(error)pmSay(pmE(error),'s');else pmSay(`Call placed: ${PM.sym} ${PM.dir} at ${pmFmtP(+data.entry_price)}. Balance ${fmt(data.tokens)}.`,'b');await pmLoad()}});
 document.getElementById('main').addEventListener('submit',async e=>{if(e.target.id!=='pm-auth')return;e.preventDefault();const f=new FormData(e.target),sb=PM.sb,back=location.href.split('#')[0]+'#play';
+ if(TURNSTILE_KEY&&PM.mode!=='newpass'&&$('pm-captcha')&&!capTok()){pmASay('Tick “Verify you are human” above, then try again.','s');return}
  try{if(PM.mode==='login'){const{error}=await sb.auth.signInWithPassword({email:f.get('email'),password:f.get('password'),options:{captchaToken:capTok()}});if(error)throw error;pmASay('')}
   else if(PM.mode==='signup'){const{data,error}=await sb.auth.signUp({email:f.get('email'),password:f.get('password'),options:{data:{username:f.get('username')},emailRedirectTo:back,captchaToken:capTok()}});if(error)throw error;
    if(!data.session){PM.mode='login';PM.acctKey='';pmASay('Check your email for a confirmation link, then log in here.','b');renderPmAcct()}}
