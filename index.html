@@ -900,6 +900,9 @@ $('notes').value=store.get('bspw.notes','');$('notes').addEventListener('input',
 
 /* ================= Predict: play-money up/down game on Supabase ================= */
 const SUPA_URL='https://yiewqmuxypuwskzsdkaj.supabase.co',SUPA_KEY='sb_publishable_l6KUiqpasar2nXNHt9U5Vg_PFWytTxY';/* filled in after Supabase setup (see SETUP.md); both are safe to publish */
+/* social sign-in: add a provider here only after it's switched on in Supabase (Authentication → Sign In / Providers) */
+const PM_OAUTH=[];
+const OAUTH_NAMES={github:'GitHub',google:'Google',discord:'Discord',x:'X'};
 const PACKS=[{n:'Starter',t:1000,price:'$0.99',link:''},{n:'Trader',t:6000,price:'$4.99',link:''},{n:'Whale',t:15000,price:'$9.99',link:''}];
 const PM={sb:null,me:null,prof:null,assets:[],crowd:{},mine:[],lb:[],sym:null,dir:'up',stake:100,mins:60,msg:'',msgCls:'',amsg:'',amsgCls:'',mode:'login',acctKey:'',busy:false};
 const pmE=e=>(e&&(e.message||e.error_description||e.msg))||String(e);
@@ -942,7 +945,8 @@ function renderPmAcct(){
    <details style="margin-top:14px"><summary class="mute" style="cursor:pointer">Delete my account</summary><p class="mute">This permanently deletes your login, tokens and every call. It can't be undone. Type DELETE to confirm.</p><div class="actions"><input id="pm-del" autocomplete="off" aria-label="Type DELETE to confirm" style="width:10em"><button data-act="delete">Delete account</button></div></details>`;
   chip('acct',p?`${esc(p.username)} · ${fmt(p.tokens)} tokens`:'…');return}
  const m=PM.mode,title={login:'Log in',signup:'Create account',reset:'Reset password',newpass:'Set a new password'}[m];
- box.innerHTML=`<form id="pm-auth" class="authf">
+ const social=PM_OAUTH.length&&(m==='login'||m==='signup')?`<div class="actions" style="margin-bottom:6px">${PM_OAUTH.map(p=>`<button data-act="oauth" data-v="${p}">Continue with ${OAUTH_NAMES[p]||p}</button>`).join('')}</div><p class="mute" style="font-size:13px;margin:0 0 12px">By continuing with ${PM_OAUTH.length>1?'one of these platforms':OAUTH_NAMES[PM_OAUTH[0]]}, you confirm you're 18 or older and agree to the <a href="terms.html">Terms</a> and <a href="privacy.html">Privacy Policy</a>. Or use email:</p>`:'';
+ box.innerHTML=social+`<form id="pm-auth" class="authf">
   ${m==='signup'?'<label>Username<input name="username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+" autocomplete="username" title="3–20 letters, numbers or _"></label>':''}
   ${m!=='newpass'?'<label>Email<input name="email" type="email" required autocomplete="email"></label>':''}
   ${m==='signup'?'<label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input name="agree" type="checkbox" required style="min-height:0;width:20px;height:20px;margin-top:2px"> I am 18 or older and agree to the <a href="terms.html" target="_blank">Terms</a> and <a href="privacy.html" target="_blank">Privacy Policy</a>.</label>':''}
@@ -1002,6 +1006,7 @@ document.getElementById('p-predict').addEventListener('click',async e=>{const b=
  else if(act==='mode'){PM.mode=v;PM.acctKey='';pmASay('');renderPmAcct()}
  else if(act==='logout'){await PM.sb.auth.signOut();PM.mode='login';PM.acctKey='';pmASay('');pmSay('')}
  else if(act==='daily'){await pmDaily()}
+ else if(act==='oauth'){const {error}=await PM.sb.auth.signInWithOAuth({provider:v,options:{redirectTo:location.href.split('#')[0]+'#predict'}});if(error)pmASay(pmE(error),'s')}
  else if(act==='delete'){if(($('pm-del').value||'').trim()!=='DELETE'){pmASay('Type DELETE in the box to confirm.','s');return}
   const {error}=await PM.sb.rpc('delete_my_account');if(error){pmASay(pmE(error),'s');return}await PM.sb.auth.signOut();PM.mode='login';PM.acctKey='';pmASay('Your account and all its data were deleted.','b')}
  else if(act==='adminref'){pmAdmin()}

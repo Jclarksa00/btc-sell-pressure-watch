@@ -102,7 +102,14 @@ create or replace function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare base text; uname text; n int := 0;
 begin
-  base := regexp_replace(coalesce(new.raw_user_meta_data->>'username', ''), '[^A-Za-z0-9_]', '', 'g');
+  base := regexp_replace(coalesce(
+    nullif(new.raw_user_meta_data->>'username', ''),
+    nullif(new.raw_user_meta_data->>'user_name', ''),
+    nullif(new.raw_user_meta_data->>'preferred_username', ''),
+    nullif(new.raw_user_meta_data->'custom_claims'->>'global_name', ''),
+    nullif(new.raw_user_meta_data->>'name', ''),
+    nullif(new.raw_user_meta_data->>'full_name', ''),
+    split_part(coalesce(new.email, ''), '@', 1)), '[^A-Za-z0-9_]', '', 'g');
   if char_length(base) < 3 then base := 'player'; end if;
   base := left(base, 16);
   uname := base;
