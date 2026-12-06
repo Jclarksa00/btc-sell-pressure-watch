@@ -353,15 +353,15 @@ setInterval(renderDex,1000);
 
 
 /* ================= compartments, search, keys ================= */
-const WATCH=['overview','technicals','derivatives','flow','onchain','dex','sentiment','playbook','guide'],PANELS=[...WATCH,'play','free','me'];
+const WATCH=['overview','technicals','derivatives','flow','onchain','dex','sentiment','playbook','guide'],PANELS=[...WATCH,'play','leaders','free','me'];
 const ALIAS={predict:'play','':'play',watch:'overview'};let CUR='play';
-const TITLES={play:'Last Call · daily Bitcoin survivor · BTC Watch',free:'Free play · BTC Watch',me:'Account · BTC Watch'};
+const TITLES={play:'Last Call · daily Bitcoin survivor · BTC Watch',free:'Free play · BTC Watch',leaders:'Leaders · Last Call · BTC Watch',me:'Account · BTC Watch'};
 function showPanel(name){name=ALIAS[name]??name;if(!PANELS.includes(name))name='play';const moved=CUR!==name;CUR=name;if(moved&&!$('main').classList.contains('searching'))scrollTo(0,0);
  for(const p of PANELS){const el=$('p-'+p);if(el)el.hidden=p!==name}
  const mode=WATCH.includes(name)?'watch':name;document.body.dataset.mode=mode;document.title=TITLES[name]||'BTC Sell-Pressure Watch · '+name;
  for(const a of document.querySelectorAll('#modes a'))a.setAttribute('aria-current',a.dataset.m===mode?'page':'false');
  for(const a of document.querySelectorAll('#nav a'))a.setAttribute('aria-current',a.getAttribute('href')==='#'+name?'page':'false');
- if(window.placeAcct)window.placeAcct();
+ if(window.placeAcct)window.placeAcct();if(window.ldLoad&&(name==='leaders'||name==='play'))window.ldLoad();
  setTimeout(()=>{drawChart();renderBooks();renderHistory();drawFng()},30)}
 window.addEventListener('hashchange',()=>{if(!$('q').value)showPanel(location.hash.slice(1))});
 function runSearch(){const q=$('q').value.trim().toLowerCase(),m=$('main');
@@ -676,11 +676,11 @@ function renderContest(){const t=PZ.type,pr=PZ.prizes.filter(p=>p.period_type===
   ['Your standing',!PM.me?'Log in to compete':m&&m.calls?`${m.eligible?'#'+m.rank:'not ranked yet'} · ${sgn(m.profit,0)} tokens`:'No settled calls yet'],
   ['Calls to qualify',!PM.me?'10 settled calls':m&&m.calls>=10?'<span class="b">Qualified</span>':`${m?10-m.calls:10} more settled call${m&&10-m.calls===1?'':'s'}`]].map(([k,v])=>`<div class="kpi"><b style="font-size:18px">${v}</b><span>${k}</span></div>`).join('');
  const me=PM.prof&&PM.prof.username;
- $('pz-board').innerHTML=PZ.board.length?PZ.board.map(r=>`<tr${r.username===me?' style="background:var(--soft)"':''}><td class="num">${r.eligible?'#'+r.rank:'–'}</td><td><b>${esc(r.username)}</b>${r.eligible?'':' <span class="mute">(needs 10 calls)</span>'}</td><td class="num ${r.profit>0?'b':r.profit<0?'s':''}">${sgn(r.profit,0)}</td><td class="num">${r.calls}</td><td class="num">${r.win_rate==null?'–':r.win_rate+'%'}</td></tr>`).join(''):`<tr><td colspan="5" class="mute">No settled calls this ${lab} yet. Be first.</td></tr>`;
- $('pz-win').innerHTML=PZ.winners.length?PZ.winners.map(w=>`<tr><td>${perLab(w.period_type)} ${esc(w.period_start)}</td><td class="num">#${w.rank}</td><td><b>${esc(w.username)}</b></td><td class="num">${sgn(w.profit,0)}</td><td>${esc(w.prize)}</td></tr>`).join(''):'<tr><td colspan="5" class="mute">No winners yet. Last Call seasons and the monthly race announce them here.</td></tr>';
+ $('pz-board').innerHTML=PZ.board.length?PZ.board.map(r=>`<tr${r.username===me?' style="background:var(--soft)"':''}><td class="num">${r.eligible?'#'+r.rank:'–'}</td><td>${plink(r.username)}${r.eligible?'':' <span class="mute">(needs 10 calls)</span>'}</td><td class="num ${r.profit>0?'b':r.profit<0?'s':''}">${sgn(r.profit,0)}</td><td class="num">${r.calls}</td><td class="num">${r.win_rate==null?'–':r.win_rate+'%'}</td></tr>`).join(''):`<tr><td colspan="5" class="mute">No settled calls this ${lab} yet. Be first.</td></tr>`;
+ $('pz-win').innerHTML=PZ.winners.length?PZ.winners.map(w=>`<tr><td>${perLab(w.period_type)} ${esc(w.period_start)}</td><td class="num">#${w.rank}</td><td>${plink(w.username)}</td><td class="num">${sgn(w.profit,0)}</td><td>${esc(w.prize)}</td></tr>`).join(''):'<tr><td colspan="5" class="mute">No winners yet. Last Call seasons and the monthly race announce them here.</td></tr>';
  chip('pz',`${lab} ends in ${pzLeft(t)}`)}
 function renderPmLb(){const me=PM.prof&&PM.prof.username;
- $('pm-lb').innerHTML=PM.lb.length?PM.lb.map((p,i)=>{const n=p.wins+p.losses;return`<tr${p.username===me?' style="background:var(--soft)"':''}><td class="num">${i+1}</td><td><b>${esc(p.username)}</b></td><td class="num">${fmt(p.tokens)}</td><td class="num">${n?fmt(p.wins/n*100,0)+'%':'–'}</td><td class="num">${n}</td></tr>`}).join(''):'<tr><td colspan="5" class="mute">No players yet.</td></tr>';
+ $('pm-lb').innerHTML=PM.lb.length?PM.lb.map((p,i)=>{const n=p.wins+p.losses;return`<tr${p.username===me?' style="background:var(--soft)"':''}><td class="num">${i+1}</td><td>${plink(p.username)}</td><td class="num">${fmt(p.tokens)}</td><td class="num">${n?fmt(p.wins/n*100,0)+'%':'–'}</td><td class="num">${n}</td></tr>`}).join(''):'<tr><td colspan="5" class="mute">No players yet.</td></tr>';
  const rank=me?PM.lb.findIndex(p=>p.username===me)+1:0;chip('lb',rank?`you're #${rank}`:`top ${PM.lb.length}`)}
 async function pmAdmin(){const card=$('pm-admincard');card.hidden=false;
  const [st,us]=await Promise.all([PM.sb.rpc('admin_stats'),PM.sb.rpc('admin_users')]);
@@ -705,6 +705,49 @@ const LC={st:null,ads:{},viewed:new Set(),msg:'',msgCls:'',msgAt:0,pending:null,
  function placeAcct(){const c=$('acctcard');if(!c)return;const inPlay=!PM.me&&CUR==='play';const t=$(inPlay?'acct-slot-play':'acct-slot-me');if(c.parentNode!==t)t.appendChild(c);c.hidden=inPlay&&!LC.wantAuth;
   const mm=$('m-me');if(mm)mm.textContent=PM.prof?PM.prof.username:PM.me?'Me':'Log in'}
  window.placeAcct=placeAcct;
+ const plink=n=>`<button class="plink" data-player="${esc(n)}">${esc(n)}</button>`;
+ const hearts=n=>`<span class="s" aria-label="${n} li${n===1?'fe':'ves'}">${'♥'.repeat(Math.max(0,n))}</span>`;
+ const LD={season:[],all:[],sort:'lc_wins',at:0};
+ async function ldLoad(force){if(!PM.sb)return;if(!force&&Date.now()-LD.at<20000){renderLeaders();return}LD.at=Date.now();
+  const [a,b]=await Promise.all([PM.sb.rpc('lc_standings'),PM.sb.rpc('lc_leaders')]);if(!a.error)LD.season=a.data||[];if(!b.error)LD.all=b.data||[];renderLeaders()}
+ window.ldLoad=ldLoad;setInterval(()=>{if(CUR==='leaders'||CUR==='play')ldLoad()},60000);
+ const LSORT={lc_wins:['Last Call wins',x=>[x.lc_wins,x.right_calls]],right_calls:['Right calls',x=>[x.right_calls,-x.calls]],acc:['Accuracy',x=>[x.calls>=5?x.right_calls/x.calls:-1,x.calls]],best_streak:['Best streak',x=>[x.best_streak,x.right_calls]],tokens:['Tokens',x=>[x.tokens,0]]};
+ function renderLeaders(){const me=PM.prof&&PM.prof.username,st=LC.st,rows=LD.season,alive=rows.filter(x=>x.alive).length,called=rows.filter(x=>x.alive&&x.called).length;
+  $('lds-kpis').innerHTML=[['Pot',st?lcDollars(st.season.pot_cents):'–'],['Still standing',`${alive} of ${rows.length}`],['Called the next round',alive?`${called} of ${alive}`:'–'],['Season',st?`#${st.season.id} · ${st.season.day>0?'day '+Math.min(st.season.day,14):'starts '+lcDay(st.season.starts_on)}`:'–']].map(([k,v])=>`<div class="kpi"><b>${v}</b><span>${k}</span></div>`).join('');
+  let rk=0;$('lds-tbl').innerHTML=rows.length?rows.map(x=>`<tr${x.username===me?' class="mine"':''}><td class="num">${x.alive?++rk:'–'}</td><td>${plink(x.username)}${x.reentries?' <span class="mute">(second chance)</span>':''}</td><td>${x.alive?hearts(x.lives):`<span class="mute">Out${x.out_round?' '+lcDay(x.out_round):''}</span>`}</td><td class="num">${x.right_calls} of ${x.calls}</td><td>${x.alive?(x.called?'<span class="b">✓ called</span>':'<span class="mute">not yet</span>'):''}</td></tr>`).join('')
+   :'<tr><td colspan="5" class="mute">Nobody has entered yet. Make the first call on the Play tab.</td></tr>';
+  chip('lds',`${alive} standing`);
+  $('lda-sort').innerHTML=Object.entries(LSORT).map(([k,[l]])=>`<button data-act="ldsort" data-v="${k}" aria-pressed="${LD.sort===k}">${l}</button>`).join('');
+  const key=LSORT[LD.sort][1],all=LD.all.slice().sort((a,b)=>{const A=key(a),B=key(b);return B[0]-A[0]||B[1]-A[1]||a.username.localeCompare(b.username)}).slice(0,100);
+  $('lda-tbl').innerHTML=all.length?all.map((x,i)=>`<tr${x.username===me?' class="mine"':''}><td class="num">${i+1}</td><td>${plink(x.username)}</td><td class="num">${x.lc_wins}</td><td class="num">${x.right_calls} of ${x.calls}</td><td class="num">${x.calls>=5?Math.round(x.right_calls/x.calls*100)+'%':'–'}</td><td class="num">${x.best_streak}</td><td class="num">${fmt(x.tokens)}</td></tr>`).join('')
+   :'<tr><td colspan="7" class="mute">Leaders appear once players start making calls.</td></tr>';
+  chip('lda',`${LD.all.length} player${LD.all.length===1?'':'s'}`);renderMini()}
+ function renderMini(){const el=$('lc-mini');if(!el)return;const me=PM.prof&&PM.prof.username,rows=LD.season,alive=rows.filter(x=>x.alive);
+  el.innerHTML=alive.length?`<div class="mini">${alive.slice(0,8).map((x,i)=>`<div class="r"><span class="mute">${i+1}</span><span>${plink(x.username)}${x.username===me?' <span class="mute">(you)</span>':''}</span>${hearts(x.lives)}<span class="${x.called?'ok':'no'}">${x.called?'✓ called':'not yet'}</span></div>`).join('')}</div>${alive.length>8?`<p class="mute" style="margin:6px 0 0">+${alive.length-8} more standing</p>`:''}`
+   :'<p class="mute" style="margin:0">Nobody is in yet. Make a call and you\'re at the top of this list.</p>';
+  chip('mini',rows.length?`${alive.length} of ${rows.length}`:'be first')}
+ async function openPlayer(name){const d=$('pcard');$('pcard-h').textContent=name;$('pcard-body').innerHTML='<p class="mute">Loading…</p>';if(!d.open)d.showModal();
+  const {data,error}=PM.sb?await PM.sb.rpc('player_card',{p_username:name}):{error:{message:'Game not connected'}};
+  if(error||!data){$('pcard-body').innerHTML=`<p class="mute">${error?esc(pmE(error)):'No player by that name.'}</p>`;return}
+  $('pcard-h').textContent=data.username;const l=data.last_call,f=data.free_play,n=f.wins+f.losses,kp=a=>`<div class="kpis">${a.map(([k,v])=>`<div class="kpi"><b>${v}</b><span>${k}</span></div>`).join('')}</div>`;
+  const se=l.season?(l.season.alive?`${hearts(l.season.lives)} Still standing in season ${l.season.id}`:`Out of season ${l.season.id}${l.season.out_round?' on '+lcDay(l.season.out_round):''}`):'Not in the current season.';
+  const cell=r=>!r.result?'🔒':(r.result!=='up'&&r.result!=='down')?'⬜':r.direction===r.result?'🟩':'🟥';
+  const res=r=>!r.result?'<span class="mute">running</span>':(r.result==='up'||r.result==='down')?(r.direction===r.result?'<span class="b">✓ right</span>':'<span class="s">✗ wrong</span>'):`<span class="mute">${r.result==='flat'?'flat, no life lost':'void'}</span>`;
+  $('pcard-body').innerHTML=`<p class="mute" style="margin-top:0">Playing since ${new Date(data.joined+'T12:00:00Z').toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})}${data.is_admin?' · runs the game':''}</p>
+   <h3>Last Call</h3><p style="margin:0 0 8px">${se}</p>
+   ${kp([['Seasons won',l.wins],['Right calls',`${l.right_calls} of ${l.calls}`],['Accuracy',l.calls?Math.round(l.right_calls/l.calls*100)+'%':'–'],['Current streak',l.streak],['Best streak',l.best_streak],['Seasons played',l.seasons]])}
+   ${l.recent.length?`<div class="pgrid" aria-label="Recent calls, oldest first">${l.recent.slice().reverse().map(cell).join('')}</div>
+    <div class="scroll" style="margin-top:8px"><table><thead><tr><th>Round</th><th>Call</th><th>Result</th></tr></thead><tbody>${l.recent.map(r=>`<tr><td>${lcDay(r.date)}</td><td>${r.direction==='up'?'▲ higher':'▼ lower'}</td><td>${res(r)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mute">No locked calls yet. Calls show here once their round locks.</p>'}
+   ${l.won.length?`<p>🏆 ${l.won.map(w=>esc(w.prize)).join(' · ')}</p>`:''}
+   <h3>Free play</h3>
+   ${kp([['Tokens',fmt(f.tokens)],['Token rank','#'+f.token_rank],['Win rate',n?Math.round(f.wins/n*100)+'%':'–'],['Monthly prizes',f.month_wins]])}
+   ${f.recent.length?`<div class="scroll"><table><thead><tr><th>Call</th><th class="num">Stake</th><th>Result</th></tr></thead><tbody>${f.recent.map(x=>`<tr><td>${esc(x.symbol)} ${x.direction==='up'?'▲':'▼'} ${x.minutes===60?'1h':'24h'}</td><td class="num">${fmt(x.stake)}</td><td class="${x.status==='won'?'b':x.status==='lost'?'s':'mute'}">${x.status==='won'?'won '+fmt(x.payout):esc(x.status)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mute">No settled free-play calls yet.</p>'}`}
+ $('pcard').addEventListener('click',e=>{if(e.target===$('pcard'))$('pcard').close()});
+ const DIVE=[['overview','Overview','score, alerts, key numbers'],['technicals','Technicals','fibs, 50/100/200 MAs, RSI, cycle'],['derivatives','Derivatives','liquidations, funding, options'],['flow','Books & flow','order books, volume spikes'],['onchain','On-chain','whales, exchange wallets, miners'],['dex','DEX','Hyperliquid whales, DEX volume'],['sentiment','Sentiment','Fear & Greed, stablecoins'],['guide','Guide','what every marker means']];
+ function renderIntel(){const el=$('lc-intel');if(!el||CUR!=='play')return;const ks=[...$('ovkpis').children],pick=[0,1,3,8].map(i=>ks[i]).filter(Boolean).map(k=>k.outerHTML).join('');
+  const al=[...$('alerts').querySelectorAll('.alert')].slice(0,3).map(a=>`<div class="al">${a.innerHTML}</div>`).join('');
+  const h=`<div class="intel"><p class="verdict2">${esc($('verdict').textContent)}</p>${pick?`<div class="kpis">${pick}</div>`:''}${al?`<h3 style="margin-top:12px">Latest alerts</h3>${al}`:''}<h3 style="margin-top:12px">Go deeper</h3><div class="dive">${DIVE.map(([hr,t,d])=>`<a href="#${hr}"><b>${t}</b>${d}</a>`).join('')}</div></div>`;
+  if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}}
  function lcAskAuth(mode){LC.wantAuth=true;if(!PM.me){PM.mode=mode||'signup';PM.acctKey='';renderPmAcct()}if(CUR!=='play'&&CUR!=='me')location.hash='play';placeAcct();const c=$('acctcard');c.open=true;setTimeout(()=>c.scrollIntoView({behavior:'smooth',block:'start'}),60)}
  async function lcFlushPending(){const v=LC.pending,st=LC.st;if(!v||!PM.me||!st||!st.me)return;LC.pending=null;try{localStorage.removeItem('lc.pending')}catch(x){}
   if(st.me.is_admin||!st.season.next_round||(!st.me.entered&&!st.season.entry_open))return;
@@ -725,7 +768,7 @@ const LC={st:null,ads:{},viewed:new Set(),msg:'',msgCls:'',msgAt:0,pending:null,
    [S.fundAvg==null?'–':sgn(S.fundAvg,1)+'%','Funding / yr','#derivatives'],[S.exNet==null?'–':sgn(S.exNet,0),'Exchange net BTC 24h','#onchain'],[T.rsiD==null?'–':fmt(T.rsiD,0),'Daily RSI'+(T.rsiD<30?' · oversold':T.rsiD>70?' · overbought':''),'#technicals']];
   const h=`<div class="lab"><span>Before you call: the live read</span><a href="#overview">Open the Watch →</a></div><div class="row">${it.map(([b,l,hr])=>`<a href="${hr}"><b>${b}</b><span>${esc(l)}</span></a>`).join('')}</div>`;
   if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}}
- setInterval(()=>{renderEdge();const l=$('lc-live');if(l&&CUR==='play'&&!l.contains(document.activeElement)){const h=lcLiveHtml();if(h)l.outerHTML=h}},3000);
+ setInterval(()=>{renderEdge();renderIntel();const l=$('lc-live');if(l&&CUR==='play'&&!l.contains(document.activeElement)){const h=lcLiveHtml();if(h)l.outerHTML=h}},3000);
  function lcRemind(){const d=new Date(),day=d.toISOString().slice(0,10).replace(/-/g,''),url=location.href.split('#')[0].split('?')[0]+'#play';
   const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//BTC Watch//Last Call//EN','BEGIN:VEVENT','UID:lastcall-daily-'+Date.now()+'@btcwatch','DTSTAMP:'+d.toISOString().replace(/[-:]/g,'').slice(0,15)+'Z','DTSTART:'+day+'T233000Z','DTEND:'+day+'T234500Z','RRULE:FREQ=DAILY',
    'SUMMARY:Last Call: make your Bitcoin call','DESCRIPTION:Calls lock in 30 minutes. '+url,'URL:'+url,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Last Call locks in 30 minutes','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
@@ -739,7 +782,7 @@ const lcDay=d=>new Date(d+'T00:00:00Z').toLocaleDateString([], {weekday:'short',
 const lcAdd=(d,n)=>{const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
 const lcWhen=t=>new Date(t).toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'});
 const lcClock=t=>{const s=Math.max(0,(new Date(t)-Date.now())/1000),p=n=>String(Math.floor(n)).padStart(2,'0');return s>=3600?`${Math.floor(s/3600)}h ${p(s%3600/60)}m ${p(s%60)}s`:`${Math.floor(s/60)}m ${p(s%60)}s`};
-async function lcLoad(){if(!PM.sb)return;const {data,error}=await PM.sb.rpc('survivor_state');if(!error&&data){LC.st=data;await lcFlushPending();renderLC()}placeAcct()}
+async function lcLoad(){if(!PM.sb)return;const {data,error}=await PM.sb.rpc('survivor_state');if(!error&&data){LC.st=data;await lcFlushPending();renderLC()}placeAcct();ldLoad(true)}
 async function loadAds(){if(!PM.sb)return;const {data}=await PM.sb.from('ad_slots').select('slot,sponsor,headline,body,cta,url,image_url');LC.ads=Object.fromEntries((data||[]).map(a=>[a.slot,a]));renderAds();if(LC.st)drawCard()}
 const adSeen=new IntersectionObserver(es=>{for(const e of es){const sl=e.target.dataset.slot;if(e.isIntersecting&&!LC.viewed.has(sl)&&LC.ads[sl]&&PM.sb){LC.viewed.add(sl);PM.sb.rpc('ad_event',{p_slot:sl,p_kind:'view'})}}},{threshold:.5});
 function renderAds(){for(const el of document.querySelectorAll('[data-slot]')){const a=LC.ads[el.dataset.slot];if(!a){el.hidden=true;el.innerHTML='';continue}
@@ -778,7 +821,7 @@ function renderLC(){const st=LC.st;if(!st)return;const s=st.season,me=st.me,r=s.
  const link=PM.prof?`${location.origin}${location.pathname}?ref=${encodeURIComponent(PM.prof.username)}#play`:null;
  if(!$('lc-invite').contains(document.activeElement))$('lc-invite').innerHTML=link?`<div class="actions"><input id="lc-link" readonly value="${esc(link)}" style="flex:1" aria-label="Your invite link"><button data-act="lccopy" data-v="link">Copy link</button></div><p class="mute">${me&&me.friends?`${me.friends} friend${me.friends>1?'s':''} joined with your link.`:'No friends have joined with your link yet.'}</p>`:'<p class="mute">Log in to get your invite link.</p>';
  chip('inv',me&&me.friends?`${me.friends} friend${me.friends>1?'s':''} joined`:'+1 life per friend');
- renderEdge();const dot=$('m-dot');if(dot)dot.hidden=!(me&&me.entered&&me.alive&&r&&!me.next_pick);
+ renderEdge();renderIntel();const dot=$('m-dot');if(dot)dot.hidden=!(me&&me.entered&&me.alive&&r&&!me.next_pick);
  renderAds();drawCard()}
 function lcWrap(x,t,X,Y,w,lh){const ws=t.split(' ');let line='';for(const wd of ws){const tt=line?line+' '+wd:wd;if(x.measureText(tt).width>w&&line){x.fillText(line,X,Y);Y+=lh;line=wd}else line=tt}x.fillText(line,X,Y)}
 function lcStory(){const st=LC.st,s=st.season,me=st.me;const right=((me&&me.picks)||[]).filter(p=>st.rounds.some(r=>r.date===p.date&&r.result===p.direction)).length;
@@ -798,11 +841,14 @@ function drawCard(){const c=$('lc-canvas'),x=c.getContext('2d'),st=LC.st;if(!st)
  x.fillStyle='#f2f2f2';x.font='600 32px Inter,system-ui,sans-serif';x.fillText((location.host+location.pathname).replace(/\/$/,'').slice(0,56),80,1020)}
 function lcPost(){const st=LC.st,o=lcStory(),link=$('lc-link')?$('lc-link').value:location.href.split('#')[0]+'#play';const g=lcGrid(),me=st.me,hearts=me&&me.entered&&me.alive?' '+'♥'.repeat(Math.max(0,me.lives)):'';return`${g?`Last Call S${st.season.id} ${g}${hearts}\n`:''}${o.head} ${o.sub}. Last Call season ${st.season.id} pot: ${lcDollars(st.season.pot_cents)}${st.season.prize_extra?' '+st.season.prize_extra:''}. One Bitcoin call a day, free to play: ${link}`}
 const lcSay=(m,c)=>{LC.msg=m;LC.msgCls=c||'';LC.msgAt=Date.now();renderLC()};
-document.addEventListener('click',async e=>{const ac=e.target.closest('[data-adclick]');if(ac&&PM.sb)PM.sb.rpc('ad_event',{p_slot:ac.dataset.adclick,p_kind:'click'});
+document.addEventListener('click',async e=>{const pl=e.target.closest('[data-player]');if(pl){e.preventDefault();openPlayer(pl.dataset.player);return}
+ const ac=e.target.closest('[data-adclick]');if(ac&&PM.sb)PM.sb.rpc('ad_event',{p_slot:ac.dataset.adclick,p_kind:'click'});
  const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const act=b.dataset.act,v=b.dataset.v;
  if(act==='lcgo'){lcAskAuth()}
  else if(act==='lcpick'&&!PM.me){LC.pending=v;try{localStorage.setItem('lc.pending',v)}catch(x){}renderLC();lcAskAuth()}
  else if(act==='lcremind'){lcRemind()}
+ else if(act==='ldsort'){LD.sort=v;renderLeaders()}
+ else if(act==='pclose'){$('pcard').close()}
  else if(act==='lcinstall'){lcInstall()}
  else if(act==='lcpick'){for(const x of document.querySelectorAll('[data-act=lcpick]'))x.disabled=true;const {data,error}=await PM.sb.rpc('survivor_pick',{p_direction:v});
   if(error)lcSay(pmE(error),'s');else{LC.msg=data.joined?`You're in Season ${LC.st.season.id}. Good luck.`:'Call saved.';LC.msgCls='b';LC.msgAt=Date.now();if(data.joined)addAlert('lcjoin',`You joined Last Call season ${LC.st.season.id}.`,'b');await lcLoad()}}

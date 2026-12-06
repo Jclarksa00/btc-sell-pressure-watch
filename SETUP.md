@@ -1,6 +1,6 @@
 # Predict tab setup (Supabase)
 
-**Status (Dec 6, 2026):** project `yiewqmuxypuwskzsdkaj` created, `schema.sql` and `prices.sql` run, site connected. login URLs set. Remaining: run contests.sql, survivor.sql and sponsors.sql, admin, social sign-in secrets, SMTP, CAPTCHA, contact email and sponsor details.
+**Status (Dec 6, 2026):** project `yiewqmuxypuwskzsdkaj` created, `schema.sql` and `prices.sql` run, site connected. login URLs set. Remaining: run contests.sql, survivor.sql, sponsors.sql and stats.sql, admin, social sign-in secrets, SMTP, CAPTCHA, contact email and sponsor details.
 
 
 The Predict tab needs a free Supabase project for accounts, tokens and predictions. About 15 minutes, once.
@@ -50,6 +50,7 @@ In **SQL Editor**, run these in order (each is safe to run again):
 1. `supabase/contests.sql`: 1,000 stake cap, monthly free-play prize, winners admin.
 2. `supabase/survivor.sql`: Last Call seasons, daily rounds, lives, second chances, invite lives, pot rollover.
 3. `supabase/sponsors.sql`: sponsor slots with view and click counts.
+4. `supabase/stats.sql`: public player cards, season standings and all-time leaders (usernames and results only; open calls stay hidden until they lock).
 
 Season pot: `app_settings.survivor_seed_cents` (default 10000 = $100 per season). Minimum entrants for a payout: `survivor_min_entrants` (default 10).
 Sponsor ads and the season's extra prize are edited from the **Admin** card on the site.
