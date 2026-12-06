@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BTC Sell-Pressure Watch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a trading-desk risk terminal, terse and factual
+   IDEA: a pressure gauge fed by live tapes: liquidations, books, whale ledger, exchange flows
+   PICTURE: big composite score in a mint field; depth chart and live tapes below
+   COLOUR and TYPE: black/white plus mint #b8f5d0, red/green only for sell/buy; Space Grotesk + Inter
+   LAYOUT: gauge, nav, liquidations, books, whales + ledger, exchanges, holders, history */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0b0b);--ink:light-dark(#0b0b0b,#f2f2f2);--mute:light-dark(#5b5b5b,#a4a4a4);--line:light-dark(#e4e4e4,#262626);--soft:light-dark(#f5f5f5,#151515);--mint:#b8f5d0;--sell:light-dark(#c4321c,#ff8a73);--buy:light-dark(#1d7f4e,#6fdc9c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big,.kpi b{font-family:"Space Grotesk",system-ui,sans-serif}
+h2{font-size:26px;line-height:1.1;margin:0 0 6px}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px);max-width:1240px;margin:auto;border-top:1px solid var(--line)}
+.mute{color:var(--mute);font-size:14px}
+button,input,select{font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px}
+button{cursor:pointer;font-weight:600}button.pri,button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid #2f9e64;outline-offset:2px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;position:sticky;top:0;background:var(--bg)}.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}.tall{max-height:520px;overflow:auto}
+code{overflow-wrap:anywhere;font-size:12px}
+.s{color:var(--sell);font-weight:600}.b{color:var(--buy);font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:16px 0}
+.kpi{background:var(--soft);border-radius:10px;padding:12px 14px}.kpi b{display:block;font-size:26px;line-height:1.15}.kpi span{font-size:13px;color:var(--mute)}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.pill{font-size:13px;padding:2px 10px;border-radius:99px;background:var(--soft)}.pill.ok::before{content:"● ";color:var(--buy)}.pill.bad::before{content:"● ";color:var(--sell)}.pill.wait::before{content:"● ";color:#c9a227}
+.fig{position:relative;min-height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}@media(max-width:820px){.split{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:360px}
+.gauge{background:var(--mint);color:#0b0b0b;padding:clamp(24px,4vw,56px) max(5vw,16px);display:flex;flex-direction:column;justify-content:space-between;gap:16px}
+.gauge h1{font-size:clamp(30px,4vw,44px);line-height:1.05;margin:0;text-wrap:balance}
+.big{font-size:clamp(84px,14vw,168px);font-weight:700;line-height:.9}
+.verdict{font-size:20px;font-weight:600}
+.comps{padding:clamp(24px,4vw,56px) max(5vw,16px);display:flex;flex-direction:column;gap:12px;justify-content:center}
+.row{display:grid;grid-template-columns:8em minmax(0,1fr) 3em;gap:10px;align-items:center}
+.bar{height:12px;background:var(--line);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ink);transition:width .6s}
+.row .detail{grid-column:1/-1;margin-top:-8px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+nav.scroll{display:flex;gap:6px;padding:10px max(5vw,16px);border-top:1px solid var(--line);background:var(--bg);white-space:nowrap}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-weight:600;font-size:14px;padding:10px 12px;border-radius:8px}nav a:hover{background:var(--soft)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="top">
+  <div class="gauge">
+    <div><h1>How much forced selling is building in Bitcoin</h1><p style="margin:8px 0 0">0 = calm, 100 = heavy forced-selling pressure</p></div>
+    <div><div class="big" id="score">–</div><div class="verdict" id="verdict">Connecting to live feeds…</div></div>
+    <div class="actions"><button id="refresh" style="background:#0b0b0b;color:#b8f5d0;border-color:#0b0b0b">Refresh slow data</button><button id="snap" style="background:transparent;color:#0b0b0b;border-color:#0b0b0b">Copy snapshot for Claude</button><span id="stamp" style="font-size:14px"></span></div><textarea id="snapout" hidden readonly style="width:100%;height:120px;font:12px monospace;border-radius:8px"></textarea>
+  </div>
+  <div class="comps" id="comps"></div>
+</section>
+<nav class="scroll" aria-label="Sections"><a href="#liqs">Liquidations</a><a href="#books">Order books</a><a href="#whales">Top 100 + ledger</a><a href="#exchanges">Exchanges</a><a href="#holders">Big holders</a><a href="#history">History</a></nav>
+
+<section class="band" id="liqs">
+  <h2>Live liquidations</h2>
+  <p class="mute">Forced closes streamed from futures exchanges. A long liquidated is a forced sell. Some exchanges refuse US connections; each feed shows its status.</p>
+  <div class="actions" role="group" aria-label="Coin" id="coinbtns"></div>
+  <div class="pills" id="liqfeeds"></div>
+  <div class="kpis" id="liqkpis"></div>
+  <div class="tall scroll"><table><thead><tr><th>Time</th><th>Exchange</th><th>Coin</th><th>Liquidated</th><th class="num">Size</th><th class="num">Price</th><th class="num">USD</th></tr></thead><tbody id="liqtape"></tbody></table></div>
+</section>
+
+<section class="band" id="books">
+  <h2>Order books</h2>
+  <p class="mute">Live books merged from Coinbase, Kraken and Bitstamp (all reachable from the US). Depth counts resting orders within a distance of the mid price. Kraken sends its top 500 levels and Bitstamp its top 100, so their far depth is cut off; the coverage column shows how far each reaches.</p>
+  <div class="pills" id="bookfeeds"></div>
+  <div class="kpis" id="bookkpis"></div>
+  <div class="split">
+    <div><div class="fig"><svg id="depth" aria-label="Cumulative depth chart"></svg></div><p class="mute">Cumulative USD resting within 5% of mid. Green: bids (buyers). Red: asks (sellers).</p></div>
+    <div class="scroll"><table><thead><tr><th>Exchange</th><th class="num">Mid</th><th class="num">Bids 2%</th><th class="num">Asks 2%</th><th class="num">Coverage</th></tr></thead><tbody id="booktbl"></tbody></table>
+    <h3 style="margin:18px 0 6px;font-size:16px">Biggest walls within 5%</h3><table><thead><tr><th>Side</th><th>Exchange</th><th class="num">Price</th><th class="num">Size</th><th class="num">USD</th></tr></thead><tbody id="walls"></tbody></table></div>
+  </div>
+</section>
+
+<section class="band" id="whales">
+  <h2>Top 100 addresses and live ledger</h2>
+  <p class="mute">The list loads from Blockchair's rich list and is cached for a day. Balances are rechecked through mempool.space at every new block, and any change lands in the ledger. Unconfirmed moves show up as pending when the feed allows it. Labels come from public attributions; add your own with Label.</p>
+  <div class="pills" id="whalefeeds"></div>
+  <div class="kpis" id="whalekpis"></div>
+  <div class="split">
+    <div><h3 style="margin:0 0 6px;font-size:16px">Ledger</h3><div class="tall scroll"><table><thead><tr><th>Time</th><th>Wallet</th><th class="num">Change BTC</th><th class="num">USD</th><th>Status</th></tr></thead><tbody id="ledger"></tbody></table></div></div>
+    <div><h3 style="margin:0 0 6px;font-size:16px">Rich list</h3><form class="actions" id="addForm" style="margin-bottom:8px"><input id="addr" placeholder="Add any address" autocomplete="off" spellcheck="false" style="flex:1"><button class="pri" type="submit">Add</button></form>
+    <div class="tall scroll"><table><thead><tr><th>#</th><th>Wallet</th><th class="num">BTC</th><th class="num">7d net</th><th>Last move</th><th></th></tr></thead><tbody id="rich"></tbody></table></div></div>
+  </div>
+</section>
+
+<section class="band" id="exchanges">
+  <h2>Exchange wallets: in and out</h2>
+  <p class="mute">Flows into exchanges usually mean coins headed for sale; flows out mean coins going to cold storage. This covers only the exchange addresses labelled here (exchanges use thousands), so read it as a sample, not a total. "Window" says how far back the fetched transactions reach.</p>
+  <div class="kpis" id="exkpis"></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Wallet</th><th class="num">Balance</th><th class="num">In 24h</th><th class="num">Out 24h</th><th class="num">Net 24h</th><th class="num">Net 7d</th><th>Window</th></tr></thead><tbody id="extbl"></tbody></table></div>
+</section>
+
+<section class="band" id="holders">
+  <h2>Big holders and what could force them to sell</h2>
+  <p class="mute">Company figures from public reports as of Dec 6, 2026. "Underwater" uses the live price. Edit TREASURY in this file when new filings land.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Holder</th><th class="num">BTC</th><th class="num">Avg cost</th><th class="num">Underwater</th><th>Forced-sale route</th><th>Watch for</th></tr></thead><tbody id="treas"></tbody></table></div>
+</section>
+
+<style>.spark{position:relative;height:120px;margin-bottom:12px}.spark svg{position:absolute;inset:0;width:100%;height:100%}</style>
+<section class="band" id="history">
+  <h2>Score history</h2>
+  <p class="mute">Saved in this browser, one reading per 10 minutes.</p>
+  <div class="spark"><svg id="spark"></svg></div>
+  <div class="scroll"><table><thead><tr><th>Time</th><th class="num">Score</th><th class="num">Change</th><th class="num">Price</th><th class="num">Longs liq. 1h</th><th class="num">Exch. net 24h</th></tr></thead><tbody id="hist"></tbody></table></div>
+  <p class="mute" style="margin-top:24px">Sources: mempool.space (price, addresses, hashrate, blocks), Blockchair (rich list), Hyperliquid (funding, open interest), Binance, Bybit, OKX and Kraken Futures (liquidations), Coinbase, Kraken and Bitstamp (order books), alternative.me (Fear &amp; Greed). Labels are public attributions and can be wrong. Not financial advice.</p>
+</section>
+
+<script>
+{
+/* ---------- config ---------- */
+const COINS=['BTC','ETH','SOL'];
+const COST_STRATEGY=75424;
+const TREASURY=[
+ {n:'Strategy (MSTR)',btc:852500,cost:75424,route:'No margin call: debt is unsecured. Sells coins to fund preferred dividends; sold ~7,000 BTC in Q2–Q3 2026.',watch:'Monday 8-K filings; ~$4.5B cash reserve running down'},
+ {n:'Metaplanet',btc:44000,cost:null,route:'Board approved staged sales of up to ~15% (~6,600 BTC) on Dec 4.',watch:'Company disclosures; stopped publishing wallet addresses Dec 1'},
+ {n:'Trump Media (DJT)',btc:null,cost:null,route:'Bitcoin-backed loan from Blockchain.com; margin call met with $25M on Dec 4. Trigger not disclosed.',watch:'A second margin-call headline'},
+ {n:'Galaxy Digital',btc:21084,cost:62133,route:'Says it can repay $445M of notes due this month without refinancing.',watch:'Lending-book losses'},
+ {n:'Mt. Gox estate',btc:34387,cost:null,route:'Creditor repayments; deadline moved to Oct 31, 2027.',watch:'Moves from its holding addresses'}
+];
+const LABELS={
+ '34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo':{l:'Binance cold wallet',t:'exchange'},
+ 'bc1qgdjqv0av3q56jvd82tkdjpy7gdp9ut8tlqmgrpmv24sq90ecnvqqjwvw97':{l:'Bitfinex cold wallet',t:'exchange'},
+ 'bc1ql49ydapnjafl5t2cp9zqpjwe6pdgmxy98859v2':{l:'Robinhood',t:'exchange'},
+ 'bc1qm34lsc65zpw79lxes69zkqmk6ee3ewf0j77s3h':{l:'Binance hot wallet',t:'exchange'},
+ '1JbezDVd9VsK9o1Ga9UqLydeuEvhKLAPs6':{l:'Mt. Gox hot wallet',t:'estate'},
+ '3M219KR5vEneNb47ewrPfWyb5jQ2DjxRP6':{l:'Binance cold wallet 2 (attributed)',t:'exchange'},
+ '3MgEAFWu1HKSnZ5ZsC8qf61ZW18xrP5pgd':{l:'OKX cold wallet',t:'exchange'},
+ '3FM9vDYsN2iuMPKWjAcqgyahdwdrUxhbJ3':{l:'OKX wallet (single source)',t:'exchange'},
+ 'bc1q0ymzksy046tv4z88ts5nmu7s574umnwmdev3rt':{l:'Kraken (attributed, unconfirmed)',t:'exchange'},
+ 'bc1qchctnvmdva5z9vrpxkkxck64v7nmzdtyxsrq64':{l:'BitMEX cold wallet',t:'exchange'},
+ 'bc1qjasf9z3h7w3jspkhtgatgpyvvzgpa2wwd2lr0eh5tx44reyn2k7sfc27a4':{l:'Tether BTC reserve',t:'issuer'},
+ 'bc1qazcm763858nkj2dj986etajv6wquslv8uxwczt':{l:'US government (seized Bitfinex-hack coins)',t:'government'},
+ 'bc1qa5wkgaew2dkv56kfvj49j0av5nml45x9ek9hz6':{l:'US government (seized Silk Road coins)',t:'government'},
+ 'bc1qd4ysezhmypwty5dnw7c8nqy5h5nxg0xqsvaefd0qn5kq32vwnwqqgv4rzr':{l:'Unattributed (possibly Bitfinex)',t:'other'},
+ 'bc1q8yj0herd4r4yxszw3nkfvt53433thk0f5qst4g':{l:'Unidentified whale',t:'other'},
+ '1FeexV6bAHb8ybZjqQMjJrcCrHGW9sb6uF':{l:'Dormant since 2011 (linked to Mt. Gox theft)',t:'dormant'}
+};
+const EXCH_RE=/binance|coinbase|bitfinex|kraken|okx|okex|robinhood|bybit|gemini|bitstamp|htx|huobi|kucoin|crypto\.com|upbit|bithumb|exchange/i;
+const MP='https://mempool.space/api';
+
+/* ---------- helpers ---------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const clamp=x=>Math.max(0,Math.min(100,x));
+const fmt=(x,d=0)=>x==null||isNaN(x)?'–':Number(x).toLocaleString(undefined,{maximumFractionDigits:d,minimumFractionDigits:d});
+const usd=x=>{if(x==null||isNaN(x))return'–';const a=Math.abs(x),s=x<0?'−':'';return s+'$'+(a>=1e9?fmt(a/1e9,2)+'B':a>=1e6?fmt(a/1e6,1)+'M':a>=1e3?fmt(a/1e3,0)+'K':fmt(a,0))};
+const sgn=(x,d=2)=>x==null||isNaN(x)?'–':(x>0?'+':x<0?'−':'')+fmt(Math.abs(x),d);
+const ago=t=>{if(!t)return'–';const s=Date.now()/1000-t;return s<90?'just now':s<3600?Math.round(s/60)+' min ago':s<172800?Math.round(s/3600)+' h ago':Math.round(s/86400)+' days ago'};
+const clock=ms=>new Date(ms).toLocaleTimeString([], {hour:'numeric',minute:'2-digit',second:'2-digit'});
+const short=a=>a.slice(0,8)+'…'+a.slice(-6);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function j(url,opt){const r=await fetch(url,opt);if(!r.ok)throw new Error(r.status);return r.json()}
+/* throttled mempool queue, ~2 requests a second, backs off on 429 */
+let qTail=Promise.resolve();
+function mp(path){const p=qTail.then(async()=>{for(let i=0;i<4;i++){const r=await fetch(MP+path);if(r.status===429){await sleep(4000*(i+1));continue}if(!r.ok)throw new Error(r.status);await sleep(450);return r.json()}throw new Error('rate limited')});qTail=p.catch(()=>{});return p}
+
+const S={coin:'BTC',price:null,perp:null,min:null,fng:null,errs:new Set(),liqs:store.get('bspw.liqs',[]),feeds:{},books:{},rich:[],ledger:store.get('bspw.ledger',[]),exflow:{},labels:Object.assign({},LABELS,store.get('bspw.labels',{}))};
+const labelOf=a=>S.labels[a]||null;
+const typeOf=a=>{const l=labelOf(a);return l?(l.t||(EXCH_RE.test(l.l)?'exchange':'other')):'unknown'};
+
+/* ---------- websocket helper with reconnect ---------- */
+function sock(name,group,url,{open,msg,ping,pingMs=20000}){
+ let ws,pt,tries=0;
+ const set=st=>{S.feeds[name]={g:group,st};renderFeeds()};
+ const go=()=>{set('wait');try{ws=new WebSocket(url)}catch(e){set('bad');return}
+  ws.onopen=()=>{tries=0;set('ok');open&&open(ws);if(ping)pt=setInterval(()=>{try{ws.send(ping)}catch(e){}},pingMs)};
+  ws.onmessage=e=>{let d=e.data;if(typeof d==='string'&&(d==='pong'||d[0]!=='{'&&d[0]!=='['))return;try{d=JSON.parse(d)}catch(x){return}try{msg(d,ws)}catch(x){}};
+  ws.onclose=()=>{clearInterval(pt);set('bad');tries++;setTimeout(go,Math.min(60000,2000*tries))};
+  ws.onerror=()=>{try{ws.close()}catch(e){}}};
+ go();return{send:o=>{try{ws&&ws.readyState===1&&ws.send(JSON.stringify(o))}catch(e){}}};
+}
+function renderFeeds(){for(const[g,el]of[['liq','liqfeeds'],['book','bookfeeds'],['whale','whalefeeds']])$(el).innerHTML=Object.entries(S.feeds).filter(([,f])=>f.g===g).map(([n,f])=>`<span class="pill ${f.st}">${esc(n)}</span>`).join('')}
+
+/* ---------- liquidations ---------- */
+function addLiq(ex,coin,side,qty,px,t){if(!COINS.includes(coin)||!(qty>0)||!(px>0))return;
+ S.liqs.unshift({t:t||Date.now(),ex,coin,side,qty,px,usd:qty*px});if(S.liqs.length>3000)S.liqs.length=3000;dirtyLiq=true}
+const perpCoin=s=>{s=String(s).toUpperCase();return s.startsWith('BTC')||s.includes('XBT')?'BTC':s.startsWith('ETH')||s.includes('_ETH')?'ETH':s.startsWith('SOL')||s.includes('_SOL')?'SOL':null};
+sock('Binance','liq','wss://fstream.binance.com/ws/!forceOrder@arr',{msg:d=>{const o=d.o;if(!o)return;addLiq('Binance',perpCoin(o.s),o.S==='SELL'?'long':'short',+o.z||+o.q,+o.ap||+o.p,o.T)}});
+sock('Bybit','liq','wss://stream.bybit.com/v5/public/linear',{ping:'{"op":"ping"}',open:ws=>ws.send(JSON.stringify({op:'subscribe',args:['allLiquidation.BTCUSDT','allLiquidation.ETHUSDT','allLiquidation.SOLUSDT']})),
+ msg:d=>{if(!String(d.topic||'').startsWith('allLiquidation'))return;for(const x of d.data||[])addLiq('Bybit',perpCoin(x.s),x.S==='Buy'?'long':'short',+x.v,+x.p,x.T)}});
+const OKX_CT={'BTC-USDT-SWAP':0.01,'ETH-USDT-SWAP':0.1,'SOL-USDT-SWAP':1};
+sock('OKX','liq','wss://ws.okx.com:8443/ws/v5/public',{ping:'ping',pingMs:25000,open:ws=>ws.send(JSON.stringify({op:'subscribe',args:[{channel:'liquidation-orders',instType:'SWAP'}]})),
+ msg:d=>{for(const x of d.data||[]){const ct=OKX_CT[x.instId];if(!ct)continue;for(const k of x.details||[]){const long=k.posSide==='long'||(k.posSide!=='short'&&k.side==='sell');addLiq('OKX',perpCoin(x.instId),long?'long':'short',+k.sz*ct,+k.bkPx,+k.ts)}}}});
+sock('Kraken Futures','liq','wss://futures.kraken.com/ws/v1',{ping:'{"event":"ping"}',pingMs:50000,open:ws=>ws.send(JSON.stringify({event:'subscribe',feed:'trade',product_ids:['PF_XBTUSD','PF_ETHUSD','PF_SOLUSD']})),
+ msg:d=>{if(d.feed==='trade'&&d.type==='liquidation')addLiq('Kraken',perpCoin(d.product_id),d.side==='sell'?'long':'short',+d.qty,+d.price,d.time)}});
+
+let dirtyLiq=true;
+function liqStats(coin,ms){const since=Date.now()-ms;let L=0,Sh=0,n=0,max=null;for(const x of S.liqs){if(x.t<since)break;if(x.coin!==coin)continue;n++;x.side==='long'?L+=x.usd:Sh+=x.usd;if(!max||x.usd>max.usd)max=x}return{L,Sh,n,max}}
+function renderLiq(){
+ if(!dirtyLiq)return;dirtyLiq=false;store.set('bspw.liqs',S.liqs.slice(0,1500));
+ const c=S.coin,h=liqStats(c,36e5),m5=liqStats(c,3e5),d=liqStats(c,864e5);
+ const casc=m5.L>(c==='BTC'?5e6:2e6);
+ $('liqkpis').innerHTML=[
+  ['Longs liquidated, 1h',`<span class="s">${usd(h.L)}</span>`],['Shorts liquidated, 1h',`<span class="b">${usd(h.Sh)}</span>`],
+  ['Longs, last 5 min',`<span class="${casc?'s':''}">${usd(m5.L)}</span>${casc?'<span> · cascade</span>':''}`],
+  ['Longs / shorts, 24h seen',`${usd(d.L)} / ${usd(d.Sh)}`],['Largest, 1h',h.max?`${usd(h.max.usd)} <span>${esc(h.max.ex)} ${h.max.side}</span>`:'–']
+ ].map(([k,v])=>`<div class="kpi"><b>${v}</b><span>${k}</span></div>`).join('');
+ const rows=S.liqs.filter(x=>x.coin===c).slice(0,80);
+ $('liqtape').innerHTML=rows.length?rows.map(x=>`<tr><td>${clock(x.t)}</td><td>${esc(x.ex)}</td><td>${x.coin}</td><td class="${x.side==='long'?'s':'b'}">${x.side==='long'?'Long (forced sell)':'Short (forced buy)'}</td><td class="num">${fmt(x.qty,3)}</td><td class="num">${fmt(x.px,x.px<100?2:0)}</td><td class="num"><b>${usd(x.usd)}</b></td></tr>`).join(''):'<tr><td colspan="7" class="mute">Waiting for liquidations. Quiet markets can go minutes without one.</td></tr>';
+}
+
+/* ---------- order books ---------- */
+const book=(ex,c)=>{S.books[ex]=S.books[ex]||{};return S.books[ex][c]=S.books[ex][c]||{b:new Map,a:new Map,t:0,cap:0}};
+sock('Kraken','book','wss://ws.kraken.com/v2',{ping:'{"method":"ping"}',pingMs:30000,open:ws=>ws.send(JSON.stringify({method:'subscribe',params:{channel:'book',symbol:['BTC/USD','ETH/USD','SOL/USD'],depth:500}})),
+ msg:d=>{if(d.channel!=='book')return;for(const x of d.data||[]){const bk=book('Kraken',x.symbol.split('/')[0]);bk.cap=500;if(d.type==='snapshot'){bk.b.clear();bk.a.clear()}
+  for(const l of x.bids||[])l.qty>0?bk.b.set(+l.price,+l.qty):bk.b.delete(+l.price);for(const l of x.asks||[])l.qty>0?bk.a.set(+l.price,+l.qty):bk.a.delete(+l.price);bk.t=Date.now()}}});
+const cb=sock('Coinbase','book','wss://advanced-trade-ws.coinbase.com',{open:ws=>{ws.send(JSON.stringify({type:'subscribe',channel:'heartbeats'}));ws.send(JSON.stringify({type:'subscribe',product_ids:[S.coin+'-USD'],channel:'level2'}))},
+ msg:d=>{if(d.channel!=='l2_data')return;for(const e of d.events||[]){const bk=book('Coinbase',e.product_id.split('-')[0]);if(e.type==='snapshot'){bk.b.clear();bk.a.clear()}
+  for(const u of e.updates||[]){const m=u.side==='bid'?bk.b:bk.a,p=+u.price_level,q=+u.new_quantity;q>0?m.set(p,q):m.delete(p)}bk.t=Date.now()}}});
+sock('Bitstamp','book','wss://ws.bitstamp.net',{open:ws=>COINS.forEach(c=>ws.send(JSON.stringify({event:'bts:subscribe',data:{channel:'order_book_'+c.toLowerCase()+'usd'}}))),
+ msg:(d,ws)=>{if(d.event==='bts:request_reconnect'){ws.close();return}if(d.event!=='data'||!d.data||!d.data.bids)return;const bk=book('Bitstamp',d.channel.replace('order_book_','').replace('usd','').toUpperCase());bk.cap=100;
+  bk.b=new Map(d.data.bids.map(([p,q])=>[+p,+q]));bk.a=new Map(d.data.asks.map(([p,q])=>[+p,+q]));bk.t=Date.now()}});
+
+function bookView(bk){
+ let bids=[...bk.b].sort((x,y)=>y[0]-x[0]),asks=[...bk.a].sort((x,y)=>x[0]-y[0]);
+ if(bk.cap){bids=bids.slice(0,bk.cap);asks=asks.slice(0,bk.cap)}
+ if(!bids.length||!asks.length||bids[0][0]>=asks[0][0])return null;
+ const mid=(bids[0][0]+asks[0][0])/2;
+ const depth=(side,p)=>side.reduce((s,[px,q])=>Math.abs(px-mid)/mid<=p?s+px*q:s,0);
+ const cov=Math.min(Math.abs(bids[bids.length-1][0]-mid),Math.abs(asks[asks.length-1][0]-mid))/mid*100;
+ return{mid,bids,asks,b1:depth(bids,.01),a1:depth(asks,.01),b2:depth(bids,.02),a2:depth(asks,.02),b5:depth(bids,.05),a5:depth(asks,.05),cov,spread:(asks[0][0]-bids[0][0])/mid*1e4}
+}
+function renderBooks(){
+ const c=S.coin,views=[];
+ for(const ex of ['Coinbase','Kraken','Bitstamp']){const bk=S.books[ex]&&S.books[ex][c];if(bk&&Date.now()-bk.t<60000){const v=bookView(bk);if(v)views.push({ex,...v})}}
+ if(!views.length){$('bookkpis').innerHTML='<div class="kpi"><b>–</b><span>Waiting for books</span></div>';$('booktbl').innerHTML='';$('walls').innerHTML='';$('depth').innerHTML='';return}
+ const sum=k=>views.reduce((s,v)=>s+v[k],0);const mid=views.reduce((s,v)=>s+v.mid,0)/views.length;S.mids=S.mids||{};S.mids[c]=mid;
+ const imb=(sum('b2')-sum('a2'))/(sum('b2')+sum('a2'))*100;S.imb=S.imb||{};S.imb[c]=imb;
+ $('bookkpis').innerHTML=[['Mid price',`$${fmt(mid,mid<100?2:0)}`],['Bids within 1% / 2%',`${usd(sum('b1'))} / ${usd(sum('b2'))}`],['Asks within 1% / 2%',`${usd(sum('a1'))} / ${usd(sum('a2'))}`],
+  ['Imbalance at 2%',`<span class="${imb<0?'s':'b'}">${sgn(imb,0)}%</span>`]].map(([k,v])=>`<div class="kpi"><b>${v}</b><span>${k}${k.startsWith('Imb')?(imb<0?' · sellers heavier':' · buyers heavier'):''}</span></div>`).join('');
+ $('booktbl').innerHTML=views.map(v=>`<tr><td>${v.ex}</td><td class="num">${fmt(v.mid,v.mid<100?2:0)}</td><td class="num b">${usd(v.b2)}</td><td class="num s">${usd(v.a2)}</td><td class="num">±${fmt(v.cov,1)}%</td></tr>`).join('');
+ const walls=[];for(const v of views){for(const[p,q]of v.bids)if((mid-p)/mid<=.05)walls.push({s:'Bid',ex:v.ex,p,q,u:p*q});for(const[p,q]of v.asks)if((p-mid)/mid<=.05)walls.push({s:'Ask',ex:v.ex,p,q,u:p*q})}
+ walls.sort((x,y)=>y.u-x.u);
+ $('walls').innerHTML=walls.slice(0,8).map(w=>`<tr><td class="${w.s==='Bid'?'b':'s'}">${w.s}</td><td>${w.ex}</td><td class="num">${fmt(w.p,w.p<100?2:0)}</td><td class="num">${fmt(w.q,2)}</td><td class="num">${usd(w.u)}</td></tr>`).join('');
+ drawDepth(views,mid);
+}
+const dsvg=$('depth');
+function drawDepth(views,mid){
+ const W=dsvg.clientWidth,H=dsvg.clientHeight;if(!W||!H)return;const N=60,B=[],A=[];
+ for(let i=0;i<=N;i++){const p=i/N*.05;let b=0,a=0;for(const v of views){for(const[px,q]of v.bids)if((mid-px)/mid<=p)b+=px*q;for(const[px,q]of v.asks)if((px-mid)/mid<=p)a+=px*q}B.push(b);A.push(a)}
+ const mx=Math.max(B[N],A[N])||1,x=i=>W/2+(i/N)*(W/2-10),xb=i=>W/2-(i/N)*(W/2-10),y=v=>H-24-v/mx*(H-40);
+ const path=(f,arr)=>`M${W/2},${H-24} `+arr.map((v,i)=>`L${f(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')+` L${f(N)},${H-24}Z`;
+ const small=W<520;
+ dsvg.innerHTML=`<path d="${path(xb,B)}" fill="var(--buy)" opacity=".35"/><path d="${path(x,A)}" fill="var(--sell)" opacity=".35"/><line x1="${W/2}" x2="${W/2}" y1="10" y2="${H-24}" stroke="currentColor" opacity=".3"/>
+ <text x="${W/2}" y="${H-6}" text-anchor="middle" font-size="12" fill="currentColor">mid</text><text x="12" y="${H-6}" font-size="12" fill="currentColor">−5%</text><text x="${W-12}" y="${H-6}" text-anchor="end" font-size="12" fill="currentColor">+5%</text>
+ ${small?'':`<text x="12" y="20" font-size="12" fill="currentColor">${usd(B[N])} bids</text><text x="${W-12}" y="20" text-anchor="end" font-size="12" fill="currentColor">${usd(A[N])} asks</text>`}`;
+}
+const depthObs=new ResizeObserver(()=>renderBooks());depthObs.observe(dsvg);
+
+/* ---------- coin switch ---------- */
+$('coinbtns').innerHTML=COINS.map(c=>`<button data-coin="${c}" aria-pressed="${c===S.coin}">${c}</button>`).join('');
+$('coinbtns').addEventListener('click',e=>{const b=e.target.closest('[data-coin]');if(!b||b.dataset.coin===S.coin)return;
+ cb.send({type:'unsubscribe',product_ids:[S.coin+'-USD'],channel:'level2'});S.coin=b.dataset.coin;cb.send({type:'subscribe',product_ids:[S.coin+'-USD'],channel:'level2'});
+ for(const x of document.querySelectorAll('[data-coin]'))x.setAttribute('aria-pressed',x.dataset.coin===S.coin);dirtyLiq=true;renderLiq();renderBooks()});
+
+/* ---------- top 100 + ledger ---------- */
+async function loadRich(){
+ const cache=store.get('bspw.rich',null);let list=null;
+ if(cache&&Date.now()-cache.t<864e5)list=cache.list;
+ else{try{const d=await j('https://api.blockchair.com/bitcoin/addresses?s=balance(desc)&limit=100');list=d.data.map(x=>x.address);store.set('bspw.rich',{t:Date.now(),list});S.feeds['Blockchair rich list']={g:'whale',st:'ok'}}
+  catch(e){S.feeds['Blockchair rich list']={g:'whale',st:'bad'};list=cache?cache.list:[]}}
+ const extra=store.get('bspw.extra',[]);const all=[...new Set([...list,...Object.keys(LABELS),...extra])];
+ const prev=store.get('bspw.bal',{});
+ S.rich=all.map(a=>({a,bal:prev[a]!=null?prev[a]:null,net7:null,last:null,top:list.includes(a)}));renderFeeds();renderRich();renderExchanges();
+}
+async function bal(a){const i=await mp('/address/'+a),s=i.chain_stats,m=i.mempool_stats;return{c:(s.funded_txo_sum-s.spent_txo_sum)/1e8,u:(m.funded_txo_sum-m.spent_txo_sum)/1e8}}
+let scanning=false;
+async function scanBalances(why){
+ if(scanning)return;scanning=true;const prev=store.get('bspw.bal',{});
+ for(const r of S.rich){try{const b=await bal(r.a);const old=prev[r.a];
+   if(old!=null&&Math.abs(b.c-old)>=0.5)addLedger({t:Date.now(),a:r.a,d:b.c-old,st:why==='block'?'Confirmed':'Since last check'});
+   r.bal=b.c;prev[r.a]=b.c;store.set('bspw.bal',prev)}catch(e){}
+  renderRichSoon()}
+ scanning=false;S.lastScan=Date.now();detailPass();
+}
+function addLedger(e){S.ledger.unshift(e);S.ledger=S.ledger.slice(0,500);store.set('bspw.ledger',S.ledger);renderLedger()}
+function netOf(tx,a){const spent=tx.vin.reduce((x,v)=>x+(v.prevout&&v.prevout.scriptpubkey_address===a?v.prevout.value:0),0);const got=tx.vout.reduce((x,v)=>x+(v.scriptpubkey_address===a?v.value:0),0);return(got-spent)/1e8}
+async function flows(a,pages){/* returns in/out over 24h and 7d plus window covered */
+ let txs=[],after=null;for(let p=0;p<pages;p++){const page=await mp('/address/'+a+'/txs'+(after?'/chain/'+after:''));if(!page.length)break;txs=txs.concat(page);const conf=page.filter(t=>t.status.confirmed);if(!conf.length)break;after=conf[conf.length-1].txid;if(conf[conf.length-1].status.block_time<Date.now()/1000-7*86400||page.length<25)break}
+ const now=Date.now()/1000;let in1=0,out1=0,n7=0,last=null,oldest=now;
+ for(const t of txs){const tt=t.status.confirmed?t.status.block_time:now;oldest=Math.min(oldest,tt);const n=netOf(t,a);if(n<0&&(!last||tt>last))last=tt;
+  if(tt>=now-86400){n>0?in1+=n:out1-=n}if(tt>=now-7*86400)n7+=n}
+ return{in1,out1,n1:in1-out1,n7,last,oldest,full:txs.length<25}}
+let detailing=false;
+async function detailPass(){
+ if(detailing)return;detailing=true;
+ for(const r of S.rich){if(r.dt&&Date.now()-r.dt<18e5)continue;const ex=typeOf(r.a)==='exchange';
+  try{const f=await flows(r.a,ex?4:1);r.net7=f.n7;r.last=f.last;r.dt=Date.now();if(ex)S.exflow[r.a]=f}catch(e){}renderRichSoon();if(ex)renderExchanges()}
+ detailing=false;
+}
+let richT=null;function renderRichSoon(){if(!richT)richT=setTimeout(()=>{richT=null;renderRich()},400)}
+function renderRich(){
+ const rows=[...S.rich].sort((x,y)=>(y.bal||0)-(x.bal||0));
+ $('rich').innerHTML=rows.length?rows.map((r,i)=>{const l=labelOf(r.a),t=typeOf(r.a);
+  return`<tr><td class="num">${i+1}</td><td>${l?`<b>${esc(l.l)}</b>${['exchange','government','issuer','dormant','estate'].includes(t)?` <span class="pill">${t}</span>`:''}<br>`:''}<code title="${esc(r.a)}">${esc(short(r.a))}</code></td><td class="num">${fmt(r.bal,0)}</td><td class="num ${r.net7<0?'s':r.net7>0?'b':''}">${r.net7==null?'…':sgn(r.net7,0)}</td><td>${r.last?ago(r.last):r.dt?'not recently':'…'}</td><td><button data-lab="${esc(r.a)}" style="min-height:36px;font-size:14px">Label</button></td></tr>`}).join(''):'<tr><td colspan="6" class="mute">Loading the rich list…</td></tr>';
+ const tot=rows.reduce((s,r)=>s+(r.bal||0),0),exTot=rows.filter(r=>typeOf(r.a)==='exchange').reduce((s,r)=>s+(r.bal||0),0);
+ const since=Date.now()-864e5,moves=S.ledger.filter(e=>e.t>=since);
+ const whaleOut=moves.filter(e=>e.d<0&&typeOf(e.a)!=='exchange').reduce((s,e)=>s-e.d,0);S.whaleOut=whaleOut;
+ $('whalekpis').innerHTML=[['BTC in tracked wallets',fmt(tot,0)],['Of which labelled exchanges',fmt(exTot,0)],['Ledger moves, 24h',moves.length],['Non-exchange BTC leaving, 24h',`<span class="${whaleOut>0?'s':''}">${fmt(whaleOut,0)}</span>`],
+  ['Last full scan',S.lastScan?ago(S.lastScan/1000):scanning?'running…':'–']].map(([k,v])=>`<div class="kpi"><b>${v}</b><span>${k}</span></div>`).join('');
+}
+function renderLedger(){
+ $('ledger').innerHTML=S.ledger.length?S.ledger.slice(0,150).map(e=>{const l=labelOf(e.a),px=S.price||0;
+  return`<tr><td>${new Date(e.t).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</td><td>${l?esc(l.l):`<code>${esc(short(e.a))}</code>`}</td><td class="num ${e.d<0?'s':'b'}">${sgn(e.d,2)}</td><td class="num">${px?usd(e.d*px):'–'}</td><td>${esc(e.st)}</td></tr>`}).join(''):'<tr><td colspan="5" class="mute">No moves yet. The first scan sets the baseline; changes appear from the next block on.</td></tr>';
+}
+$('rich').addEventListener('click',e=>{const b=e.target.closest('[data-lab]');if(!b)return;const a=b.dataset.lab,cur=labelOf(a);
+ const l=window.prompt('Label for '+a+' (include the exchange name to count it as an exchange):',cur?cur.l:'');if(l==null)return;
+ const mine=store.get('bspw.labels',{});if(l.trim()){mine[a]={l:l.trim(),t:EXCH_RE.test(l)?'exchange':'other'};S.labels[a]=mine[a]}else{delete mine[a];S.labels=Object.assign({},LABELS,mine)}
+ store.set('bspw.labels',mine);const r=S.rich.find(x=>x.a===a);if(r)r.dt=0;renderRich();renderLedger();detailPass()});
+$('addForm').addEventListener('submit',e=>{e.preventDefault();const a=$('addr').value.trim();
+ if(!/^(bc1|[13])[a-zA-HJ-NP-Z0-9]{20,90}$/.test(a)){$('addr').setCustomValidity('That doesn\'t look like a Bitcoin address');$('addr').reportValidity();return}
+ $('addr').setCustomValidity('');const ex=store.get('bspw.extra',[]);if(!ex.includes(a)){ex.push(a);store.set('bspw.extra',ex)}
+ if(!S.rich.some(r=>r.a===a)){S.rich.push({a,bal:null,net7:null,last:null});trackAll()}$('addr').value='';renderRich();scanBalances('add')});
+$('addr').addEventListener('input',()=>$('addr').setCustomValidity(''));
+
+/* mempool websocket: new blocks trigger a rescan; tracked addresses report pending moves */
+const mws=sock('mempool.space blocks','whale','wss://mempool.space/api/v1/ws',{open:ws=>{ws.send(JSON.stringify({action:'want',data:['blocks']}));if(S.rich.length)ws.send(JSON.stringify({'track-addresses':S.rich.map(r=>r.a).slice(0,100)}))},
+ msg:d=>{if(d.block){S.height=d.block.height;scanBalances('block')}
+  const m=d['multi-address-transactions'];if(m)for(const[a,v]of Object.entries(m))for(const tx of v.mempool||[]){const n=netOf(tx,a);if(Math.abs(n)>=0.5&&!S.ledger.some(e=>e.tx===tx.txid&&e.a===a)){addLedger({t:Date.now(),a,d:n,st:'Pending',tx:tx.txid})}}}});
+function trackAll(){mws.send({'track-addresses':S.rich.map(r=>r.a).slice(0,100)})}
+
+/* ---------- exchanges ---------- */
+function renderExchanges(){
+ const rows=S.rich.filter(r=>typeOf(r.a)==='exchange');let tin=0,tout=0,t7=0,tb=0;
+ $('extbl').innerHTML=rows.map(r=>{const f=S.exflow[r.a];tb+=r.bal||0;if(f){tin+=f.in1;tout+=f.out1;t7+=f.n7}
+  const win=f?(f.full?'all history':'back to '+ago(f.oldest).replace(' ago','')):'loading…';
+  return`<tr><td><b>${esc(labelOf(r.a).l)}</b><br><code>${esc(short(r.a))}</code></td><td class="num">${fmt(r.bal,0)}</td><td class="num">${f?fmt(f.in1,1):'…'}</td><td class="num">${f?fmt(f.out1,1):'…'}</td><td class="num ${f&&f.n1>0?'s':f&&f.n1<0?'b':''}">${f?sgn(f.n1,1):'…'}</td><td class="num ${f&&f.n7>0?'s':f&&f.n7<0?'b':''}">${f?sgn(f.n7,0):'…'}</td><td>${win}</td></tr>`}).join('')||'<tr><td colspan="7" class="mute">No exchange wallets labelled yet.</td></tr>';
+ S.exNet=tin-tout;S.exBal=tb;
+ $('exkpis').innerHTML=[['Into exchanges, 24h',`<span class="${tin?'s':''}">${fmt(tin,0)} BTC</span>`],['Out of exchanges, 24h',`<span class="${tout?'b':''}">${fmt(tout,0)} BTC</span>`],
+  ['Net 24h',`<span class="${tin-tout>0?'s':'b'}">${sgn(tin-tout,0)} BTC</span>`],['Net 7d',`<span class="${t7>0?'s':'b'}">${sgn(t7,0)} BTC</span>`]].map(([k,v])=>`<div class="kpi"><b>${v}</b><span>${k}${k.startsWith('Net')?' · positive = inflow (bearish)':''}</span></div>`).join('');
+}
+
+/* ---------- slow data ---------- */
+async function getPerp(){const[meta,ctx]=await j('https://api.hyperliquid.xyz/info',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'metaAndAssetCtxs'})});
+ const i=meta.universe.findIndex(u=>u.name==='BTC'),c=ctx[i];return{fundYr:+c.funding*24*365*100,oiBtc:+c.openInterest}}
+async function getMiners(){const d=await j(MP+'/v1/mining/hashrate/3m'),h=d.hashrates.map(x=>x.avgHashrate),sma=n=>h.slice(-n).reduce((a,b)=>a+b,0)/Math.min(n,h.length);
+ const adj=await j(MP+'/v1/difficulty-adjustment').catch(()=>null);return{ribbon:sma(30)/sma(60),next:adj?adj.difficultyChange:null}}
+async function slow(){
+ $('refresh').disabled=true;$('refresh').textContent='Loading…';S.errs.clear();
+ const t=async(n,f)=>{try{return await f()}catch(e){S.errs.add(n);return null}};
+ const[p,f,pe,mi]=await Promise.all([t('price',async()=>(await j(MP+'/v1/prices')).USD),t('Fear & Greed',async()=>{const d=(await j('https://api.alternative.me/fng/?limit=1')).data[0];return{v:+d.value,c:d.value_classification}}),t('Hyperliquid',getPerp),t('hashrate',getMiners)]);
+ if(p)S.price=p;S.fng=f;if(pe){const prev=store.get('bspw.oi',null);if(prev&&prev.v)pe.oiCh=(pe.oiBtc-prev.v)/prev.v*100;store.set('bspw.oi',{v:pe.oiBtc,t:Date.now()});S.perp=pe}if(mi)S.min=mi;
+ $('refresh').disabled=false;$('refresh').textContent='Refresh slow data';renderScore();
+}
+$('refresh').addEventListener('click',()=>{slow();for(const r of S.rich)r.dt=0;scanBalances('manual')});
+
+/* ---------- score ---------- */
+function renderScore(){
+ const price=S.price||(S.mids&&S.mids.BTC),c=[];
+ if(S.perp){let s=clamp((S.perp.fundYr+10)/50*100);if(S.perp.oiCh>5)s=clamp(s+20);c.push({k:'Leverage',w:15,s,det:`Funding ${fmt(S.perp.fundYr,1)}%/yr · open interest ${fmt(S.perp.oiBtc)} BTC${S.perp.oiCh!=null?` (${sgn(S.perp.oiCh,1)}% since last check)`:''}.`})}
+ const liveLiq=Object.entries(S.feeds).some(([,f])=>f.g==='liq'&&f.st==='ok');
+ if(liveLiq){const h=liqStats('BTC',36e5);c.push({k:'Liquidations',w:20,s:clamp(h.L/50e6*100),det:`${usd(h.L)} of BTC longs force-sold in the last hour (${usd(h.Sh)} shorts).`})}
+ if(S.mids&&S.imb&&S.imb.BTC!=null){c.push({k:'Order books',w:10,s:clamp(50-S.imb.BTC*1.5),det:`BTC books ${sgn(S.imb.BTC,0)}% imbalance within 2% (negative = sellers heavier).`})}
+ if(S.exBal){c.push({k:'Exchange flow',w:20,s:clamp((S.exNet||0)/S.exBal*100*40+20),det:`${sgn(S.exNet,0)} BTC net into labelled exchange wallets in 24h.`})}
+ if(S.lastScan){c.push({k:'Whales',w:15,s:clamp((S.whaleOut||0)/20000*100),det:`${fmt(S.whaleOut||0,0)} BTC left non-exchange top wallets in 24h of ledger.`})}
+ if(S.min){let s=clamp((1-S.min.ribbon)/0.08*100);if(S.min.next!=null&&S.min.next<0)s=clamp(s+15);c.push({k:'Miners',w:10,s,det:`Hash ribbon ${fmt(S.min.ribbon,3)}${S.min.next!=null?` · next difficulty ${sgn(S.min.next,1)}%`:''}.`})}
+ if(price){const u=(COST_STRATEGY-price)/COST_STRATEGY;c.push({k:'Treasuries',w:10,s:clamp(u/0.6*100),det:`Price ${fmt(Math.abs(u)*100)}% ${u>0?'below':'above'} Strategy's $75,424 cost.`})}
+ const tw=c.reduce((a,x)=>a+x.w,0),score=tw?Math.round(c.reduce((a,x)=>a+x.s*x.w,0)/tw):null;
+ S.comps=c;S.score=score;
+ $('score').textContent=score==null?'–':score;
+ $('verdict').textContent=score==null?'Waiting for data':score>=70?'Heavy: forced sellers are active':score>=45?'Elevated: selling pressure is building':score>=25?'Moderate: some stress, no flood':'Calm: little forced selling';
+ $('comps').innerHTML=c.map(x=>`<div class="row"><b>${x.k}</b><div class="bar" role="img" aria-label="${x.k} ${Math.round(x.s)} of 100"><i style="width:${x.s}%"></i></div><span class="num">${Math.round(x.s)}</span><div class="detail mute">${x.det}</div></div>`).join('')
+  +(S.fng?`<div class="mute">Fear &amp; Greed ${S.fng.v} (${esc(S.fng.c)}): mood only, not in the score.</div>`:'')
+  +(S.errs.size?`<div class="mute" style="color:var(--sell)">Couldn't reach: ${[...S.errs].map(esc).join(', ')}.</div>`:'');
+ $('stamp').textContent=price?`BTC $${fmt(price)}${S.height?' · block '+fmt(S.height):''}`:'';
+ $('treas').innerHTML=TREASURY.map(t=>{const u=t.cost&&price?(t.cost-price)/t.cost*100:null;return`<tr><td><b>${esc(t.n)}</b></td><td class="num">${fmt(t.btc)}</td><td class="num">${t.cost?'$'+fmt(t.cost):'–'}</td><td class="num">${u==null?'–':u>0?fmt(u)+'%':'no'}</td><td>${esc(t.route)}</td><td>${esc(t.watch)}</td></tr>`}).join('');
+ if(score!=null){const h=store.get('bspw.hist2',[]),e={t:Date.now(),s:score,p:price,l:liqStats('BTC',36e5).L,x:S.exNet};const last=h[h.length-1];if(last&&e.t-last.t<6e5)h[h.length-1]=e;else h.push(e);store.set('bspw.hist2',h.slice(-500))}
+ renderHistory();
+}
+const ssvg=$('spark');
+function renderHistory(){const h=store.get('bspw.hist2',[]);
+ $('hist').innerHTML=h.slice(-12).reverse().map((e,i,a)=>{const p=a[i+1],ch=p?e.s-p.s:null;return`<tr><td>${new Date(e.t).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</td><td class="num"><b>${e.s}</b></td><td class="num">${ch==null?'–':sgn(ch,0)}</td><td class="num">${e.p?'$'+fmt(e.p):'–'}</td><td class="num">${usd(e.l)}</td><td class="num">${e.x==null?'–':sgn(e.x,0)}</td></tr>`}).join('')||'<tr><td colspan="6" class="mute">First reading appears once data loads.</td></tr>';
+ const W=ssvg.clientWidth,H=ssvg.clientHeight;if(!W)return;
+ if(h.length<2){ssvg.innerHTML=`<text x="0" y="${H/2}" fill="currentColor" font-size="14" opacity=".6">The line appears after two readings.</text>`;return}
+ const x=i=>8+i*(W-16)/(h.length-1),y=s=>H-8-s/100*(H-16);
+ ssvg.innerHTML=`<line x1="0" x2="${W}" y1="${y(50)}" y2="${y(50)}" stroke="currentColor" opacity=".15"/><polyline points="${h.map((e,i)=>x(i).toFixed(1)+','+y(e.s).toFixed(1)).join(' ')}" fill="none" stroke="#2f9e64" stroke-width="2.5"/>`}
+const sparkObs=new ResizeObserver(renderHistory);sparkObs.observe(ssvg);
+
+/* ---------- snapshot to paste into Claude ---------- */
+function snapshot(){
+ const r=(x,d=0)=>x==null||isNaN(x)?null:+(+x).toFixed(d),since=Date.now()-864e5,coin=c=>{const h=liqStats(c,36e5),d=liqStats(c,864e5);return{longs_1h_usd:r(h.L),shorts_1h_usd:r(h.Sh),longs_24h_seen_usd:r(d.L),shorts_24h_seen_usd:r(d.Sh)}};
+ return JSON.stringify({taken:new Date().toString(),btc_price:r(S.price||(S.mids&&S.mids.BTC)),score:S.score,components:(S.comps||[]).map(x=>({name:x.k,score:r(x.s),detail:x.det.replace(/<[^>]+>/g,'')})),
+  feeds:Object.fromEntries(Object.entries(S.feeds).map(([k,v])=>[k,v.st])),
+  liquidations:Object.fromEntries(COINS.map(c=>[c,coin(c)])),
+  order_book_imbalance_2pct:S.imb||null,funding_pct_per_year:S.perp?r(S.perp.fundYr,2):null,open_interest_btc:S.perp?r(S.perp.oiBtc):null,hash_ribbon:S.min?r(S.min.ribbon,3):null,next_difficulty_pct:S.min?r(S.min.next,2):null,fear_greed:S.fng,
+  exchanges:{net_24h_btc:r(S.exNet,1),tracked_balance_btc:r(S.exBal),wallets:S.rich.filter(x=>typeOf(x.a)==='exchange').map(x=>{const f=S.exflow[x.a]||{};return{label:labelOf(x.a).l,balance:r(x.bal),in_24h:r(f.in1,1),out_24h:r(f.out1,1),net_7d:r(f.n7,1)}})},
+  ledger_24h:S.ledger.filter(e=>e.t>=since).slice(0,60).map(e=>({time:new Date(e.t).toISOString(),wallet:labelOf(e.a)?labelOf(e.a).l:e.a,type:typeOf(e.a),change_btc:r(e.d,2),status:e.st})),
+  biggest_7d_movers:[...S.rich].filter(x=>x.net7).sort((a,b)=>Math.abs(b.net7)-Math.abs(a.net7)).slice(0,10).map(x=>({wallet:labelOf(x.a)?labelOf(x.a).l:x.a,type:typeOf(x.a),balance:r(x.bal),net_7d:r(x.net7,1)}))},null,1)}
+$('snap').addEventListener('click',async()=>{const t=snapshot(),b=$('snap'),o=$('snapout');
+ try{await navigator.clipboard.writeText(t);b.textContent='Copied: paste it to Claude';o.hidden=true}catch(e){o.hidden=false;o.value=t;o.select();b.textContent='Select all and copy below'}
+ setTimeout(()=>b.textContent='Copy snapshot for Claude',4000)});
+
+/* ---------- start ---------- */
+renderLedger();renderHistory();
+setInterval(()=>{renderLiq();renderBooks()},1000);
+setInterval(renderScore,15000);
+setInterval(slow,5*60*1000);
+setInterval(()=>{if(!scanning&&(!S.lastScan||Date.now()-S.lastScan>15*60*1000))scanBalances('timer')},60000);
+slow();loadRich().then(()=>{trackAll();scanBalances('start')});
+}
+</script>
+</body>
+</html>
