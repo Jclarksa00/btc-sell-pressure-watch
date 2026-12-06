@@ -8,31 +8,31 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a trading-desk risk terminal, terse and factual
-   IDEA: a pressure gauge fed by live tapes: liquidations, books, whale ledger, exchange flows
-   PICTURE: big composite score in a mint field; depth chart and live tapes below
+   IDEA: a field reference app: compartments down the side, collapsible cards inside, one search across all of it
+   PICTURE: mint score gauge on Overview; candles with fibs and MAs on Technicals; live tapes elsewhere
    COLOUR and TYPE: black/white plus mint #b8f5d0, red/green only for sell/buy; Space Grotesk + Inter
-   LAYOUT: gauge, nav, liquidations, books, whales + ledger, exchanges, holders, history */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0b0b);--ink:light-dark(#0b0b0b,#f2f2f2);--mute:light-dark(#5b5b5b,#a4a4a4);--line:light-dark(#e4e4e4,#262626);--soft:light-dark(#f5f5f5,#151515);--mint:#b8f5d0;--sell:light-dark(#c4321c,#ff8a73);--buy:light-dark(#1d7f4e,#6fdc9c)}
+   LAYOUT: sticky header with price, score, coin, search; side nav of compartments; cards that open and close */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0b0b);--ink:light-dark(#0b0b0b,#f2f2f2);--mute:light-dark(#5b5b5b,#a4a4a4);--line:light-dark(#e4e4e4,#262626);--soft:light-dark(#f5f5f5,#151515);--mint:#b8f5d0;--sell:light-dark(#c4321c,#ff8a73);--buy:light-dark(#1d7f4e,#6fdc9c);--warn:light-dark(#9a6b00,#e5c25a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,.big,.kpi b{font-family:"Space Grotesk",system-ui,sans-serif}
-h2{font-size:26px;line-height:1.1;margin:0 0 6px}
-.band{padding:clamp(24px,4vw,48px) max(5vw,16px);max-width:1240px;margin:auto;border-top:1px solid var(--line)}
 .mute{color:var(--mute);font-size:14px}
-button,input,select{font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px}
+button,input,select,textarea{font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px}
 button{cursor:pointer;font-weight:600}button.pri,button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 :focus-visible{outline:3px solid #2f9e64;outline-offset:2px}
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-weight:600;color:var(--mute);font-size:13px;position:sticky;top:0;background:var(--bg)}.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.scroll{overflow-x:auto}.tall{max-height:520px;overflow:auto}
+.scroll{overflow-x:auto}.tall{max-height:460px;overflow:auto}
 code{overflow-wrap:anywhere;font-size:12px}
-.s{color:var(--sell);font-weight:600}.b{color:var(--buy);font-weight:600}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:16px 0}
-.kpi{background:var(--soft);border-radius:10px;padding:12px 14px}.kpi b{display:block;font-size:26px;line-height:1.15}.kpi span{font-size:13px;color:var(--mute)}
-.pills{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.pill{font-size:13px;padding:2px 10px;border-radius:99px;background:var(--soft)}.pill.ok::before{content:"● ";color:var(--buy)}.pill.bad::before{content:"● ";color:var(--sell)}.pill.wait::before{content:"● ";color:#c9a227}
+.s{color:var(--sell);font-weight:600}.b{color:var(--buy);font-weight:600}.w{color:var(--warn);font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:4px 0 14px}
+.kpi{background:var(--soft);border-radius:10px;padding:12px 14px}.kpi b{display:block;font-size:24px;line-height:1.15}.kpi span{font-size:13px;color:var(--mute)}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.pill{font-size:13px;padding:2px 10px;border-radius:99px;background:var(--soft)}.pill.ok::before{content:"● ";color:var(--buy)}.pill.bad::before{content:"● ";color:var(--sell)}.pill.wait::before{content:"● ";color:#c9a227}
 .fig{position:relative;min-height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
-.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}@media(max-width:820px){.split{grid-template-columns:minmax(0,1fr)}}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}@media(max-width:820px){.split{grid-template-columns:minmax(0,1fr)}}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+h3{margin:0 0 6px;font-size:16px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}
 </style>
@@ -41,117 +41,248 @@ code{overflow-wrap:anywhere;font-size:12px}
 <body>
 
 <style>
-.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:360px}
-.gauge{background:var(--mint);color:#0b0b0b;padding:clamp(24px,4vw,56px) max(5vw,16px);display:flex;flex-direction:column;justify-content:space-between;gap:16px}
-.gauge h1{font-size:clamp(30px,4vw,44px);line-height:1.05;margin:0;text-wrap:balance}
-.big{font-size:clamp(84px,14vw,168px);font-weight:700;line-height:.9}
-.verdict{font-size:20px;font-weight:600}
-.comps{padding:clamp(24px,4vw,56px) max(5vw,16px);display:flex;flex-direction:column;gap:12px;justify-content:center}
-.row{display:grid;grid-template-columns:8em minmax(0,1fr) 3em;gap:10px;align-items:center}
+header.top{position:sticky;top:0;z-index:20;background:var(--mint);color:#0b0b0b;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:10px max(2vw,14px)}
+header.top h1{font-size:20px;margin:0;line-height:1.1}
+.hdrnum{font-family:"Space Grotesk",system-ui,sans-serif;font-weight:700;font-size:20px;white-space:nowrap}
+.hdrscore{background:#0b0b0b;color:var(--mint);border-radius:99px;padding:2px 12px;font-weight:700;white-space:nowrap}
+header.top .grow{flex:1}
+header.top button,header.top input{background:transparent;color:#0b0b0b;border-color:#0b0b0b}
+header.top button[aria-pressed=true]{background:#0b0b0b;color:var(--mint)}
+#q{width:min(260px,100%)}
+.shell{display:grid;grid-template-columns:230px minmax(0,1fr);align-items:start}
+nav.side{position:sticky;top:64px;max-height:calc(100vh - 64px);overflow:auto;border-right:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:2px}
+nav.side a{display:flex;justify-content:space-between;gap:8px;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;padding:10px 12px;border-radius:8px}
+nav.side a:hover{background:var(--soft)}nav.side a[aria-current=page]{background:var(--ink);color:var(--bg)}
+nav.side a small{font-weight:400;opacity:.65;font-size:12px}
+main{padding:18px max(2.5vw,14px) 60px;max-width:1240px}
+.panel>h2{font-size:28px;line-height:1.1;margin:0 0 4px}
+.ctx{background:var(--soft);border-left:4px solid var(--mint);border-radius:6px;padding:8px 12px;margin:8px 0 16px;font-size:14px}
+details.card{border:1px solid var(--line);border-radius:12px;margin:0 0 14px;background:var(--bg)}
+details.card>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:14px 16px;cursor:pointer;font-weight:600;font-size:17px}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::before{content:"▸";transition:transform .15s;opacity:.6}details.card[open]>summary::before{transform:rotate(90deg)}
+details.card>summary .chip{margin-left:auto;font-size:13px;font-weight:600;background:var(--soft);border-radius:99px;padding:2px 10px;white-space:nowrap}
+.cb{padding:0 16px 16px}
+.searching .panel{display:block!important}.searching .panel>h2,.searching .panel>.ctx,.searching .panel>p{display:none}
+.hidecard{display:none}
+.gauge{background:var(--mint);color:#0b0b0b;border-radius:10px;padding:18px 20px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 24px;align-items:center}
+.big{font-size:clamp(64px,10vw,120px);font-weight:700;line-height:.9}
+.verdict{font-size:19px;font-weight:600}
+.comps{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.row{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3em;gap:10px;align-items:center}
 .bar{height:12px;background:var(--line);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ink);transition:width .6s}
-.row .detail{grid-column:1/-1;margin-top:-8px}
-.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-nav.scroll{display:flex;gap:6px;padding:10px max(5vw,16px);border-top:1px solid var(--line);background:var(--bg);white-space:nowrap}
-nav a{flex:none;color:var(--ink);text-decoration:none;font-weight:600;font-size:14px;padding:10px 12px;border-radius:8px}nav a:hover{background:var(--soft)}
-@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
-@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}}
+.row .detail{grid-column:1/-1;margin-top:-6px}
+.check{display:grid;grid-template-columns:2em minmax(0,1fr) auto;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);align-items:start}
+.check .mk{font-weight:700;font-size:18px}.check .v{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px}
+.alert{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.glossary dt{font-weight:700;margin-top:12px}.glossary dd{margin:2px 0 0}
+@media(max-width:900px){.shell{grid-template-columns:minmax(0,1fr)}nav.side{position:sticky;top:0;z-index:10;flex-direction:row;overflow-x:auto;max-height:none;border-right:0;border-bottom:1px solid var(--line);background:var(--bg);padding:6px 8px}nav.side a{flex:none;padding:10px}nav.side a small{display:none}header.top{position:static}.gauge{grid-template-columns:minmax(0,1fr)}}
 </style>
-<section class="top">
-  <div class="gauge">
-    <div><h1>How much forced selling is building in Bitcoin</h1><p style="margin:8px 0 0">0 = calm, 100 = heavy forced-selling pressure</p></div>
-    <div><div class="big" id="score">–</div><div class="verdict" id="verdict">Connecting to live feeds…</div></div>
-    <div class="actions"><button id="refresh" style="background:#0b0b0b;color:#b8f5d0;border-color:#0b0b0b">Refresh slow data</button><button id="snap" style="background:transparent;color:#0b0b0b;border-color:#0b0b0b">Copy snapshot for Claude</button><span id="stamp" style="font-size:14px"></span></div><textarea id="snapout" hidden readonly style="width:100%;height:120px;font:12px monospace;border-radius:8px"></textarea>
-  </div>
-  <div class="comps" id="comps"></div>
-</section>
-<nav class="scroll" aria-label="Sections"><a href="#liqs">Liquidations</a><a href="#books">Order books</a><a href="#chart">Chart + fibs</a><a href="#spikes">Volume spikes</a><a href="#dex">DEX</a><a href="#whales">Top 100 + ledger</a><a href="#exchanges">Exchanges</a><a href="#holders">Big holders</a><a href="#history">History</a></nav>
+<header class="top">
+  <h1>BTC Sell-Pressure Watch</h1>
+  <span class="hdrnum" id="hdrprice">–</span><span class="hdrscore" id="hdrscore">score –</span>
+  <span class="grow"></span>
+  <div class="actions" role="group" aria-label="Coin for liquidations, books and DEX" id="coinbtns"></div>
+  <input id="q" type="search" placeholder="Search everything ( / )" aria-label="Search cards" autocomplete="off">
+  <button id="refresh">Refresh</button><button id="snap">Copy for Claude</button><button id="notif">Alerts: off</button>
+</header>
+<textarea id="snapout" hidden readonly style="width:100%;height:120px;font:12px monospace"></textarea>
 
-<section class="band" id="liqs">
-  <h2>Live liquidations</h2>
-  <p class="mute">Forced closes streamed from futures exchanges. A long liquidated is a forced sell. Some exchanges refuse US connections; each feed shows its status.</p>
-  <div class="actions" role="group" aria-label="Coin" id="coinbtns"></div>
-  <div class="pills" id="liqfeeds"></div>
-  <div class="kpis" id="liqkpis"></div>
-  <div class="tall scroll"><table><thead><tr><th>Time</th><th>Exchange</th><th>Coin</th><th>Liquidated</th><th class="num">Size</th><th class="num">Price</th><th class="num">USD</th></tr></thead><tbody id="liqtape"></tbody></table></div>
-</section>
+<div class="shell">
+<nav class="side" id="nav" aria-label="Compartments">
+  <a href="#overview">Overview <small>1</small></a>
+  <a href="#technicals">Technicals <small>2</small></a>
+  <a href="#derivatives">Derivatives <small>3</small></a>
+  <a href="#flow">Books &amp; flow <small>4</small></a>
+  <a href="#onchain">On-chain <small>5</small></a>
+  <a href="#dex">DEX <small>6</small></a>
+  <a href="#sentiment">Sentiment <small>7</small></a>
+  <a href="#playbook">Playbook <small>8</small></a>
+  <a href="#guide">Guide <small>9</small></a>
+</nav>
+<main id="main">
 
-<section class="band" id="books">
-  <h2>Order books</h2>
-  <p class="mute">Live books merged from Coinbase, Kraken and Bitstamp (all reachable from the US). Depth counts resting orders within a distance of the mid price. Kraken sends its top 500 levels and Bitstamp its top 100, so their far depth is cut off; the coverage column shows how far each reaches.</p>
-  <div class="pills" id="bookfeeds"></div>
-  <div class="kpis" id="bookkpis"></div>
-  <div class="split">
-    <div><div class="fig"><svg id="depth" aria-label="Cumulative depth chart"></svg></div><p class="mute">Cumulative USD resting within 5% of mid. Green: bids (buyers). Red: asks (sellers).</p></div>
-    <div class="scroll"><table><thead><tr><th>Exchange</th><th class="num">Mid</th><th class="num">Bids 2%</th><th class="num">Asks 2%</th><th class="num">Coverage</th></tr></thead><tbody id="booktbl"></tbody></table>
-    <h3 style="margin:18px 0 6px;font-size:16px">Biggest walls within 5%</h3><table><thead><tr><th>Side</th><th>Exchange</th><th class="num">Price</th><th class="num">Size</th><th class="num">USD</th></tr></thead><tbody id="walls"></tbody></table></div>
-  </div>
+<section class="panel" id="p-overview">
+  <h2>Overview</h2>
+  <p class="mute">The score, live alerts and the handful of numbers that matter most. Keys 1–9 switch compartments; / searches every card.</p>
+  <details class="card" open data-k="score gauge components verdict"><summary>Sell-pressure score<span class="chip" id="chip-score">–</span></summary><div class="cb">
+    <div class="gauge"><div class="big" id="score">–</div><div><div class="verdict" id="verdict">Connecting to live feeds…</div><div id="stamp" style="font-size:14px;margin-top:4px"></div><div style="font-size:14px">0 = calm · 100 = heavy forced selling</div></div></div>
+    <div class="comps" id="comps"></div>
+  </div></details>
+  <details class="card" open data-k="alerts notifications cascade whale spike"><summary>Alerts<span class="chip" id="chip-alerts">0 today</span></summary><div class="cb">
+    <p class="mute" style="margin-top:0">Raised automatically: liquidation cascades, big wallet moves, volume spikes, key price levels, buy-plan orders hit. Turn on "Alerts" in the header for desktop notifications while this page is open.</p>
+    <div id="alerts"></div>
+  </div></details>
+  <details class="card" open data-k="key numbers dashboard"><summary>Key numbers</summary><div class="cb"><div class="kpis" id="ovkpis"></div></div></details>
+  <details class="card" data-k="history score log"><summary>Score history<span class="chip" id="chip-hist"></span></summary><div class="cb">
+    <div class="fig" style="min-height:120px"><svg id="spark"></svg></div>
+    <div class="scroll"><table><thead><tr><th>Time</th><th class="num">Score</th><th class="num">Change</th><th class="num">Price</th><th class="num">Longs liq. 1h</th><th class="num">Exch. net 24h</th></tr></thead><tbody id="hist"></tbody></table></div>
+  </div></details>
 </section>
-
 
 <style>.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin:6px 0}.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}#cfig{min-height:420px}</style>
-<section class="band" id="chart">
-  <h2>Daily chart: Fibonacci levels and 50/100/200-day averages</h2>
-  <p class="mute">Daily BTC/USDT candles from Binance. Fibonacci levels run from the cycle high to the lowest low since then, and update automatically if a new low prints. Extensions below 0% are the downside targets if the low breaks.</p>
-  <div class="actions" role="group" aria-label="Range" id="rangebtns"></div>
-  <div class="kpis" id="chartkpis"></div>
-  <div class="legend"><span><i style="background:#2f9e64"></i>50-day</span><span><i style="background:#c9a227"></i>100-day</span><span><i style="background:#7a5cff"></i>200-day</span><span><i style="background:currentColor;opacity:.4"></i>Fibonacci</span></div>
-  <div class="fig" id="cfig"><svg id="csvg" aria-label="BTC daily candles with moving averages and Fibonacci levels"></svg></div>
-  <div class="scroll" style="margin-top:12px"><table><thead><tr><th>Level</th><th class="num">Price</th><th class="num">Distance</th></tr></thead><tbody id="fibtbl"></tbody></table></div>
+<section class="panel" id="p-technicals" hidden>
+  <h2>Technicals</h2>
+  <p class="mute">Daily and weekly BTC/USDT candles from Binance: Fibonacci levels, moving averages and the standard momentum and cycle markers.</p>
+  <details class="card" open data-k="chart candles fibonacci fib moving average 50 100 200"><summary>Daily chart: fibs + 50/100/200-day<span class="chip" id="chip-chart">–</span></summary><div class="cb">
+    <div class="actions" role="group" aria-label="Range" id="rangebtns" style="margin-bottom:8px"></div>
+    <div class="kpis" id="chartkpis"></div>
+    <div class="legend"><span><i style="background:#2f9e64"></i>50-day</span><span><i style="background:#c9a227"></i>100-day</span><span><i style="background:#7a5cff"></i>200-day</span><span><i style="background:currentColor;opacity:.4"></i>Fibonacci</span></div>
+    <div class="fig" id="cfig"><svg id="csvg" aria-label="BTC daily candles with moving averages and Fibonacci levels"></svg></div>
+  </div></details>
+  <details class="card" open data-k="fibonacci levels retracement extension table"><summary>Fibonacci levels<span class="chip" id="chip-fib">–</span></summary><div class="cb">
+    <p class="mute" style="margin-top:0">From the cycle high to the lowest low since; updates by itself if a new low prints.</p>
+    <div class="scroll"><table><thead><tr><th>Level</th><th class="num">Price</th><th class="num">Distance</th></tr></thead><tbody id="fibtbl"></tbody></table></div>
+  </div></details>
+  <details class="card" open data-k="rsi macd bollinger momentum oscillator"><summary>Momentum: RSI, MACD, Bollinger<span class="chip" id="chip-mom">–</span></summary><div class="cb"><div class="kpis" id="momkpis"></div></div></details>
+  <details class="card" open data-k="200 week moving average 21 week ema mayer multiple pi cycle cycle markers bull market support band"><summary>Cycle markers: 200-week MA, bull-market band, Mayer, Pi Cycle<span class="chip" id="chip-cyc">–</span></summary><div class="cb"><div class="kpis" id="cyckpis"></div></div></details>
+  <details class="card" data-k="reference levels realized price glassnode support resistance"><summary>Reference levels<span class="chip" id="chip-ref">–</span></summary><div class="cb">
+    <p class="mute" style="margin-top:0">Levels named in research, with the date and source. Edit REF_LEVELS in the code when new ones come out.</p>
+    <div class="scroll"><table class="stack"><thead><tr><th>Level</th><th class="num">Price</th><th class="num">Distance</th><th>Source</th></tr></thead><tbody id="reftbl"></tbody></table></div>
+  </div></details>
 </section>
 
-<section class="band" id="spikes">
-  <h2>Volume spikes on the big exchanges</h2>
-  <p class="mute">Hourly BTC candles from Binance, Coinbase and OKX. A spike is an hour with at least 4× that exchange's normal (median) volume over the last month or so. Binance also reports how much of each hour was sellers hitting bids (taker sells), the clearest read on panic selling.</p>
-  <div class="kpis" id="spikekpis"></div>
-  <div class="tall scroll"><table><thead><tr><th>Hour</th><th>Exchange</th><th class="num">× normal</th><th class="num">Volume</th><th class="num">Price move</th><th class="num">Taker sells</th></tr></thead><tbody id="spiketbl"></tbody></table></div>
+<section class="panel" id="p-derivatives" hidden>
+  <h2>Derivatives</h2>
+  <div class="ctx" data-ctx>Liquidations show the coin picked in the header. Funding, open interest and options are BTC.</div>
+  <div class="pills" id="liqfeeds"></div><div class="pills" id="derivfeeds"></div>
+  <details class="card" open data-k="liquidations forced cascade longs shorts tape"><summary>Live liquidations<span class="chip" id="chip-liq">–</span></summary><div class="cb">
+    <div class="kpis" id="liqkpis"></div>
+    <div class="tall scroll"><table><thead><tr><th>Time</th><th>Exchange</th><th>Coin</th><th>Liquidated</th><th class="num">Size</th><th class="num">Price</th><th class="num">USD</th></tr></thead><tbody id="liqtape"></tbody></table></div>
+  </div></details>
+  <details class="card" open data-k="funding rate open interest leverage perpetual binance bybit okx deribit hyperliquid"><summary>Funding and open interest by exchange<span class="chip" id="chip-fund">–</span></summary><div class="cb">
+    <div class="kpis" id="fundkpis"></div>
+    <div class="scroll"><table><thead><tr><th>Exchange</th><th class="num">Funding / yr</th><th class="num">Open interest</th><th>Read</th></tr></thead><tbody id="fundtbl"></tbody></table></div>
+  </div></details>
+  <details class="card" open data-k="options put call ratio dvol implied volatility deribit"><summary>Options: put/call and implied volatility<span class="chip" id="chip-opt">–</span></summary><div class="cb"><div class="kpis" id="optkpis"></div></div></details>
 </section>
 
-<section class="band" id="dex">
-  <h2>Decentralized exchanges</h2>
-  <p class="mute">Hyperliquid is the biggest on-chain futures exchange; its large BTC, ETH and SOL trades stream live here. Spot DEX volume across all chains comes from DefiLlama. Bitcoin itself barely trades on spot DEXs, so the futures tape matters most.</p>
-  <div class="pills" id="dexfeeds"></div>
-  <div class="kpis" id="dexkpis"></div>
-  <div class="split">
-    <div><h3 style="margin:0 0 6px;font-size:16px">Hyperliquid whale trades (≥ $250K)</h3><div class="tall scroll"><table><thead><tr><th>Time</th><th>Coin</th><th>Side</th><th class="num">Price</th><th class="num">USD</th></tr></thead><tbody id="dextape"></tbody></table></div></div>
-    <div><h3 style="margin:0 0 6px;font-size:16px">Top spot DEXs, 24h volume</h3><div class="scroll"><table><thead><tr><th>DEX</th><th class="num">24h</th><th class="num">vs yesterday</th></tr></thead><tbody id="dextbl"></tbody></table></div></div>
-  </div>
+<section class="panel" id="p-flow" hidden>
+  <h2>Books &amp; flow</h2>
+  <div class="ctx" data-ctx>Order books show the coin picked in the header. Spikes and premium are BTC.</div>
+  <div class="pills" id="bookfeeds"></div>
+  <details class="card" open data-k="order book depth bids asks walls imbalance"><summary>Order books: Coinbase, Kraken, Bitstamp<span class="chip" id="chip-book">–</span></summary><div class="cb">
+    <div class="kpis" id="bookkpis"></div>
+    <div class="split">
+      <div><div class="fig"><svg id="depth" aria-label="Cumulative depth chart"></svg></div><p class="mute">Cumulative USD within 5% of mid. Green: bids. Red: asks.</p></div>
+      <div class="scroll"><table><thead><tr><th>Exchange</th><th class="num">Mid</th><th class="num">Bids 2%</th><th class="num">Asks 2%</th><th class="num">Coverage</th></tr></thead><tbody id="booktbl"></tbody></table>
+      <h3 style="margin-top:16px">Biggest walls within 5%</h3><table><thead><tr><th>Side</th><th>Exchange</th><th class="num">Price</th><th class="num">Size</th><th class="num">USD</th></tr></thead><tbody id="walls"></tbody></table></div>
+    </div>
+  </div></details>
+  <details class="card" open data-k="volume spikes taker sells binance coinbase okx panic"><summary>Volume spikes on the big exchanges<span class="chip" id="chip-spike">–</span></summary><div class="cb">
+    <p class="mute" style="margin-top:0">Hours with at least 4× an exchange's normal volume over the last week. "Taker sells" is the share of Binance volume where sellers hit bids.</p>
+    <div class="kpis" id="spikekpis"></div>
+    <div class="tall scroll"><table><thead><tr><th>Hour</th><th>Exchange</th><th class="num">× normal</th><th class="num">Volume</th><th class="num">Price move</th><th class="num">Taker sells</th></tr></thead><tbody id="spiketbl"></tbody></table></div>
+  </div></details>
+  <details class="card" open data-k="coinbase premium us demand spread"><summary>Coinbase premium (US demand)<span class="chip" id="chip-prem">–</span></summary><div class="cb"><div class="kpis" id="premkpis"></div><p class="mute">Coinbase BTC-USD vs Binance BTC-USDT. Positive = US buyers paying up; negative = US selling. Treats USDT as $1.</p></div></details>
 </section>
 
-<section class="band" id="whales">
-  <h2>Top 100 addresses and live ledger</h2>
-  <p class="mute">The list loads from Blockchair's rich list and is cached for a day. Balances are rechecked through mempool.space at every new block, and any change lands in the ledger. Unconfirmed moves show up as pending when the feed allows it. Labels come from public attributions; add your own with Label.</p>
+<section class="panel" id="p-onchain" hidden>
+  <h2>On-chain</h2>
+  <p class="mute">Whale wallets, exchange storage, miners and the big corporate holders.</p>
   <div class="pills" id="whalefeeds"></div>
-  <div class="kpis" id="whalekpis"></div>
-  <div class="split">
-    <div><h3 style="margin:0 0 6px;font-size:16px">Ledger</h3><div class="tall scroll"><table><thead><tr><th>Time</th><th>Wallet</th><th class="num">Change BTC</th><th class="num">USD</th><th>Status</th></tr></thead><tbody id="ledger"></tbody></table></div></div>
-    <div><h3 style="margin:0 0 6px;font-size:16px">Rich list</h3><form class="actions" id="addForm" style="margin-bottom:8px"><input id="addr" placeholder="Add any address" autocomplete="off" spellcheck="false" style="flex:1"><button class="pri" type="submit">Add</button></form>
-    <div class="tall scroll"><table><thead><tr><th>#</th><th>Wallet</th><th class="num">BTC</th><th class="num">7d net</th><th>Last move</th><th></th></tr></thead><tbody id="rich"></tbody></table></div></div>
-  </div>
+  <details class="card" open data-k="whales top 100 ledger rich list wallets moves government"><summary>Whale ledger and rich list<span class="chip" id="chip-whale">–</span></summary><div class="cb">
+    <div class="kpis" id="whalekpis"></div>
+    <div class="split">
+      <div><h3>Ledger</h3><div class="tall scroll"><table><thead><tr><th>Time</th><th>Wallet</th><th class="num">Change BTC</th><th class="num">USD</th><th>Status</th></tr></thead><tbody id="ledger"></tbody></table></div></div>
+      <div><h3>Rich list</h3><form class="actions" id="addForm" style="margin-bottom:8px"><input id="addr" placeholder="Add any address" autocomplete="off" spellcheck="false" style="flex:1"><button class="pri" type="submit">Add</button></form>
+      <div class="tall scroll"><table><thead><tr><th>#</th><th>Wallet</th><th class="num">BTC</th><th class="num">7d net</th><th>Last move</th><th></th></tr></thead><tbody id="rich"></tbody></table></div></div>
+    </div>
+  </div></details>
+  <details class="card" open data-k="exchange wallets inflow outflow rotation binance bitfinex robinhood okx kraken"><summary>Exchange wallets: in, out, rotated<span class="chip" id="chip-ex">–</span></summary><div class="cb">
+    <p class="mute" style="margin-top:0">A sample of labelled exchange wallets, not a total. A 100+ BTC send to one unknown address counts as "Rotated" (the exchange moving its own coins) and the new address is followed automatically.</p>
+    <div class="kpis" id="exkpis"></div>
+    <div class="scroll"><table class="stack"><thead><tr><th>Wallet</th><th class="num">Balance</th><th class="num">In 24h</th><th class="num">Out 24h</th><th class="num">Net 24h</th><th class="num">Net 7d</th><th class="num">Rotated 24h</th><th>Window</th></tr></thead><tbody id="extbl"></tbody></table></div>
+  </div></details>
+  <details class="card" open data-k="miners hash ribbon difficulty hashrate fees network"><summary>Miners and network<span class="chip" id="chip-miner">–</span></summary><div class="cb"><div class="kpis" id="minerkpis"></div></div></details>
+  <details class="card" data-k="treasury companies strategy mstr metaplanet galaxy trump media mt gox holders"><summary>Big holders and what could force them to sell</summary><div class="cb">
+    <p class="mute" style="margin-top:0">Company figures from public reports as of Dec 6, 2026. "Underwater" uses the live price.</p>
+    <div class="scroll"><table class="stack"><thead><tr><th>Holder</th><th class="num">BTC</th><th class="num">Avg cost</th><th class="num">Underwater</th><th>Forced-sale route</th><th>Watch for</th></tr></thead><tbody id="treas"></tbody></table></div>
+  </div></details>
 </section>
 
-<section class="band" id="exchanges">
-  <h2>Exchange wallets: in and out</h2>
-  <p class="mute">Flows into exchanges usually mean coins headed for sale; flows out mean coins going to cold storage. This covers only the exchange addresses labelled here (exchanges use thousands), so read it as a sample, not a total. A send of 100+ BTC from an exchange wallet to one unknown address is treated as the exchange moving coins to new storage: it shows under "Rotated", is left out of the net, and the new address is followed automatically as a probable wallet of the same exchange. "Window" says how far back the fetched transactions reach.</p>
-  <div class="kpis" id="exkpis"></div>
-  <div class="scroll"><table class="stack"><thead><tr><th>Wallet</th><th class="num">Balance</th><th class="num">In 24h</th><th class="num">Out 24h</th><th class="num">Net 24h</th><th class="num">Net 7d</th><th class="num">Rotated 24h</th><th>Window</th></tr></thead><tbody id="extbl"></tbody></table></div>
+<section class="panel" id="p-dex" hidden>
+  <h2>DEX</h2>
+  <div class="ctx" data-ctx>Hyperliquid whale trades cover BTC, ETH and SOL; the buy/sell totals are BTC.</div>
+  <div class="pills" id="dexfeeds"></div>
+  <details class="card" open data-k="hyperliquid dex whale trades tape on-chain futures"><summary>Hyperliquid whale trades (≥ $250K)<span class="chip" id="chip-dex">–</span></summary><div class="cb">
+    <div class="kpis" id="dexkpis"></div>
+    <div class="tall scroll"><table><thead><tr><th>Time</th><th>Coin</th><th>Side</th><th class="num">Price</th><th class="num">USD</th></tr></thead><tbody id="dextape"></tbody></table></div>
+  </div></details>
+  <details class="card" open data-k="spot dex volume uniswap pancakeswap defillama"><summary>Top spot DEXs by 24h volume</summary><div class="cb"><div class="scroll"><table><thead><tr><th>DEX</th><th class="num">24h</th><th class="num">vs yesterday</th></tr></thead><tbody id="dextbl"></tbody></table></div></div></details>
 </section>
 
-<section class="band" id="holders">
-  <h2>Big holders and what could force them to sell</h2>
-  <p class="mute">Company figures from public reports as of Dec 6, 2026. "Underwater" uses the live price. Edit TREASURY in this file when new filings land.</p>
-  <div class="scroll"><table class="stack"><thead><tr><th>Holder</th><th class="num">BTC</th><th class="num">Avg cost</th><th class="num">Underwater</th><th>Forced-sale route</th><th>Watch for</th></tr></thead><tbody id="treas"></tbody></table></div>
+<section class="panel" id="p-sentiment" hidden>
+  <h2>Sentiment</h2>
+  <p class="mute">Mood, dry powder and market share, plus the latest outside research.</p>
+  <details class="card" open data-k="fear greed index sentiment mood"><summary>Fear &amp; Greed, last 30 days<span class="chip" id="chip-fng">–</span></summary><div class="cb"><div class="fig" style="min-height:150px"><svg id="fngsvg" aria-label="Fear and Greed index, 30 days"></svg></div></div></details>
+  <details class="card" open data-k="stablecoin supply dry powder usdt usdc dominance market cap"><summary>Dry powder and dominance<span class="chip" id="chip-stab">–</span></summary><div class="cb"><div class="kpis" id="stabkpis"></div></div></details>
+  <details class="card" open data-k="research glassnode tradingview reddit twitter x notes"><summary>Research notes<span class="chip">Dec 6, 2026</span></summary><div class="cb">
+    <p class="mute" style="margin-top:0">Pulled by Claude from published research. Ask Claude to refresh these; the page can't read Glassnode, X, Reddit or TradingView itself.</p>
+    <ul>
+      <li><b>Glassnode, Dec 5–6:</b> record realized losses, $4B Thursday and $5B Friday, about $9B in two days, mostly coins bought in the last two years.</li>
+      <li><b>Glassnode, Dec 1:</b> leaned bullish while $54K–$59K held; a weekly close below $54K "could open a multi-year downtrend". Price is now below it. Four of nine cycle-bottom signals had fired.</li>
+      <li><b>Glassnode, late Nov:</b> realized price near $53.7K was the downside target if $62K–$66K broke. It broke.</li>
+      <li><b>TradingView:</b> popular ideas watch $39K–$40K (a 0.786 retracement on their swing) for a bounce; several note a weekly close below the 200-week MA near $68K.</li>
+      <li><b>Social:</b> CoinMarketCap's Fear &amp; Greed hit record lows of 4 (Dec 4) and 2 (Dec 5); the selling was tied to a misread quantum-computing advisory.</li>
+    </ul>
+    <div class="actions"><a href="https://research.glassnode.com/">Glassnode research</a> · <a href="https://www.tradingview.com/symbols/BTCUSD/ideas/">TradingView BTC ideas</a> · <a href="https://www.reddit.com/r/Bitcoin/">r/Bitcoin</a> · <a href="https://x.com/search?q=%24BTC&amp;f=live">X: $BTC live</a></div>
+  </div></details>
 </section>
 
-<style>.spark{position:relative;height:120px;margin-bottom:12px}.spark svg{position:absolute;inset:0;width:100%;height:100%}</style>
-<section class="band" id="history">
-  <h2>Score history</h2>
-  <p class="mute">Saved in this browser, one reading per 10 minutes.</p>
-  <div class="spark"><svg id="spark"></svg></div>
-  <div class="scroll"><table><thead><tr><th>Time</th><th class="num">Score</th><th class="num">Change</th><th class="num">Price</th><th class="num">Longs liq. 1h</th><th class="num">Exch. net 24h</th></tr></thead><tbody id="hist"></tbody></table></div>
-  <p class="mute" style="margin-top:24px">Sources: mempool.space (price, addresses, hashrate, blocks), Binance, Coinbase and OKX (candles and volume), DefiLlama (DEX volume), Hyperliquid (DEX trades), Blockchair (rich list), Hyperliquid (funding, open interest), Binance, Bybit, OKX and Kraken Futures (liquidations), Coinbase, Kraken and Bitstamp (order books), alternative.me (Fear &amp; Greed). Labels are public attributions and can be wrong. Not financial advice.</p>
+<section class="panel" id="p-playbook" hidden>
+  <h2>Playbook</h2>
+  <p class="mute">Your $5,000 staged-buy plan, checked against live prices, plus the bottom and trend-change checklists. The page can't see your exchange account: "Filled" means the price reached your order, not that it executed.</p>
+  <details class="card" open data-k="buy plan tranches limit orders dca ladder 5000"><summary>Buy plan ($5,000)<span class="chip" id="chip-plan">–</span></summary><div class="cb">
+    <div class="kpis" id="plankpis"></div>
+    <div class="scroll"><table class="stack"><thead><tr><th>Tranche</th><th class="num">Amount</th><th>Rule</th><th>Status</th></tr></thead><tbody id="plantbl"></tbody></table></div>
+  </div></details>
+  <details class="card" open data-k="bottom signals checklist capitulation"><summary>Bottom-signal checklist<span class="chip" id="chip-bottom">–</span></summary><div class="cb"><p class="mute" style="margin-top:0">Conditions that showed up near past cycle lows. More checks = closer to the kind of conditions bottoms form in; it never times the exact low.</p><div id="bottomlist"></div></div></details>
+  <details class="card" open data-k="trend change confirmation reversal checklist"><summary>Trend-change confirmations<span class="chip" id="chip-conf">–</span></summary><div class="cb"><p class="mute" style="margin-top:0">What would say the downtrend is turning. These come after a bottom, not before it.</p><div id="conflist"></div></div></details>
+  <details class="card" data-k="notes journal"><summary>My notes</summary><div class="cb"><textarea id="notes" style="width:100%;min-height:160px;padding:10px" placeholder="Trade journal, reasons, rules. Saved in this browser only."></textarea></div></details>
 </section>
+
+<section class="panel" id="p-guide" hidden>
+  <h2>Guide</h2>
+  <p class="mute">What each marker means and how to read it. Search finds these too.</p>
+  <details class="card" open data-k="guide derivatives liquidations funding open interest options dvol"><summary>Derivatives markers</summary><div class="cb"><dl class="glossary">
+    <dt>Liquidations</dt><dd>Leveraged positions closed by force. Long liquidations are forced sells and can cascade: each one pushes price into the next. A burst of long liquidations followed by calm often marks a local low.</dd>
+    <dt>Funding rate</dt><dd>What longs pay shorts (positive) or shorts pay longs (negative) on perpetual futures, shown per year. High positive = crowded longs at risk; negative during a crash = shorts crowded, fuel for a squeeze up.</dd>
+    <dt>Open interest</dt><dd>Total open futures positions. Rising OI with falling price means new shorts piling in; falling OI means positions closing (a flush).</dd>
+    <dt>Put/call ratio</dt><dd>Open put options ÷ open call options on Deribit. Above 1 = traders paying for crash protection, typical near fear peaks.</dd>
+    <dt>DVOL</dt><dd>Deribit's implied-volatility index, the crypto "VIX". Spikes above ~80 come with panics; a falling DVOL as price stabilises is a calming sign.</dd>
+  </dl></div></details>
+  <details class="card" data-k="guide technicals fibonacci moving average rsi macd bollinger mayer pi cycle 200 week"><summary>Technical markers</summary><div class="cb"><dl class="glossary">
+    <dt>Fibonacci retracements</dt><dd>Ratios of the move from cycle high to cycle low (23.6%, 38.2%, 50%, 61.8%, 78.6%) where bounces often stall. Extensions below 0% are targets if the low breaks. Levels depend on which swing you measure.</dd>
+    <dt>50/100/200-day moving averages</dt><dd>Average close over that many days. Price below all three is a downtrend; the 50 below the 200 is a "death cross". Reclaiming the 50-day is the first repair step.</dd>
+    <dt>200-week moving average</dt><dd>The four-year average price. Past bear markets bottomed at or below it; long stays under it are rare.</dd>
+    <dt>Bull-market support band</dt><dd>The 20-week SMA and 21-week EMA. In bull markets price holds above it; reclaiming it after a bear market has marked trend changes.</dd>
+    <dt>RSI (14)</dt><dd>Momentum from 0 to 100. Below 30 is oversold. Weekly RSI under 30 has been rare and has lined up with cycle lows.</dd>
+    <dt>MACD</dt><dd>Difference between 12- and 26-day trend lines, with a 9-day signal. A cross above the signal after a long fall is an early momentum turn.</dd>
+    <dt>Bollinger %B</dt><dd>Where price sits within a 20-day band two standard deviations wide. Below 0 = outside the lower band, stretched.</dd>
+    <dt>Mayer Multiple</dt><dd>Price ÷ 200-day average. Under 0.8 has been historically cheap; under 0.6 has only happened near major lows.</dd>
+    <dt>Pi Cycle</dt><dd>111-day average ÷ (2 × 350-day average). When it crosses 1 from below it has marked cycle tops; far below 1 means nowhere near a top.</dd>
+  </dl></div></details>
+  <details class="card" data-k="guide on-chain flow exchange whale realized price hash ribbon coinbase premium stablecoin dominance volume"><summary>Flow and on-chain markers</summary><div class="cb"><dl class="glossary">
+    <dt>Order book imbalance</dt><dd>Bids minus asks resting within 2% of price, as a share of both. Negative = more sell orders waiting; it can flip in seconds, so read it as a mood, not a wall.</dd>
+    <dt>Volume spikes and taker sells</dt><dd>Hours far above normal volume. Spikes on red candles with taker sells above ~55% are panic selling; spikes on green candles are dip-buying.</dd>
+    <dt>Coinbase premium</dt><dd>US price vs offshore price. A persistent negative premium means US investors (and ETFs) are net sellers.</dd>
+    <dt>Exchange flows</dt><dd>Coins moving onto exchanges are usually headed for sale; off exchanges, into storage. Exchanges also shuffle coins between their own wallets, which the page labels "Rotated".</dd>
+    <dt>Whale ledger</dt><dd>Balance changes of the biggest wallets each block. A government or long-dormant wallet moving is a headline risk; exchange wallets move constantly.</dd>
+    <dt>Realized price</dt><dd>The average price every coin last moved at, the market-wide cost basis (Glassnode). Trading below it means the average holder is at a loss, which has happened only near cycle lows.</dd>
+    <dt>Hash ribbon</dt><dd>30-day vs 60-day average hashrate. Under 1 means miners are switching off, and usually selling coins to pay bills. Crossing back above 1 has marked the end of miner capitulation.</dd>
+    <dt>Stablecoin supply</dt><dd>Dollars parked in USDT, USDC and others: buying power on the sidelines. Growing supply during a crash means cash is waiting to come in.</dd>
+    <dt>BTC dominance</dt><dd>Bitcoin's share of total crypto value. It usually rises in fear as money leaves smaller coins first.</dd>
+    <dt>Fear &amp; Greed</dt><dd>A 0–100 mood index. Single digits are rare and have come near local lows, but the mood can stay there for weeks.</dd>
+  </dl></div></details>
+  <details class="card" data-k="guide score how it works weights"><summary>How the score works</summary><div class="cb"><p style="margin-top:0">Each component is scaled 0–100 and weighted: liquidations and exchange flow 20% each, leverage and whales 15%, order books, spot selling, miners and treasuries 10% each. Components with no data are left out and the rest re-weighted. The weights are judgment calls, not back-tested; treat the score as a pressure gauge, not a buy or sell signal.</p></div></details>
+</section>
+
+</main>
+</div>
 
 <script>
+
 {
 /* ---------- config ---------- */
 const COINS=['BTC','ETH','SOL'];
@@ -216,7 +347,7 @@ function sock(name,group,url,{open,msg,ping,pingMs=20000}){
   ws.onerror=()=>{try{ws.close()}catch(e){}}};
  go();return{send:o=>{try{ws&&ws.readyState===1&&ws.send(JSON.stringify(o))}catch(e){}}};
 }
-function renderFeeds(){for(const[g,el]of[['liq','liqfeeds'],['book','bookfeeds'],['whale','whalefeeds'],['dex','dexfeeds']])$(el).innerHTML=Object.entries(S.feeds).filter(([,f])=>f.g===g).map(([n,f])=>`<span class="pill ${f.st}">${esc(n)}</span>`).join('')}
+function renderFeeds(){for(const[g,el]of[['liq','liqfeeds'],['book','bookfeeds'],['whale','whalefeeds'],['dex','dexfeeds'],['deriv','derivfeeds']])$(el).innerHTML=Object.entries(S.feeds).filter(([,f])=>f.g===g).map(([n,f])=>`<span class="pill ${f.st}">${esc(n)}</span>`).join('')}
 
 /* ---------- liquidations ---------- */
 function addLiq(ex,coin,side,qty,px,t){if(!COINS.includes(coin)||!(qty>0)||!(px>0))return;
@@ -382,7 +513,7 @@ function renderExchanges(){
  $('extbl').innerHTML=rows.map(r=>{const f=S.exflow[r.a];tb+=r.bal||0;if(f){tin+=f.in1;tout+=f.out1;t7+=f.n7;tint+=f.int1||0}
   const win=f?(f.full?'all history':'back to '+ago(f.oldest).replace(' ago','')):'loading…';
   return`<tr><td><b>${esc(labelOf(r.a).l)}</b><br><code>${esc(short(r.a))}</code></td><td class="num">${fmt(r.bal,0)}</td><td class="num">${f?fmt(f.in1,1):'…'}</td><td class="num">${f?fmt(f.out1,1):'…'}</td><td class="num ${f&&f.n1>0?'s':f&&f.n1<0?'b':''}">${f?sgn(f.n1,1):'…'}</td><td class="num ${f&&f.n7>0?'s':f&&f.n7<0?'b':''}">${f?sgn(f.n7,0):'…'}</td><td class="num">${f&&f.int1?fmt(f.int1,0):f?'0':'…'}</td><td>${win}</td></tr>`}).join('')||'<tr><td colspan="8" class="mute">No exchange wallets labelled yet.</td></tr>';
- S.exNet=tin-tout;S.exBal=tb;
+ S.exNet=tin-tout;S.exBal=tb;S.exT7=t7;
  $('exkpis').innerHTML=[['Into exchanges, 24h',`<span class="${tin?'s':''}">${fmt(tin,0)} BTC</span>`],['Out of exchanges, 24h',`<span class="${tout?'b':''}">${fmt(tout,0)} BTC</span>`],
   ['Net 24h',`<span class="${tin-tout>0?'s':'b'}">${sgn(tin-tout,0)} BTC</span>`],['Net 7d',`<span class="${t7>0?'s':'b'}">${sgn(t7,0)} BTC</span>`],['Rotated to new exchange wallets, 24h',`${fmt(tint,0)} BTC`]].map(([k,v])=>`<div class="kpi"><b>${v}</b><span>${k}${k.startsWith('Net')?' · positive = inflow (bearish)':''}</span></div>`).join('');
 }
@@ -397,14 +528,14 @@ async function slow(){
  const t=async(n,f)=>{try{return await f()}catch(e){S.errs.add(n);return null}};
  const[p,f,pe,mi]=await Promise.all([t('price',async()=>(await j(MP+'/v1/prices')).USD),t('Fear & Greed',async()=>{const d=(await j('https://api.alternative.me/fng/?limit=1')).data[0];return{v:+d.value,c:d.value_classification}}),t('Hyperliquid',getPerp),t('hashrate',getMiners)]);
  if(p)S.price=p;S.fng=f;if(pe){const prev=store.get('bspw.oi',null);if(prev&&prev.v)pe.oiCh=(pe.oiBtc-prev.v)/prev.v*100;store.set('bspw.oi',{v:pe.oiBtc,t:Date.now()});S.perp=pe}if(mi)S.min=mi;
- $('refresh').disabled=false;$('refresh').textContent='Refresh slow data';renderScore();
+ $('refresh').disabled=false;$('refresh').textContent='Refresh';renderScore();
 }
-$('refresh').addEventListener('click',()=>{slow();for(const r of S.rich)r.dt=0;scanBalances('manual')});
+$('refresh').addEventListener('click',()=>{slow();loadDeriv();loadPremium();loadSentiment();Promise.all([loadChart(),loadWeekly()]).then(renderTech);for(const r of S.rich)r.dt=0;scanBalances('manual')});
 
 /* ---------- score ---------- */
 function renderScore(){
  const price=S.price||(S.mids&&S.mids.BTC),c=[];
- if(S.perp){let s=clamp((S.perp.fundYr+10)/50*100);if(S.perp.oiCh>5)s=clamp(s+20);c.push({k:'Leverage',w:15,s,det:`Funding ${fmt(S.perp.fundYr,1)}%/yr · open interest ${fmt(S.perp.oiBtc)} BTC${S.perp.oiCh!=null?` (${sgn(S.perp.oiCh,1)}% since last check)`:''}.`})}
+ if(S.perp||S.fundAvg!=null){const fy=S.fundAvg!=null?S.fundAvg:S.perp.fundYr;let s=clamp((fy+10)/50*100);if(S.perp&&S.perp.oiCh>5)s=clamp(s+20);c.push({k:'Leverage',w:15,s,det:`Average funding ${fmt(fy,1)}%/yr across exchanges${S.perp?` · Hyperliquid open interest ${fmt(S.perp.oiBtc)} BTC${S.perp.oiCh!=null?` (${sgn(S.perp.oiCh,1)}% since last check)`:''}`:''}.`})}
  const liveLiq=Object.entries(S.feeds).some(([,f])=>f.g==='liq'&&f.st==='ok');
  if(liveLiq){const h=liqStats('BTC',36e5);c.push({k:'Liquidations',w:20,s:clamp(h.L/50e6*100),det:`${usd(h.L)} of BTC longs force-sold in the last hour (${usd(h.Sh)} shorts).`})}
  if(S.mids&&S.imb&&S.imb.BTC!=null){c.push({k:'Order books',w:10,s:clamp(50-S.imb.BTC*1.5),det:`BTC books ${sgn(S.imb.BTC,0)}% imbalance within 2% (negative = sellers heavier).`})}
@@ -504,19 +635,237 @@ async function loadLlama(){try{const d=await j('https://api.llama.fi/overview/de
  $('dextbl').innerHTML=(d.protocols||[]).filter(p=>p.total24h&&(!p.category||p.category==='Dexs')).sort((a,b)=>b.total24h-a.total24h).slice(0,10).map(p=>`<tr><td>${esc(p.displayName||p.name)}</td><td class="num">${usd(p.total24h)}</td><td class="num ${p.change_1d<0?'s':'b'}">${p.change_1d==null?'–':sgn(p.change_1d,1)+'%'}</td></tr>`).join('');dirtyDex=true}catch(e){S.errs.add('DefiLlama')}}
 setInterval(renderDex,1000);
 
+
+/* ================= compartments, search, keys ================= */
+const PANELS=['overview','technicals','derivatives','flow','onchain','dex','sentiment','playbook','guide'];
+function showPanel(name){if(!PANELS.includes(name))name='overview';
+ for(const p of PANELS){const el=$('p-'+p);if(el)el.hidden=p!==name}
+ for(const a of document.querySelectorAll('#nav a'))a.setAttribute('aria-current',a.getAttribute('href')==='#'+name?'page':'false');
+ setTimeout(()=>{drawChart();renderBooks();renderHistory();drawFng()},30)}
+window.addEventListener('hashchange',()=>{if(!$('q').value)showPanel(location.hash.slice(1))});
+function runSearch(){const q=$('q').value.trim().toLowerCase(),m=$('main');
+ if(!q){m.classList.remove('searching');for(const c of document.querySelectorAll('details.card'))c.classList.remove('hidecard');showPanel(location.hash.slice(1));return}
+ m.classList.add('searching');for(const p of PANELS)$('p-'+p).hidden=false;
+ for(const c of document.querySelectorAll('details.card')){const hit=(c.dataset.k+' '+c.querySelector('summary').textContent+' '+c.textContent.slice(0,4000)).toLowerCase().includes(q);c.classList.toggle('hidecard',!hit);if(hit)c.open=true}}
+$('q').addEventListener('input',runSearch);
+document.addEventListener('keydown',e=>{const t=e.target.tagName;const typing=t==='INPUT'||t==='TEXTAREA';
+ if(e.key==='Escape'){if($('q').value){$('q').value='';runSearch()}if(typing)e.target.blur();return}
+ if(typing||e.metaKey||e.ctrlKey||e.altKey)return;
+ if(e.key==='/'){e.preventDefault();$('q').focus();return}
+ const n=+e.key;if(n>=1&&n<=9){location.hash=PANELS[n-1]}});
+const chip=(id,html)=>{const el=$('chip-'+id);if(el)el.innerHTML=html};
+
+/* ================= technicals: RSI, MACD, Bollinger, cycle markers ================= */
+function rsiOf(cl,n=14){if(cl.length<n+1)return null;let g=0,l=0;for(let i=1;i<=n;i++){const d=cl[i]-cl[i-1];d>0?g+=d:l-=d}g/=n;l/=n;
+ for(let i=n+1;i<cl.length;i++){const d=cl[i]-cl[i-1];g=(g*(n-1)+Math.max(d,0))/n;l=(l*(n-1)+Math.max(-d,0))/n}return l===0?100:100-100/(1+g/l)}
+function emaArr(a,n){const k=2/(n+1),o=[];let e=a[0];for(let i=0;i<a.length;i++){e=i===0?a[0]:a[i]*k+e*(1-k);o.push(e)}return o}
+const smaLast=(a,n)=>a.length<n?null:a.slice(-n).reduce((s,x)=>s+x,0)/n;
+const T={};
+async function loadWeekly(){try{const k=await j('https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1w&limit=1000');C.w=k.map(x=>({t:x[0],c:+x[4]}))}catch(e){C.w=[]}}
+function renderTech(){
+ if(!C.d.length)return;const cl=C.d.map(x=>x.c),px=cl[cl.length-1];
+ T.rsiD=rsiOf(cl);const e12=emaArr(cl,12),e26=emaArr(cl,26),macd=e12.map((v,i)=>v-e26[i]),sig=emaArr(macd,9);
+ T.macd=macd[macd.length-1];T.sig=sig[sig.length-1];T.hist=T.macd-T.sig;T.histPrev=macd[macd.length-2]-sig[sig.length-2];
+ const m20=smaLast(cl,20),sd=Math.sqrt(cl.slice(-20).reduce((s,x)=>s+(x-m20)**2,0)/20);T.pb=(px-(m20-2*sd))/(4*sd);T.bbLo=m20-2*sd;T.bbHi=m20+2*sd;
+ const m200=smaLast(cl,200),m111=smaLast(cl,111),m350=smaLast(cl,350);T.mayer=m200?px/m200:null;T.pi=m111&&m350?m111/(2*m350):null;
+ const atr=C.d.slice(-14).reduce((s,x,i,a)=>s+(x.h-x.l),0)/14;T.atrPct=atr/px*100;
+ const wc=(C.w||[]).map(x=>x.c);T.w200=smaLast(wc,200);T.w50=smaLast(wc,50);T.w20=smaLast(wc,20);T.w21e=wc.length?emaArr(wc,21).pop():null;T.rsiW=rsiOf(wc);
+ const cls=v=>v==null?'':v<30?'b':v>70?'s':'';
+ $('momkpis').innerHTML=[
+  ['Daily RSI (14)',T.rsiD==null?'–':`<span class="${cls(T.rsiD)}">${fmt(T.rsiD,1)}</span>`,T.rsiD<30?'oversold':T.rsiD>70?'overbought':'neutral'],
+  ['Weekly RSI (14)',T.rsiW==null?'–':`<span class="${cls(T.rsiW)}">${fmt(T.rsiW,1)}</span>`,T.rsiW<30?'oversold: rare, near past lows':'above 30'],
+  ['MACD vs signal',`<span class="${T.hist>0?'b':'s'}">${T.hist>0?'above':'below'}</span>`,`histogram ${sgn(T.hist,0)} · ${T.hist>T.histPrev?'improving':'worsening'}`],
+  ['Bollinger %B (20,2)',`<span class="${T.pb<0?'b':T.pb>1?'s':''}">${fmt(T.pb,2)}</span>`,`band $${fmt(T.bbLo)}–$${fmt(T.bbHi)}`],
+  ['Daily range (ATR 14)',`${fmt(T.atrPct,1)}%`,'average high-low swing']
+ ].map(([k,v,n])=>`<div class="kpi"><b>${v}</b><span>${k} · ${n}</span></div>`).join('');
+ chip('mom',`RSI ${fmt(T.rsiD,0)} · MACD ${T.hist>0?'up':'down'}`);
+ const rel=(m)=>m?`${sgn((px/m-1)*100,1)}%`:'–';
+ $('cyckpis').innerHTML=[
+  ['200-week MA',T.w200?`$${fmt(T.w200)}`:'–',`price ${rel(T.w200)}${T.w200&&px<T.w200?' · below':''}`],
+  ['Bull-market band',T.w20?`$${fmt(Math.min(T.w20,T.w21e))}–$${fmt(Math.max(T.w20,T.w21e))}`:'–',`20W SMA / 21W EMA · price ${rel(T.w20)}`],
+  ['50-week MA',T.w50?`$${fmt(T.w50)}`:'–',`price ${rel(T.w50)}`],
+  ['Mayer Multiple',T.mayer?`<span class="${T.mayer<0.8?'b':T.mayer>2.4?'s':''}">${fmt(T.mayer,2)}</span>`:'–',T.mayer<0.6?'under 0.6: only near major lows':T.mayer<0.8?'under 0.8: historically cheap':'normal range'],
+  ['Pi Cycle ratio',T.pi?fmt(T.pi,2):'–','1.0 = past cycle tops · far below = no top risk']
+ ].map(([k,v,n])=>`<div class="kpi"><b>${v}</b><span>${k} · ${n}</span></div>`).join('');
+ chip('cyc',`Mayer ${fmt(T.mayer,2)} · ${T.w200&&px<T.w200?'below':'above'} 200W`);
+ chip('chart',`$${fmt(px)} · ${C.d[C.d.length-1].m50&&C.d[C.d.length-1].m50<C.d[C.d.length-1].m200?'death cross':'golden cross'}`);
+ const near=C.fibs.slice().sort((a,b)=>Math.abs(a.p-px)-Math.abs(b.p-px))[0];chip('fib',near?`nearest ${near.n.split(' ')[0]} $${fmt(near.p)}`:'–');
+ renderRefs();
+}
+const REF_LEVELS=[
+ {n:'Cycle high (Binance)',p:()=>C.hi&&C.hi.p,src:'Binance candles'},
+ {n:'Glassnode band top',p:()=>59000,src:'Glassnode, Dec 1, 2026'},
+ {n:'Glassnode band bottom: weekly close below = bear case',p:()=>54000,src:'Glassnode, Dec 1, 2026'},
+ {n:'Realized price (market cost basis)',p:()=>53700,src:'Glassnode, late Nov 2026'},
+ {n:'200-week moving average',p:()=>T.w200,src:'computed live'},
+ {n:'Strategy average cost',p:()=>75424,src:'Strategy filing, Nov 29, 2026'},
+ {n:'TradingView 0.786 support idea',p:()=>39500,src:'TradingView idea, Dec 6, 2026 ($39K–$40K)'},
+ {n:'Cycle low so far',p:()=>C.lo&&C.lo.p,src:'Binance candles'}];
+function renderRefs(){const px=curPx();if(!px)return;const rows=REF_LEVELS.map(r=>({...r,v:r.p()})).filter(r=>r.v).sort((a,b)=>b.v-a.v);
+ $('reftbl').innerHTML=rows.map(r=>`<tr><td>${esc(r.n)}</td><td class="num">$${fmt(r.v)}</td><td class="num ${r.v>px?'b':'s'}">${sgn((r.v/px-1)*100,1)}%</td><td>${esc(r.src)}</td></tr>`).join('');
+ const below=rows.filter(r=>r.v<px)[0],above=rows.filter(r=>r.v>px).pop();chip('ref',`${above?'↑ $'+fmt(above.v):''} ${below?'↓ $'+fmt(below.v):''}`)}
+const curPx=()=>S.price||(S.mids&&S.mids.BTC)||(C.d.length?C.d[C.d.length-1].c:null);
+
+/* ================= derivatives: funding, OI, options ================= */
+S.fund={};
+const setFund=(ex,o)=>{S.fund[ex]=Object.assign(S.fund[ex]||{},o,{t:Date.now()})};
+sock('Binance funding','deriv','wss://fstream.binance.com/ws/btcusdt@markPrice@1s',{msg:d=>{if(d.e==='markPriceUpdate')setFund('Binance',{yr:+d.r*3*365*100})}});
+sock('Bybit tickers','deriv','wss://stream.bybit.com/v5/public/linear',{ping:'{"op":"ping"}',open:ws=>ws.send(JSON.stringify({op:'subscribe',args:['tickers.BTCUSDT']})),
+ msg:d=>{if(d.topic!=='tickers.BTCUSDT'||!d.data)return;const o={};if(d.data.fundingRate!=null)o.yr=+d.data.fundingRate*3*365*100;if(d.data.openInterest!=null)o.oi=+d.data.openInterest;setFund('Bybit',o)}});
+async function loadDeriv(){
+ const t=async(n,f)=>{try{await f();S.feeds[n]={g:'deriv',st:'ok'}}catch(e){S.feeds[n]={g:'deriv',st:'bad'}}};
+ await Promise.all([
+  t('OKX',async()=>{const[f,o]=await Promise.all([j('https://www.okx.com/api/v5/public/funding-rate?instId=BTC-USDT-SWAP'),j('https://www.okx.com/api/v5/public/open-interest?instType=SWAP&instId=BTC-USDT-SWAP')]);setFund('OKX',{yr:+f.data[0].fundingRate*3*365*100,oi:+o.data[0].oiCcy})}),
+  t('Deribit',async()=>{const[tk,op,dv]=await Promise.all([j('https://www.deribit.com/api/v2/public/ticker?instrument_name=BTC-PERPETUAL'),j('https://www.deribit.com/api/v2/public/get_book_summary_by_currency?currency=BTC&kind=option'),
+    j('https://www.deribit.com/api/v2/public/get_volatility_index_data?currency=BTC&resolution=3600&start_timestamp='+(Date.now()-7*864e5)+'&end_timestamp='+Date.now())]);
+   const r=tk.result;setFund('Deribit',{yr:+r.funding_8h*3*365*100,oi:+r.open_interest/(+r.mark_price||1)});
+   let P=0,Cc=0,pv=0,cv=0;for(const x of op.result){const put=x.instrument_name.endsWith('-P');put?(P+=x.open_interest,pv+=x.volume||0):(Cc+=x.open_interest,cv+=x.volume||0)}
+   const dd=dv.result.data;S.opt={pc:Cc?P/Cc:null,pcv:cv?pv/cv:null,putOi:P,callOi:Cc,dvol:dd.length?dd[dd.length-1][4]:null,dvol24:dd.length>24?dd[dd.length-25][4]:null,dvolMax:Math.max(...dd.map(x=>x[2]))}})]);
+ if(S.perp)setFund('Hyperliquid',{yr:S.perp.fundYr,oi:S.perp.oiBtc});
+ renderFeeds();renderDeriv();
+}
+function renderDeriv(){
+ const rows=Object.entries(S.fund).filter(([,f])=>Date.now()-f.t<10*60*1000);
+ const ys=rows.map(([,f])=>f.yr).filter(v=>v!=null&&!isNaN(v));S.fundAvg=ys.length?ys.reduce((a,b)=>a+b,0)/ys.length:null;
+ const oi=rows.reduce((s,[,f])=>s+(f.oi||0),0);S.oiTot=oi;
+ $('fundtbl').innerHTML=rows.length?rows.sort((a,b)=>(b[1].oi||0)-(a[1].oi||0)).map(([ex,f])=>`<tr><td>${esc(ex)}</td><td class="num ${f.yr>20?'s':f.yr<0?'b':''}">${f.yr==null?'–':sgn(f.yr,1)+'%'}</td><td class="num">${f.oi?fmt(f.oi,0)+' BTC':'–'}</td><td>${f.yr==null?'':f.yr>20?'longs crowded':f.yr<0?'shorts paying: squeeze fuel':'neutral'}</td></tr>`).join(''):'<tr><td colspan="4" class="mute">Loading…</td></tr>';
+ $('fundkpis').innerHTML=[['Average funding / yr',S.fundAvg==null?'–':`<span class="${S.fundAvg>20?'s':S.fundAvg<0?'b':''}">${sgn(S.fundAvg,1)}%</span>`],['Open interest, listed venues',oi?fmt(oi,0)+' BTC':'–'],['Open interest, USD',oi&&curPx()?usd(oi*curPx()):'–']].map(([k,v])=>`<div class="kpi"><b>${v}</b><span>${k}</span></div>`).join('');
+ chip('fund',S.fundAvg==null?'–':`avg ${sgn(S.fundAvg,1)}%/yr`);
+ const o=S.opt;if(o){$('optkpis').innerHTML=[['Put/call, open interest',`<span class="${o.pc>1?'w':''}">${fmt(o.pc,2)}</span>`,o.pc>1?'more puts: crash protection bought':'more calls'],['Put/call, volume 24h',fmt(o.pcv,2),'today\'s flow'],
+  ['DVOL (implied volatility)',`<span class="${o.dvol>80?'w':''}">${fmt(o.dvol,1)}</span>`,`24h ago ${fmt(o.dvol24,1)} · 7-day high ${fmt(o.dvolMax,1)}`]].map(([k,v,n])=>`<div class="kpi"><b>${v}</b><span>${k} · ${n}</span></div>`).join('');chip('opt',`P/C ${fmt(o.pc,2)} · DVOL ${fmt(o.dvol,0)}`)}
+}
+setInterval(renderDeriv,5000);
+
+/* ================= Coinbase premium ================= */
+async function loadPremium(){try{const[cbt,bn]=await Promise.all([j('https://api.exchange.coinbase.com/products/BTC-USD/ticker'),j('https://data-api.binance.vision/api/v3/ticker/price?symbol=BTCUSDT')]);
+ const c=+cbt.price,b=+bn.price,p=(c/b-1)*100;S.prem=p;S.premHist=store.get('bspw.prem',[]);S.premHist.push({t:Date.now(),p});S.premHist=S.premHist.filter(x=>x.t>Date.now()-864e5);store.set('bspw.prem',S.premHist);
+ const avg=S.premHist.reduce((s,x)=>s+x.p,0)/S.premHist.length;
+ $('premkpis').innerHTML=[['Premium now',`<span class="${p<-0.05?'s':p>0.05?'b':''}">${sgn(p,3)}%</span>`],['Coinbase / Binance',`$${fmt(c)} / $${fmt(b)}`],['Average while open (24h)',`${sgn(avg,3)}%`]].map(([k,v])=>`<div class="kpi"><b>${v}</b><span>${k}</span></div>`).join('');
+ chip('prem',`${sgn(p,3)}% ${p<-0.05?'US selling':p>0.05?'US buying':'flat'}`)}catch(e){chip('prem','unavailable')}}
+
+/* ================= miners panel ================= */
+async function loadMiners(){try{const f=await j(MP+'/v1/fees/recommended');S.fees=f}catch(e){}
+ const m=S.min;$('minerkpis').innerHTML=[['Hash ribbon (30d/60d)',m?`<span class="${m.ribbon<1?'s':'b'}">${fmt(m.ribbon,3)}</span>`:'–',m?(m.ribbon<1?'miners capitulating':'recovered'):''],['Next difficulty change',m&&m.next!=null?`${sgn(m.next,1)}%`:'–','negative = hashrate leaving'],
+  ['Fees (fast / hour)',S.fees?`${S.fees.fastestFee} / ${S.fees.hourFee} sat/vB`:'–','low = quiet network'],['Block height',S.height?fmt(S.height):'–','']].map(([k,v,n])=>`<div class="kpi"><b>${v}</b><span>${k}${n?' · '+n:''}</span></div>`).join('');
+ if(m)chip('miner',`ribbon ${fmt(m.ribbon,3)}${m.ribbon<1?' · stress':''}`)}
+
+/* ================= sentiment: F&G history, stables, dominance ================= */
+async function loadSentiment(){
+ try{const d=await j('https://api.alternative.me/fng/?limit=30');S.fngH=d.data.map(x=>({t:+x.timestamp*1000,v:+x.value})).reverse();chip('fng',`${S.fngH[S.fngH.length-1].v} today`);drawFng()}catch(e){}
+ try{const d=await j('https://stablecoins.llama.fi/stablecoins?includePrices=false');let now=0,wk=0,mo=0;for(const a of d.peggedAssets){if(a.pegType!=='peggedUSD')continue;now+=(a.circulating&&a.circulating.peggedUSD)||0;wk+=(a.circulatingPrevWeek&&a.circulatingPrevWeek.peggedUSD)||0;mo+=(a.circulatingPrevMonth&&a.circulatingPrevMonth.peggedUSD)||0}S.stab={now,wk,mo}}catch(e){}
+ try{const g=(await j('https://api.coingecko.com/api/v3/global')).data;S.glob={dom:g.market_cap_percentage.btc,mc:g.total_market_cap.usd,ch:g.market_cap_change_percentage_24h_usd}}catch(e){}
+ const st=S.stab,gl=S.glob;
+ $('stabkpis').innerHTML=[['Stablecoin supply',st?usd(st.now):'–'],['Change, 7 days',st&&st.wk?`<span class="${st.now>st.wk?'b':'s'}">${sgn((st.now/st.wk-1)*100,2)}%</span>`:'–'],['Change, 30 days',st&&st.mo?`<span class="${st.now>st.mo?'b':'s'}">${sgn((st.now/st.mo-1)*100,2)}%</span>`:'–'],
+  ['BTC dominance',gl?fmt(gl.dom,1)+'%':'–'],['Total crypto market cap',gl?`${usd(gl.mc)} <span>${sgn(gl.ch,1)}% 24h</span>`:'–']].map(([k,v])=>`<div class="kpi"><b>${v}</b><span>${k}</span></div>`).join('');
+ chip('stab',st&&st.wk?`stables ${sgn((st.now/st.wk-1)*100,1)}% wk`:'–')}
+const fsvg=$('fngsvg');
+function drawFng(){const h=S.fngH;const W=fsvg.clientWidth,H=fsvg.clientHeight;if(!h||!W)return;const x=i=>10+i*(W-20)/(h.length-1),y=v=>H-18-v/100*(H-28);
+ fsvg.innerHTML=`<rect x="0" y="${y(25)}" width="${W}" height="${y(0)-y(25)}" fill="var(--sell)" opacity=".08"/><line x1="0" x2="${W}" y1="${y(50)}" y2="${y(50)}" stroke="currentColor" opacity=".15"/>
+ <polyline points="${h.map((p,i)=>x(i).toFixed(1)+','+y(p.v).toFixed(1)).join(' ')}" fill="none" stroke="#2f9e64" stroke-width="2.5"/><circle cx="${x(h.length-1)}" cy="${y(h[h.length-1].v)}" r="4" fill="#2f9e64"/>
+ <text x="${W-6}" y="${y(h[h.length-1].v)-8}" text-anchor="end" font-size="12" fill="currentColor">${h[h.length-1].v}</text><text x="6" y="${H-4}" font-size="11" fill="currentColor" opacity=".7">30 days ago</text><text x="${W-6}" y="${H-4}" text-anchor="end" font-size="11" fill="currentColor" opacity=".7">today</text>`}
+const fngObs=new ResizeObserver(drawFng);fngObs.observe(fsvg);
+
+/* ================= playbook ================= */
+const PLAN={start:Date.UTC(2026,11,6),total:5000,now:{amt:1000,ref:44000},dca:{each:125,weeks:12},ladder:[{p:38000,amt:800},{p:32000,amt:850},{p:26000,amt:850}],reclaim:60000};
+function renderPlan(){
+ const px=curPx();if(!px||!C.d.length)return;const since=C.d.filter(x=>x.t>=PLAN.start-864e5),low=Math.min(...since.map(x=>x.l),px);
+ const weeks=Math.min(PLAN.dca.weeks,Math.floor((Date.now()-PLAN.start)/(7*864e5))+1),dcaDone=weeks*PLAN.dca.each;
+ const weeklyCloseAbove=(C.w||[]).slice(-2,-1).some(w=>w.c>PLAN.reclaim);
+ const rows=[[`Buy now`,PLAN.now.amt,`Market buy around $${fmt(PLAN.now.ref)}`,'Done on Dec 6 (if you placed it)'],
+  [`Weekly buy`,PLAN.dca.each*PLAN.dca.weeks,`$${PLAN.dca.each} every week for ${PLAN.dca.weeks} weeks`,`Week ${weeks} of ${PLAN.dca.weeks} · $${fmt(dcaDone)} in`],
+  ...PLAN.ladder.map(l=>[`Limit $${fmt(l.p)}`,l.amt,`Rests at $${fmt(l.p)}`,low<=l.p?'<span class="b">Price reached it: filled if placed</span>':`Waiting · ${fmt((px/l.p-1)*100,1)}% above`]),
+  ['Unused cash rule','–',`If ladder unfilled and a week closes above $${fmt(PLAN.reclaim)}, spread the rest over 8 weeks`,weeklyCloseAbove?'<span class="w">Triggered</span>':'Not triggered']];
+ $('plantbl').innerHTML=rows.map(r=>`<tr><td><b>${r[0]}</b></td><td class="num">${r[1]==='–'?'–':'$'+fmt(r[1])}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
+ const filled=PLAN.ladder.filter(l=>low<=l.p).reduce((s,l)=>s+l.amt,0),deployed=PLAN.now.amt+dcaDone+filled;
+ $('plankpis').innerHTML=[['Deployed (if placed)',`$${fmt(deployed)}`],['Cash left',`$${fmt(PLAN.total-deployed)}`],['Lowest price since start',`$${fmt(low)}`],['Next ladder order',(()=>{const n=PLAN.ladder.find(l=>low>l.p);return n?`$${fmt(n.p)} <span>${fmt((px/n.p-1)*100,1)}% away</span>`:'all reached'})()]].map(([k,v])=>`<div class="kpi"><b>${v}</b><span>${k}</span></div>`).join('');
+ chip('plan',`$${fmt(deployed)} of $${fmt(PLAN.total)} deployed`);
+ for(const l of PLAN.ladder)if(low<=l.p)addAlert('plan'+l.p,`Price reached your $${fmt(l.p)} limit order level.`,'b',true);
+}
+function checks(){
+ const px=curPx(),o=S.opt||{},fng=S.fng?S.fng.v:(S.fngH?S.fngH[S.fngH.length-1].v:null),st=S.stab;
+ const B=[
+  ['Fear & Greed at 10 or below',fng==null?null:fng<=10,fng],
+  ['Price below realized price ($53.7K, Glassnode)',px?px<53700:null,px?'$'+fmt(px):null],
+  ['Record realized losses (Glassnode, Dec 4–5: $9B in two days)',true,'from research'],
+  ['Miners capitulating (hash ribbon under 1)',S.min?S.min.ribbon<1:null,S.min?fmt(S.min.ribbon,3):null],
+  ['Weekly RSI at 30 or below',T.rsiW==null?null:T.rsiW<=30,T.rsiW==null?null:fmt(T.rsiW,1)],
+  ['Mayer Multiple at 0.6 or below',T.mayer==null?null:T.mayer<=0.6,T.mayer==null?null:fmt(T.mayer,2)],
+  ['Price below the 200-week MA',T.w200&&px?px<T.w200:null,T.w200?'$'+fmt(T.w200):null],
+  ['Average funding negative (shorts paying)',S.fundAvg==null?null:S.fundAvg<0,S.fundAvg==null?null:sgn(S.fundAvg,1)+'%'],
+  ['Implied volatility panic (DVOL 80+ this week)',o.dvolMax==null?null:o.dvolMax>=80,o.dvolMax==null?null:fmt(o.dvolMax,0)],
+  ['Options put/call above 1',o.pc==null?null:o.pc>1,o.pc==null?null:fmt(o.pc,2)]];
+ const lastW=(C.w||[]).slice(-2,-1)[0],lastD=C.d.length?C.d[C.d.length-2]:null;
+ const K=[
+  ['Weekly close back above $54K (Glassnode band)',lastW?lastW.c>54000:null,lastW?'last close $'+fmt(lastW.c):null],
+  ['Daily close above the 50-day MA',lastD&&lastD.m50?lastD.c>lastD.m50:null,lastD&&lastD.m50?'$'+fmt(lastD.m50):null],
+  ['Hash ribbon back above 1',S.min?S.min.ribbon>=1:null,S.min?fmt(S.min.ribbon,3):null],
+  ['MACD above its signal line',T.hist==null?null:T.hist>0,T.hist==null?null:sgn(T.hist,0)],
+  ['Binance buyers ahead over 24h (taker sells under 48%)',S.sell24==null?null:S.sell24<48,S.sell24==null?null:fmt(S.sell24,1)+'% sells'],
+  ['Coinbase premium positive (US buying)',S.prem==null?null:S.prem>0,S.prem==null?null:sgn(S.prem,3)+'%'],
+  ['Stablecoin supply growing week over week',st&&st.wk?st.now>st.wk:null,st&&st.wk?sgn((st.now/st.wk-1)*100,2)+'%':null],
+  ['Tracked exchange wallets net outflow over 7 days',S.exT7==null?null:S.exT7<0,S.exT7==null?null:sgn(S.exT7,0)+' BTC']];
+ const draw=(list,el,ch,lab)=>{const yes=list.filter(x=>x[1]===true).length,known=list.filter(x=>x[1]!=null).length;
+  $(el).innerHTML=list.map(([t,ok,v])=>`<div class="check"><span class="mk ${ok?'b':ok===false?'mute':''}">${ok?'✓':ok===false?'–':'…'}</span><span>${esc(t)}</span><span class="v">${v==null?'':esc(v)}</span></div>`).join('');
+  chip(ch,`${yes} of ${list.length}${known<list.length?' (loading)':''}`);return yes};
+ S.bottomN=draw(B,'bottomlist','bottom');S.confN=draw(K,'conflist','conf');
+}
+
+/* ================= alerts ================= */
+S.alerts=store.get('bspw.alerts',[]);let notifOn=store.get('bspw.notif',false);
+function addAlert(key,text,cls,quiet){const hourKey=key+'|'+new Date().toISOString().slice(0,13);if(S.alerts.some(a=>a.k===hourKey||(quiet&&a.k.startsWith(key+'|'))))return;
+ S.alerts.unshift({k:hourKey,t:Date.now(),text,cls});S.alerts=S.alerts.slice(0,200);store.set('bspw.alerts',S.alerts);renderAlerts();
+ if(notifOn&&'Notification'in window&&Notification.permission==='granted'){try{new Notification('BTC watch',{body:text})}catch(e){}}}
+function renderAlerts(){const day=S.alerts.filter(a=>a.t>Date.now()-864e5);chip('alerts',`${day.length} today`);
+ $('alerts').innerHTML=S.alerts.length?S.alerts.slice(0,40).map(a=>`<div class="alert"><span class="mute">${new Date(a.t).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</span><span class="${a.cls||''}">${esc(a.text)}</span></div>`).join(''):'<p class="mute">No alerts yet.</p>'}
+let lastPx=null;
+function scanAlerts(){
+ const m5=liqStats('BTC',3e5);if(m5.L>5e6)addAlert('casc',`Liquidation cascade: ${usd(m5.L)} of BTC longs force-sold in 5 minutes.`,'s');
+ const big=S.liqs.find(x=>x.t>Date.now()-6e4&&x.usd>=1e6);if(big)addAlert('bigliq'+big.t,`${usd(big.usd)} ${big.coin} ${big.side} liquidated on ${big.ex}.`,big.side==='long'?'s':'b');
+ for(const e of S.ledger.filter(e=>e.t>Date.now()-36e5&&Math.abs(e.d)>=1000)){const t=typeOf(e.a),l=labelOf(e.a);addAlert('led'+e.a+e.t,`${l?l.l:short(e.a)} ${e.d<0?'sent':'received'} ${fmt(Math.abs(e.d),0)} BTC${t==='government'?' (government wallet)':''}.`,t==='government'||t==='dormant'?'s':'')}
+ for(const b of (S.spikes||[]).filter(b=>b.t>Date.now()-2*36e5&&b.mult>=8))addAlert('spk'+b.ex+b.t,`${b.ex} volume spike ${fmt(b.mult,1)}× normal, price ${sgn((b.c/b.o-1)*100,2)}%.`,b.c<b.o?'s':'b');
+ const hw=S.dex.find(x=>x.t>Date.now()-6e4&&x.usd>=5e6);if(hw)addAlert('hl'+hw.t,`Hyperliquid whale ${hw.side}: ${usd(hw.usd)} ${hw.coin}.`,hw.side==='sell'?'s':'b');
+ if(S.fundAvg!=null&&S.fundAvg<0)addAlert('fneg','Average funding turned negative: shorts are paying longs.','b',true);
+ const px=curPx();if(px&&lastPx){const lv=[...REF_LEVELS.map(r=>({n:r.n,v:r.p()})),...(C.fibs||[]).map(f=>({n:'Fib '+f.n,v:f.p}))].filter(x=>x.v);
+  for(const l of lv){if(lastPx<l.v&&px>=l.v)addAlert('up'+l.n,`Price crossed above ${l.n} ($${fmt(l.v)}).`,'b');if(lastPx>l.v&&px<=l.v)addAlert('dn'+l.n,`Price fell below ${l.n} ($${fmt(l.v)}).`,'s')}}
+ if(px)lastPx=px;
+}
+$('notif').addEventListener('click',async()=>{if(!notifOn&&'Notification'in window&&Notification.permission!=='granted'){try{await Notification.requestPermission()}catch(e){}}
+ notifOn=!notifOn&&('Notification'in window)&&Notification.permission==='granted';store.set('bspw.notif',notifOn);paintNotif()});
+function paintNotif(){$('notif').textContent='Alerts: '+(notifOn?'on':'off');$('notif').setAttribute('aria-pressed',notifOn)}
+paintNotif();
+
+/* ================= overview + header ================= */
+function renderOverview(){const px=curPx(),h=liqStats('BTC',36e5);
+ $('hdrprice').textContent=px?'$'+fmt(px):'–';$('hdrscore').textContent='score '+(S.score==null?'–':S.score);chip('score',S.score==null?'–':S.score+' · '+$('verdict').textContent.split(':')[0]);
+ $('ovkpis').innerHTML=[
+  ['BTC price',px?'$'+fmt(px):'–','#technicals'],['Bottom signals',S.bottomN==null?'–':`${S.bottomN} of 10`,'#playbook'],['Trend confirmations',S.confN==null?'–':`${S.confN} of 8`,'#playbook'],
+  ['Longs liquidated, 1h',`<span class="s">${usd(h.L)}</span>`,'#derivatives'],['Avg funding / yr',S.fundAvg==null?'–':sgn(S.fundAvg,1)+'%','#derivatives'],
+  ['Binance taker sells 24h',S.sell24==null?'–':fmt(S.sell24,1)+'%','#flow'],['Coinbase premium',S.prem==null?'–':sgn(S.prem,3)+'%','#flow'],
+  ['Exchange net 24h',S.exNet==null?'–':sgn(S.exNet,0)+' BTC','#onchain'],['Fear & Greed',S.fng?S.fng.v:'–','#sentiment']
+ ].map(([k,v,href])=>`<a class="kpi" href="${href}" style="color:inherit;text-decoration:none"><b>${v}</b><span>${k} →</span></a>`).join('');
+ const lq=liqStats(S.coin,36e5);chip('liq',`${S.coin} longs ${usd(lq.L)} · shorts ${usd(lq.Sh)} 1h`);
+ if(S.imb&&S.imb[S.coin]!=null)chip('book',`${S.coin} ${sgn(S.imb[S.coin],0)}% at 2%`);
+ if(S.spikes)chip('spike',`${S.spikes.filter(b=>b.t>=Date.now()-864e5).length} in 24h · sells ${fmt(S.sell24,0)}%`);
+ chip('whale',`${S.ledger.filter(e=>e.t>Date.now()-864e5).length} moves 24h`);if(S.exNet!=null)chip('ex',`net ${sgn(S.exNet,0)} BTC 24h`);
+ const d=S.dex.filter(x=>x.t>Date.now()-36e5&&x.coin==='BTC');chip('dex',`${d.length} BTC whale trades 1h`);
+ for(const c of document.querySelectorAll('[data-ctx]'))c.dataset.coin=S.coin;
+}
+setInterval(()=>{renderOverview();checks();renderPlan();scanAlerts();renderRefs()},3000);
+$('notes').value=store.get('bspw.notes','');$('notes').addEventListener('input',()=>store.set('bspw.notes',$('notes').value));
+
 /* ---------- snapshot to paste into Claude ---------- */
 function snapshot(){
  const r=(x,d=0)=>x==null||isNaN(x)?null:+(+x).toFixed(d),since=Date.now()-864e5,coin=c=>{const h=liqStats(c,36e5),d=liqStats(c,864e5);return{longs_1h_usd:r(h.L),shorts_1h_usd:r(h.Sh),longs_24h_seen_usd:r(d.L),shorts_24h_seen_usd:r(d.Sh)}};
  return JSON.stringify({taken:new Date().toString(),btc_price:r(S.price||(S.mids&&S.mids.BTC)),score:S.score,components:(S.comps||[]).map(x=>({name:x.k,score:r(x.s),detail:x.det.replace(/<[^>]+>/g,'')})),
   feeds:Object.fromEntries(Object.entries(S.feeds).map(([k,v])=>[k,v.st])),
   liquidations:Object.fromEntries(COINS.map(c=>[c,coin(c)])),
-  order_book_imbalance_2pct:S.imb||null,chart:C.d.length?{close:r(C.d[C.d.length-1].c),ma50:r(C.d[C.d.length-1].m50),ma100:r(C.d[C.d.length-1].m100),ma200:r(C.d[C.d.length-1].m200),cycle_high:C.hi,cycle_low:C.lo,fibs:C.fibs.map(f=>({level:f.n,price:r(f.p)}))}:null,volume_spikes_7d:(S.spikes||[]).slice(0,15).map(b=>({time:new Date(b.t).toISOString(),exchange:b.ex,x_normal:r(b.mult,1),btc:r(b.v),move_pct:r((b.c/b.o-1)*100,2),taker_sell_pct:b.sell==null?null:r(b.sell*100)})),binance_taker_sell_24h_pct:r(S.sell24,1),dex:{hyperliquid_btc_whale_net_1h_usd:r(S.dexNet),spot_dex_24h_usd:S.llama?r(S.llama.total24h):null},funding_pct_per_year:S.perp?r(S.perp.fundYr,2):null,open_interest_btc:S.perp?r(S.perp.oiBtc):null,hash_ribbon:S.min?r(S.min.ribbon,3):null,next_difficulty_pct:S.min?r(S.min.next,2):null,fear_greed:S.fng,
+  order_book_imbalance_2pct:S.imb||null,technicals:{rsi_daily:r(T.rsiD,1),rsi_weekly:r(T.rsiW,1),macd_hist:r(T.hist,0),bollinger_pctB:r(T.pb,2),mayer:r(T.mayer,2),pi_cycle:r(T.pi,2),ma200w:r(T.w200),band_20w_21w:[r(T.w20),r(T.w21e)]},funding_by_exchange_pct_yr:Object.fromEntries(Object.entries(S.fund||{}).map(([k,v])=>[k,{funding:r(v.yr,1),oi_btc:r(v.oi)}])),options:S.opt?{put_call_oi:r(S.opt.pc,2),put_call_volume:r(S.opt.pcv,2),dvol:r(S.opt.dvol,1),dvol_7d_high:r(S.opt.dvolMax,1)}:null,coinbase_premium_pct:r(S.prem,3),stablecoins:S.stab?{supply_usd:r(S.stab.now),chg_7d_pct:S.stab.wk?r((S.stab.now/S.stab.wk-1)*100,2):null}:null,btc_dominance:S.glob?r(S.glob.dom,1):null,bottom_signals:S.bottomN,trend_confirmations:S.confN,chart:C.d.length?{close:r(C.d[C.d.length-1].c),ma50:r(C.d[C.d.length-1].m50),ma100:r(C.d[C.d.length-1].m100),ma200:r(C.d[C.d.length-1].m200),cycle_high:C.hi,cycle_low:C.lo,fibs:C.fibs.map(f=>({level:f.n,price:r(f.p)}))}:null,volume_spikes_7d:(S.spikes||[]).slice(0,15).map(b=>({time:new Date(b.t).toISOString(),exchange:b.ex,x_normal:r(b.mult,1),btc:r(b.v),move_pct:r((b.c/b.o-1)*100,2),taker_sell_pct:b.sell==null?null:r(b.sell*100)})),binance_taker_sell_24h_pct:r(S.sell24,1),dex:{hyperliquid_btc_whale_net_1h_usd:r(S.dexNet),spot_dex_24h_usd:S.llama?r(S.llama.total24h):null},funding_pct_per_year:S.perp?r(S.perp.fundYr,2):null,open_interest_btc:S.perp?r(S.perp.oiBtc):null,hash_ribbon:S.min?r(S.min.ribbon,3):null,next_difficulty_pct:S.min?r(S.min.next,2):null,fear_greed:S.fng,
   exchanges:{net_24h_btc:r(S.exNet,1),tracked_balance_btc:r(S.exBal),wallets:S.rich.filter(x=>typeOf(x.a)==='exchange').map(x=>{const f=S.exflow[x.a]||{};return{label:labelOf(x.a).l,balance:r(x.bal),in_24h:r(f.in1,1),out_24h:r(f.out1,1),net_7d:r(f.n7,1),rotated_24h:r(f.int1,0)}})},
   ledger_24h:S.ledger.filter(e=>e.t>=since).slice(0,60).map(e=>({time:new Date(e.t).toISOString(),wallet:labelOf(e.a)?labelOf(e.a).l:e.a,type:typeOf(e.a),change_btc:r(e.d,2),status:e.st})),
   biggest_7d_movers:[...S.rich].filter(x=>x.net7).sort((a,b)=>Math.abs(b.net7)-Math.abs(a.net7)).slice(0,10).map(x=>({wallet:labelOf(x.a)?labelOf(x.a).l:x.a,type:typeOf(x.a),balance:r(x.bal),net_7d:r(x.net7,1)}))},null,1)}
 $('snap').addEventListener('click',async()=>{const t=snapshot(),b=$('snap'),o=$('snapout');
  try{await navigator.clipboard.writeText(t);b.textContent='Copied: paste it to Claude';o.hidden=true}catch(e){o.hidden=false;o.value=t;o.select();b.textContent='Select all and copy below'}
- setTimeout(()=>b.textContent='Copy snapshot for Claude',4000)});
+ setTimeout(()=>b.textContent='Copy for Claude',4000)});
 
 /* ---------- start ---------- */
 renderLedger();renderHistory();
@@ -524,8 +873,12 @@ setInterval(()=>{renderLiq();renderBooks()},1000);
 setInterval(renderScore,15000);
 setInterval(slow,5*60*1000);
 setInterval(()=>{if(!scanning&&(!S.lastScan||Date.now()-S.lastScan>15*60*1000))scanBalances('timer')},60000);
-slow();loadRich().then(()=>{trackAll();scanBalances('start')});loadChart();loadSpikes();loadLlama();setInterval(()=>{loadChart();loadSpikes();loadLlama()},10*60*1000);
+showPanel(location.hash.slice(1));renderAlerts();
+slow().then(()=>{loadMiners();loadDeriv()});loadRich().then(()=>{trackAll();scanBalances('start')});
+Promise.all([loadChart(),loadWeekly()]).then(renderTech);loadSpikes();loadLlama();loadPremium();loadSentiment();
+setInterval(()=>{Promise.all([loadChart(),loadWeekly()]).then(renderTech);loadSpikes();loadLlama();loadSentiment();loadMiners()},10*60*1000);setInterval(loadDeriv,60000);setInterval(loadPremium,30000);
 }
+
 </script>
 </body>
 </html>
