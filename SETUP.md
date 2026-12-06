@@ -1,0 +1,49 @@
+# Predict tab setup (Supabase)
+
+The Predict tab needs a free Supabase project for accounts, tokens and predictions. About 15 minutes, once.
+
+Tokens are play money only. They can't be cashed out, traded or redeemed for anything. Keep it that way unless a lawyer signs off.
+
+## 1. Create the project
+1. Sign up at https://supabase.com and click **New project**. Any name; pick the US East region.
+2. When it's ready, open **Project Settings → API** (or **Data API**). Copy:
+   - **Project URL** (looks like `https://abcd1234.supabase.co`)
+   - **anon / publishable key**
+   Send both to Claude. They are safe to put in a public page; the database rules protect the data.
+   Never share the **service_role / secret** key.
+
+## 2. Create the database
+1. Open **SQL Editor → New query**.
+2. Paste all of `supabase/schema.sql` and click **Run**. It is safe to run again later.
+
+## 3. Price updater
+1. Open **Edge Functions → Deploy a new function → Via Editor**. Name it `update-prices`.
+2. Paste `supabase/functions/update-prices/index.ts` and deploy.
+3. In the function's **Details / Settings**, turn **Verify JWT** off.
+4. Open **Edge Functions → Secrets** and add `CRON_SECRET` with any long random text.
+   Optional: add `COINGECKO_KEY` with a free CoinGecko demo key for steadier rate limits.
+5. Open **SQL Editor**, paste `supabase/cron.sql`, put in your project ref and the same `CRON_SECRET`, and Run.
+   Prices now update every minute and finished predictions settle by themselves.
+
+## 4. Logins
+1. **Authentication → URL Configuration**: set **Site URL** to the page address:
+   `https://raw.githack.com/Jclarksa00/btc-sell-pressure-watch/main/index.html`
+   and add the same address to **Redirect URLs**.
+2. **Authentication → Providers → Email** is on by default. New players confirm their email before logging in.
+
+## 5. Token packs (optional, later)
+Packs stay "coming soon" until this is done.
+1. In Stripe, create three Payment Links (Starter 1,000 / Trader 6,000 / Whale 15,000 tokens).
+2. Deploy `supabase/functions/stripe-webhook/index.ts` as `stripe-webhook` (Verify JWT off) with secrets
+   `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, and `PACK_TOKENS` such as `{"plink_abc":1000,"plink_def":6000,"plink_ghi":15000}`.
+3. In Stripe → Webhooks, point `checkout.session.completed` at `https://YOUR-PROJECT-REF.supabase.co/functions/v1/stripe-webhook`.
+4. Put the three Payment Link URLs into `PACKS` in `index.html`.
+Stripe restricts some game businesses: read its restricted-businesses list before switching packs on.
+
+## Game rules (enforced in the database)
+- New accounts start with 1,000 tokens.
+- Daily login bonus: 100 tokens, +20 per day of streak, up to 220.
+- Calls: up or down on any of the top 10 coins (stablecoins and wrapped coins excluded), for 1 hour or 24 hours, 10–100,000 tokens.
+- The entry price is the server's latest price when the call is placed; the exit price is the first server price at or after the close.
+- Right call pays 1.9× the stake. A move under 0.01% refunds the stake. If no price arrives within 30 minutes of the close, the stake is refunded.
+- Up to 25 open calls per player.

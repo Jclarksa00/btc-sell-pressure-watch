@@ -47,10 +47,11 @@ header.top h1{font-size:20px;margin:0;line-height:1.1}
 .hdrscore{background:#0b0b0b;color:var(--mint);border-radius:99px;padding:2px 12px;font-weight:700;white-space:nowrap}
 header.top .grow{flex:1}
 header.top button,header.top input{background:transparent;color:#0b0b0b;border-color:#0b0b0b}
+header.top button,header.top input{min-height:38px;padding:0 12px;font-size:15px}html{scroll-padding-top:calc(var(--hdr,64px) + 10px)}
 header.top button[aria-pressed=true]{background:#0b0b0b;color:var(--mint)}
 #q{width:min(260px,100%)}
 .shell{display:grid;grid-template-columns:230px minmax(0,1fr);align-items:start}
-nav.side{position:sticky;top:64px;max-height:calc(100vh - 64px);overflow:auto;border-right:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:2px}
+nav.side{position:sticky;top:var(--hdr,64px);max-height:calc(100vh - var(--hdr,64px));overflow:auto;border-right:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:2px}
 nav.side a{display:flex;justify-content:space-between;gap:8px;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;padding:10px 12px;border-radius:8px}
 nav.side a:hover{background:var(--soft)}nav.side a[aria-current=page]{background:var(--ink);color:var(--bg)}
 nav.side a small{font-weight:400;opacity:.65;font-size:12px}
@@ -99,12 +100,13 @@ details.card>summary .chip{margin-left:auto;font-size:13px;font-weight:600;backg
   <a href="#sentiment">Sentiment <small>7</small></a>
   <a href="#playbook">Playbook <small>8</small></a>
   <a href="#guide">Guide <small>9</small></a>
+  <a href="#predict">Predict <small>0</small></a>
 </nav>
 <main id="main">
 
 <section class="panel" id="p-overview">
   <h2>Overview</h2>
-  <p class="mute">The score, live alerts and the handful of numbers that matter most. Keys 1–9 switch compartments; / searches every card.</p>
+  <p class="mute">The score, live alerts and the handful of numbers that matter most. Keys 1–9 and 0 switch compartments; / searches every card.</p>
   <details class="card" open data-k="score gauge components verdict"><summary>Sell-pressure score<span class="chip" id="chip-score">–</span></summary><div class="cb">
     <div class="gauge"><div class="big" id="score">–</div><div><div class="verdict" id="verdict">Connecting to live feeds…</div><div id="stamp" style="font-size:14px;margin-top:4px"></div><div style="font-size:14px">0 = calm · 100 = heavy forced selling</div></div></div>
     <div class="comps" id="comps"></div>
@@ -278,9 +280,43 @@ details.card>summary .chip{margin-left:auto;font-size:13px;font-weight:600;backg
   <details class="card" data-k="guide score how it works weights"><summary>How the score works</summary><div class="cb"><p style="margin-top:0">Each component is scaled 0–100 and weighted: liquidations and exchange flow 20% each, leverage and whales 15%, order books, spot selling, miners and treasuries 10% each. Components with no data are left out and the rest re-weighted. The weights are judgment calls, not back-tested; treat the score as a pressure gauge, not a buy or sell signal.</p></div></details>
 </section>
 
+<style>
+.assetgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+button.asset{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px;min-height:0;font-weight:400;background:var(--soft);border-color:var(--line);color:var(--ink)}
+button.asset[aria-pressed=true]{outline:3px solid #2f9e64;outline-offset:-1px;background:var(--soft);color:var(--ink)}
+button.asset .sym{font-family:"Space Grotesk",system-ui,sans-serif;font-weight:700;font-size:20px}button.asset .nm{font-size:13px;color:var(--mute)}button.asset .px{font-weight:600;font-variant-numeric:tabular-nums}
+.crowd{display:block;width:100%;height:6px;border-radius:3px;background:var(--sell);overflow:hidden;margin-top:6px}.crowd i{display:block;height:100%;background:var(--buy)}
+.dirb.up[aria-pressed=true]{background:var(--buy);border-color:var(--buy);color:#fff}.dirb.dn[aria-pressed=true]{background:var(--sell);border-color:var(--sell);color:#fff}
+.authf{display:grid;gap:10px;max-width:380px}.authf label{display:grid;gap:4px;font-size:14px;font-weight:600}
+a.btnlink{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:600}
+button:disabled{opacity:.5;cursor:not-allowed}
+</style>
+<section class="panel" id="p-predict" hidden>
+  <h2>Predict</h2>
+  <p class="mute">Call up or down on the top 10 coins over 1 hour or 24 hours. A right call pays 1.9× your stake. Tokens are play money only: they can't be cashed out, traded or redeemed for anything.</p>
+  <div class="ctx" id="pm-setup" hidden></div>
+  <details class="card" open data-k="account login sign up log in password tokens daily bonus streak"><summary>Account<span class="chip" id="chip-acct">–</span></summary><div class="cb" id="pm-acct"></div></details>
+  <details class="card" open data-k="predict call up down top 10 coins stake prediction market"><summary>Make a call<span class="chip" id="chip-pm">–</span></summary><div class="cb"><div class="assetgrid" id="pm-assets"></div><div id="pm-form"></div></div></details>
+  <details class="card" open data-k="my predictions calls open results history"><summary>My calls<span class="chip" id="chip-mine">–</span></summary><div class="cb">
+    <h3>Open</h3><div class="scroll"><table class="stack"><thead><tr><th>Call</th><th class="num">Stake</th><th class="num">Entry</th><th class="num">Now</th><th>Right now</th><th class="num">Closes in</th></tr></thead><tbody id="pm-open"></tbody></table></div>
+    <h3 style="margin-top:16px">Finished</h3><div class="tall scroll"><table class="stack"><thead><tr><th>Placed</th><th>Call</th><th class="num">Entry → exit</th><th class="num">Stake</th><th>Result</th></tr></thead><tbody id="pm-past"></tbody></table></div>
+  </div></details>
+  <details class="card" open data-k="leaderboard rank top players win rate"><summary>Leaderboard<span class="chip" id="chip-lb">–</span></summary><div class="cb"><div class="scroll"><table><thead><tr><th class="num">#</th><th>Player</th><th class="num">Tokens</th><th class="num">Win rate</th><th class="num">Calls</th></tr></thead><tbody id="pm-lb"></tbody></table></div></div></details>
+  <details class="card" data-k="token packs buy shop purchase"><summary>Token packs</summary><div class="cb" id="pm-packs"></div></details>
+  <details class="card" data-k="rules how it works terms payout refund"><summary>Rules</summary><div class="cb"><ul>
+    <li>New accounts start with 1,000 tokens. Log in each day for a bonus: 100 tokens, +20 for each day of your streak, up to 220.</li>
+    <li>Pick a coin, up or down, 1 hour or 24 hours, and a stake of 10 to 100,000 tokens. Up to 25 open calls at a time.</li>
+    <li>The server locks the entry price when you place the call and reads the exit price at the close. Prices come from CoinGecko, updated every minute.</li>
+    <li>A right call pays 1.9× your stake. If the price moved less than 0.01%, your stake comes back. If no price arrives within 30 minutes of the close, your stake comes back.</li>
+    <li>The crowd bar shows how open calls on each coin lean, weighted by stake.</li>
+    <li>Tokens are play money for this game only. They can't be cashed out, sold, transferred or exchanged for anything of value. Nothing here is financial advice.</li>
+  </ul></div></details>
+</section>
+
 </main>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 
 {
@@ -637,7 +673,7 @@ setInterval(renderDex,1000);
 
 
 /* ================= compartments, search, keys ================= */
-const PANELS=['overview','technicals','derivatives','flow','onchain','dex','sentiment','playbook','guide'];
+const PANELS=['overview','technicals','derivatives','flow','onchain','dex','sentiment','playbook','guide','predict'];
 function showPanel(name){if(!PANELS.includes(name))name='overview';
  for(const p of PANELS){const el=$('p-'+p);if(el)el.hidden=p!==name}
  for(const a of document.querySelectorAll('#nav a'))a.setAttribute('aria-current',a.getAttribute('href')==='#'+name?'page':'false');
@@ -652,7 +688,8 @@ document.addEventListener('keydown',e=>{const t=e.target.tagName;const typing=t=
  if(e.key==='Escape'){if($('q').value){$('q').value='';runSearch()}if(typing)e.target.blur();return}
  if(typing||e.metaKey||e.ctrlKey||e.altKey)return;
  if(e.key==='/'){e.preventDefault();$('q').focus();return}
- const n=+e.key;if(n>=1&&n<=9){location.hash=PANELS[n-1]}});
+ if(e.key==='0'){location.hash='predict';return}const n=+e.key;if(n>=1&&n<=9){location.hash=PANELS[n-1]}});
+const hdrObs=new ResizeObserver(()=>{const h=document.querySelector('header.top');document.documentElement.style.setProperty('--hdr',(getComputedStyle(h).position==='sticky'?h.offsetHeight:0)+'px')});hdrObs.observe(document.querySelector('header.top'));
 const chip=(id,html)=>{const el=$('chip-'+id);if(el)el.innerHTML=html};
 
 /* ================= technicals: RSI, MACD, Bollinger, cycle markers ================= */
@@ -852,6 +889,114 @@ function renderOverview(){const px=curPx(),h=liqStats('BTC',36e5);
 }
 setInterval(()=>{renderOverview();checks();renderPlan();scanAlerts();renderRefs()},3000);
 $('notes').value=store.get('bspw.notes','');$('notes').addEventListener('input',()=>store.set('bspw.notes',$('notes').value));
+
+
+/* ================= Predict: play-money up/down game on Supabase ================= */
+const SUPA_URL='',SUPA_KEY='';/* filled in after Supabase setup (see SETUP.md); both are safe to publish */
+const PACKS=[{n:'Starter',t:1000,price:'$0.99',link:''},{n:'Trader',t:6000,price:'$4.99',link:''},{n:'Whale',t:15000,price:'$9.99',link:''}];
+const PM={sb:null,me:null,prof:null,assets:[],crowd:{},mine:[],lb:[],sym:null,dir:'up',stake:100,mins:60,msg:'',msgCls:'',amsg:'',amsgCls:'',mode:'login',acctKey:'',busy:false};
+const pmE=e=>(e&&(e.message||e.error_description||e.msg))||String(e);
+const pmSay=(m,c)=>{PM.msg=m;PM.msgCls=c||'';const el=$('pm-msg');if(el){el.textContent=m;el.className=c||''}};
+const pmASay=(m,c)=>{PM.amsg=m;PM.amsgCls=c||'';const el=$('pm-amsg');if(el){el.textContent=m;el.className=c||''}};
+const amsgHtml=()=>`<p id="pm-amsg" class="${PM.amsgCls}">${esc(PM.amsg)}</p>`;
+async function pmInit(){
+ if(!SUPA_URL||!SUPA_KEY){const n=$('pm-setup');n.hidden=false;n.innerHTML='<b>Not connected yet.</b> The game needs its database before anyone can sign up. The owner follows <a href="https://github.com/Jclarksa00/btc-sell-pressure-watch/blob/main/SETUP.md">SETUP.md</a> once.';renderPm();return}
+ if(!window.supabase){const n=$('pm-setup');n.hidden=false;n.textContent='The login library did not load. Check your connection and reload.';return}
+ PM.sb=window.supabase.createClient(SUPA_URL,SUPA_KEY);
+ const {data}=await PM.sb.auth.getSession();PM.me=data.session?data.session.user:null;
+ PM.sb.auth.onAuthStateChange((ev,s)=>{PM.me=s?s.user:null;if(ev==='PASSWORD_RECOVERY'){PM.mode='newpass';location.hash='predict'}if(ev==='SIGNED_IN')pmDaily();pmLoad()});
+ if(PM.me)pmDaily();pmLoad();setInterval(pmLoad,30000);
+}
+async function pmDaily(){if(!PM.sb||!PM.me)return;const {data,error}=await PM.sb.rpc('claim_daily');
+ if(!error&&data&&data.claimed){pmASay(`Daily login bonus: +${data.reward} tokens (day ${data.streak} of your streak).`,'b');addAlert('daily',`Daily login bonus: +${data.reward} tokens.`,'b')}pmLoad()}
+async function pmLoad(){const sb=PM.sb;if(!sb)return;
+ try{const[as,ps,cr,lb]=await Promise.all([sb.from('assets').select('symbol,name,rank').eq('active',true).order('rank'),sb.from('prices').select('symbol,price,change_24h,updated_at'),sb.rpc('get_crowd'),
+   sb.from('profiles').select('username,tokens,wins,losses').order('tokens',{ascending:false}).limit(25)]);
+  const pm=Object.fromEntries((ps.data||[]).map(p=>[p.symbol,p]));PM.prices=pm;
+  PM.assets=(as.data||[]).map(a=>({...a,...pm[a.symbol]})).filter(a=>a.price);
+  PM.crowd=Object.fromEntries((cr.data||[]).map(x=>[x.symbol,x]));PM.lb=lb.data||[];
+  if(!PM.sym||!PM.assets.some(a=>a.symbol===PM.sym))PM.sym=PM.assets[0]?PM.assets[0].symbol:null;
+  if(PM.me){const[p,m]=await Promise.all([sb.from('profiles').select('*').eq('id',PM.me.id).maybeSingle(),sb.from('predictions').select('*').order('created_at',{ascending:false}).limit(80)]);PM.prof=p.data;PM.mine=m.data||[]}
+  else{PM.prof=null;PM.mine=[]}
+ }catch(e){pmSay('Could not reach the game server: '+pmE(e),'s')}
+ renderPm();
+}
+const pmFmtP=p=>p==null?'–':'$'+fmt(p,p<1?4:p<100?2:0);
+function renderPm(){renderPmAcct();renderPmAssets();renderPmForm();renderPmMine();renderPmLb();renderPmPacks()}
+function renderPmAcct(){
+ const key=PM.me?'in'+(PM.prof?PM.prof.tokens+'|'+PM.prof.last_daily:''):'out'+PM.mode+(PM.sb?'':'x');
+ const box=$('pm-acct');if(key===PM.acctKey&&box.contains(document.activeElement))return;PM.acctKey=key;
+ if(!PM.sb){box.innerHTML='<p class="mute">Accounts open once the game is connected.</p>';chip('acct','not connected');return}
+ if(PM.me&&PM.mode!=='newpass'){const p=PM.prof;
+  const today=new Date().toISOString().slice(0,10),claimed=p&&p.last_daily===today;
+  box.innerHTML=`<div class="kpis"><div class="kpi"><b>${p?esc(p.username):'…'}</b><span>${esc(PM.me.email||'')}</span></div><div class="kpi"><b>${p?fmt(p.tokens):'…'}</b><span>tokens</span></div>
+   <div class="kpi"><b>${p?p.streak:0} day${p&&p.streak===1?'':'s'}</b><span>login streak</span></div><div class="kpi"><b>${p?`${p.wins}–${p.losses}`:'–'}</b><span>wins–losses</span></div></div>
+   <div class="actions"><button data-act="daily" ${claimed?'disabled':''}>${claimed?'Daily bonus claimed · back tomorrow (UTC)':'Claim daily bonus'}</button><button data-act="logout">Log out</button></div>${amsgHtml()}`;
+  chip('acct',p?`${esc(p.username)} · ${fmt(p.tokens)} tokens`:'…');return}
+ const m=PM.mode,title={login:'Log in',signup:'Create account',reset:'Reset password',newpass:'Set a new password'}[m];
+ box.innerHTML=`<form id="pm-auth" class="authf">
+  ${m==='signup'?'<label>Username<input name="username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+" autocomplete="username" title="3–20 letters, numbers or _"></label>':''}
+  ${m!=='newpass'?'<label>Email<input name="email" type="email" required autocomplete="email"></label>':''}
+  ${m!=='reset'?`<label>${m==='newpass'?'New password':'Password'}<input name="password" type="password" required minlength="8" autocomplete="${m==='login'?'current-password':'new-password'}"></label>`:''}
+  <button class="pri" type="submit">${title}</button></form>
+  <div class="actions" style="margin-top:8px">${m!=='login'?'<button data-act="mode" data-v="login">I have an account</button>':''}${m!=='signup'?'<button data-act="mode" data-v="signup">Create account</button>':''}${m==='login'?'<button data-act="mode" data-v="reset">Forgot password</button>':''}</div>
+  ${amsgHtml()}<p class="mute">${m==='signup'?'New accounts get 1,000 tokens, plus a daily bonus every day you log in. You confirm your email first.':'Log in to make calls and collect your daily bonus.'}</p>`;
+ chip('acct',m==='newpass'?'set new password':'logged out');
+}
+function renderPmAssets(){const g=$('pm-assets');
+ if(!PM.assets.length){g.innerHTML=`<p class="mute">${PM.sb?'Waiting for prices from the server…':'Prices appear once the game is connected.'}</p>`;chip('pm','–');return}
+ g.innerHTML=PM.assets.map(a=>{const c=PM.crowd[a.symbol],tot=c?(+c.up_stake)+(+c.down_stake):0,up=tot?Math.round(+c.up_stake/tot*100):null;
+  return`<button class="asset" data-act="asset" data-sym="${esc(a.symbol)}" aria-pressed="${a.symbol===PM.sym}"><span class="sym">${esc(a.symbol)}</span><span class="nm">${esc(a.name)}</span><span class="px">${pmFmtP(+a.price)}</span>
+   <span class="${a.change_24h<0?'s':'b'}" style="font-size:13px">${sgn(+a.change_24h,2)}% 24h</span><span class="crowd"><i style="width:${up==null?50:up}%"></i></span><span class="mute" style="font-size:12px">${up==null?'no open calls':`crowd ${up}% up`}</span></button>`}).join('');
+ const s=PM.assets.find(a=>a.symbol===PM.sym);chip('pm',s?`${s.symbol} ${pmFmtP(+s.price)}`:'–');
+}
+function renderPmForm(){const f=$('pm-form'),a=PM.assets.find(x=>x.symbol===PM.sym);
+ if(!a){f.innerHTML='';return}const t=PM.prof?PM.prof.tokens:0;
+ f.innerHTML=`<h3>${esc(a.name)} (${esc(a.symbol)}) at ${pmFmtP(+a.price)}</h3>
+  <div class="actions" role="group" aria-label="Direction"><button class="dirb up" data-act="dir" data-v="up" aria-pressed="${PM.dir==='up'}">▲ Up</button><button class="dirb dn" data-act="dir" data-v="down" aria-pressed="${PM.dir==='down'}">▼ Down</button>
+   <span style="width:12px"></span><button data-act="mins" data-v="60" aria-pressed="${PM.mins===60}">1 hour</button><button data-act="mins" data-v="1440" aria-pressed="${PM.mins===1440}">24 hours</button></div>
+  <div class="actions" style="margin-top:10px"><label style="display:flex;gap:8px;align-items:center">Stake <input id="pm-stake" type="number" min="10" max="100000" step="10" value="${PM.stake}" style="width:9em" inputmode="numeric"></label>
+   ${[10,50,100,500].map(v=>`<button data-act="stake" data-v="${v}">${v}</button>`).join('')}<button data-act="stake" data-v="half">½</button><button data-act="stake" data-v="max">Max</button></div>
+  <p id="pm-preview" style="margin:10px 0">${pmPreview()}</p>
+  <div class="actions"><button class="pri" data-act="place" ${!PM.me||PM.busy?'disabled':''}>${PM.me?`Call ${PM.dir==='up'?'up':'down'} on ${esc(a.symbol)}`:'Log in to make a call'}</button><span id="pm-msg" class="${PM.msgCls}">${esc(PM.msg)}</span></div>
+  ${PM.me?`<p class="mute">Balance ${fmt(t)} tokens. The entry price is locked by the server when you place the call.</p>`:''}`;
+ const st=$('pm-stake');st.addEventListener('input',()=>{PM.stake=Math.max(0,Math.floor(+st.value||0));$('pm-preview').innerHTML=pmPreview()});
+}
+const pmPreview=()=>`Right call pays <b>${fmt(Math.floor(PM.stake*1.9))}</b> tokens (stake ${fmt(PM.stake)} × 1.9). Settles in ${PM.mins===60?'1 hour':'24 hours'}.`;
+function pmOutcomeNow(r){const p=PM.prices&&PM.prices[r.symbol];if(!p)return null;const d=(+p.price/+r.entry_price-1);if(Math.abs(d)<0.0001)return'flat';return(r.direction==='up')===(d>0)?'winning':'losing'}
+function renderPmMine(){
+ const open=PM.mine.filter(r=>r.status==='open'),done=PM.mine.filter(r=>r.status!=='open');
+ chip('mine',PM.me?`${open.length} open`:'log in');
+ const left=r=>{const s=Math.max(0,(new Date(r.resolve_at)-Date.now())/1000);return s<=0?'settling…':s>=3600?`${Math.floor(s/3600)}h ${Math.floor(s%3600/60)}m`:`${Math.floor(s/60)}m ${Math.floor(s%60)}s`};
+ $('pm-open').innerHTML=open.length?open.map(r=>{const o=pmOutcomeNow(r),p=PM.prices&&PM.prices[r.symbol];return`<tr><td><b>${esc(r.symbol)}</b> <span class="${r.direction==='up'?'b':'s'}">${r.direction==='up'?'▲ up':'▼ down'}</span></td><td class="num">${fmt(r.stake)}</td><td class="num">${pmFmtP(+r.entry_price)}</td><td class="num">${p?pmFmtP(+p.price):'–'}</td><td class="${o==='winning'?'b':o==='losing'?'s':''}">${o||'–'}</td><td class="num">${left(r)}</td></tr>`}).join(''):`<tr><td colspan="6" class="mute">${PM.me?'No open calls.':'Log in to see your calls.'}</td></tr>`;
+ const lab={won:'Won',lost:'Lost',push:'Refund (flat)',void:'Refund (no price)'};
+ $('pm-past').innerHTML=done.length?done.slice(0,40).map(r=>`<tr><td>${new Date(r.created_at).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</td><td><b>${esc(r.symbol)}</b> ${r.direction==='up'?'▲':'▼'} · ${r.duration_min===60?'1h':'24h'}</td><td class="num">${pmFmtP(+r.entry_price)} → ${pmFmtP(+r.exit_price)}</td><td class="num">${fmt(r.stake)}</td><td class="${r.status==='won'?'b':r.status==='lost'?'s':''}">${lab[r.status]||r.status}${r.payout?` +${fmt(r.payout)}`:''}</td></tr>`).join(''):'<tr><td colspan="5" class="mute">Finished calls show here.</td></tr>';
+}
+function renderPmLb(){const me=PM.prof&&PM.prof.username;
+ $('pm-lb').innerHTML=PM.lb.length?PM.lb.map((p,i)=>{const n=p.wins+p.losses;return`<tr${p.username===me?' style="background:var(--soft)"':''}><td class="num">${i+1}</td><td><b>${esc(p.username)}</b></td><td class="num">${fmt(p.tokens)}</td><td class="num">${n?fmt(p.wins/n*100,0)+'%':'–'}</td><td class="num">${n}</td></tr>`}).join(''):'<tr><td colspan="5" class="mute">No players yet.</td></tr>';
+ const rank=me?PM.lb.findIndex(p=>p.username===me)+1:0;chip('lb',rank?`you're #${rank}`:`top ${PM.lb.length}`)}
+function renderPmPacks(){$('pm-packs').innerHTML=`<div class="kpis">${PACKS.map(p=>`<div class="kpi"><b>${fmt(p.t)} tokens</b><span>${p.n} pack · ${p.price}</span><div style="margin-top:8px">${p.link&&PM.me?`<a class="pri btnlink" href="${esc(p.link)}?client_reference_id=${encodeURIComponent(PM.me.id)}&prefilled_email=${encodeURIComponent(PM.me.email||'')}">Buy</a>`:`<button disabled>${p.link?'Log in to buy':'Coming soon'}</button>`}</div></div>`).join('')}</div>
+ <p class="mute">Tokens are play money for this game only. They can't be cashed out, sold, transferred or exchanged for anything of value, and purchases are final.</p>`}
+document.getElementById('p-predict').addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const act=b.dataset.act,v=b.dataset.v;
+ if(act==='asset'){PM.sym=b.dataset.sym;pmSay('');renderPmAssets();renderPmForm()}
+ else if(act==='dir'){PM.dir=v;renderPmForm()}
+ else if(act==='mins'){PM.mins=+v;renderPmForm()}
+ else if(act==='stake'){const t=PM.prof?PM.prof.tokens:1000;PM.stake=v==='max'?Math.min(100000,t):v==='half'?Math.max(10,Math.floor(t/2)):+v;renderPmForm()}
+ else if(act==='mode'){PM.mode=v;PM.acctKey='';pmASay('');renderPmAcct()}
+ else if(act==='logout'){await PM.sb.auth.signOut();PM.mode='login';PM.acctKey='';pmASay('');pmSay('')}
+ else if(act==='daily'){await pmDaily()}
+ else if(act==='place'){if(PM.stake<10){pmSay('Minimum stake is 10 tokens.','s');return}PM.busy=true;renderPmForm();
+  const {data,error}=await PM.sb.rpc('place_prediction',{p_symbol:PM.sym,p_direction:PM.dir,p_stake:PM.stake,p_minutes:PM.mins});PM.busy=false;
+  if(error)pmSay(pmE(error),'s');else pmSay(`Call placed: ${PM.sym} ${PM.dir} at ${pmFmtP(+data.entry_price)}. Balance ${fmt(data.tokens)}.`,'b');await pmLoad()}});
+document.getElementById('p-predict').addEventListener('submit',async e=>{if(e.target.id!=='pm-auth')return;e.preventDefault();const f=new FormData(e.target),sb=PM.sb,back=location.href.split('#')[0]+'#predict';
+ try{if(PM.mode==='login'){const{error}=await sb.auth.signInWithPassword({email:f.get('email'),password:f.get('password')});if(error)throw error;pmASay('')}
+  else if(PM.mode==='signup'){const{data,error}=await sb.auth.signUp({email:f.get('email'),password:f.get('password'),options:{data:{username:f.get('username')},emailRedirectTo:back}});if(error)throw error;
+   if(!data.session){PM.mode='login';PM.acctKey='';pmASay('Check your email for a confirmation link, then log in here.','b');renderPmAcct()}}
+  else if(PM.mode==='reset'){const{error}=await sb.auth.resetPasswordForEmail(f.get('email'),{redirectTo:back});if(error)throw error;pmASay('If that email has an account, a reset link is on its way.','b')}
+  else if(PM.mode==='newpass'){const{error}=await sb.auth.updateUser({password:f.get('password')});if(error)throw error;PM.mode='login';PM.acctKey='';pmASay('Password updated.','b');pmLoad()}
+ }catch(err){pmASay(pmE(err),'s')}});
+setInterval(()=>{if(!$('p-predict').hidden)renderPmMine()},1000);
+pmInit();
 
 /* ---------- snapshot to paste into Claude ---------- */
 function snapshot(){
