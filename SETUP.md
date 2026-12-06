@@ -52,6 +52,7 @@ In **SQL Editor**, run these in order (each is safe to run again):
 3. `supabase/sponsors.sql`: sponsor slots with view and click counts.
 4. `supabase/avatars.sql`: player figures and cosmetic items (earned, given by admins, or sold). Then run `stats.sql` (next step) so the boards show figures.
 5. `supabase/stats.sql`: public player cards, season standings and all-time leaders (usernames and results only; open calls stay hidden until they lock).
+6. `supabase/cache.sql`: the database fetches the top-100 rich list once a day and shares it with every visitor; also counts visits (random browser id, no personal data) for the Admin traffic report.
 
 Season pot: `app_settings.survivor_seed_cents` (default 10000 = $100 per season). Minimum entrants for a payout: `survivor_min_entrants` (default 10).
 Sponsor ads and the season's extra prize are edited from the **Admin** card on the site.
@@ -64,3 +65,8 @@ Before the first payout, fill in the sponsor name and contact in `rules.html`.
 - The entry price is the server's latest price when the call is placed; the exit price is the first server price at or after the close.
 - Right call pays 1.9× the stake. A move under 0.01% refunds the stake. If no price arrives within 30 minutes of the close, the stake is refunded.
 - Up to 25 open calls per player.
+
+## Bot check on sign-up (Cloudflare Turnstile)
+1. In Cloudflare, add a Turnstile widget for `jclarksa00.github.io`; copy the site key and secret key.
+2. Put the site key in `TURNSTILE_KEY` in `src/app.js`, rebuild, push.
+3. Then in Supabase: Authentication > Attack Protection > enable CAPTCHA, provider Turnstile, paste the secret key. Doing step 3 before step 2 blocks every sign-in.

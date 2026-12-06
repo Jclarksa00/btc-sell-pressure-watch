@@ -277,9 +277,10 @@ details.card>summary .chip{margin-left:auto;font-size:13px;font-weight:600;backg
 
 <section class="panel" id="p-playbook" hidden>
   <h2>Playbook</h2>
-  <p class="mute">Your $5,000 staged-buy plan, checked against live prices, plus the bottom and trend-change checklists. The page can't see your exchange account: "Filled" means the price reached your order, not that it executed.</p>
-  <details class="card" open data-k="buy plan tranches limit orders dca ladder 5000"><summary>Buy plan ($5,000)<span class="chip" id="chip-plan">–</span></summary><div class="cb">
+  <p class="mute">A staged-buy planner checked against live prices (example numbers until you enter your own), plus the bottom and trend-change checklists. The page can't see your exchange account: "Filled" means the price reached your order, not that it executed.</p>
+  <details class="card" open data-k="buy plan tranches limit orders dca ladder 5000"><summary>Buy planner<span class="chip" id="chip-plan">–</span></summary><div class="cb">
     <div class="kpis" id="plankpis"></div>
+    <details style="margin:0 0 10px"><summary style="cursor:pointer;font-weight:600">Edit the plan</summary><div id="planedit" style="margin-top:8px"></div></details>
     <div class="scroll"><table class="stack"><thead><tr><th>Tranche</th><th class="num">Amount</th><th>Rule</th><th>Status</th></tr></thead><tbody id="plantbl"></tbody></table></div>
   </div></details>
   <details class="card" open data-k="bottom signals checklist capitulation"><summary>Bottom-signal checklist<span class="chip" id="chip-bottom">–</span></summary><div class="cb"><p class="mute" style="margin-top:0">Conditions that showed up near past cycle lows. More checks = closer to the kind of conditions bottoms form in; it never times the exact low.</p><div id="bottomlist"></div></div></details>
@@ -489,6 +490,8 @@ dialog#pcard::backdrop{background:rgba(0,0,0,.55)}
     <div class="actions" style="margin-bottom:8px"><input id="pm-adq" type="search" placeholder="Filter by username or email" style="flex:1"><button data-act="adminref">Refresh</button></div>
     <h3>Last Call season prize</h3><p class="mute" style="margin-top:0">Shown under the pot for the current season. Include the prize's approximate retail value (ARV).</p>
     <div class="adm"><input id="ad-sprize" placeholder="Extra prize, e.g. plus a week in Cancun (ARV $1,800)"><input id="ad-ssponsor" placeholder="Presenting sponsor, e.g. Sunset Travel Club"><button data-act="lcprize">Save season prize</button></div>
+    <h3 style="margin-top:16px">Visitors</h3><p class="mute" style="margin-top:0">Counted with a random id per browser: no names, no IP addresses. Use this for sponsor reports.</p>
+    <div class="actions"><button data-act="traffic" data-v="7">Last 7 days</button><button data-act="traffic" data-v="30">Last 30 days</button></div><div id="ad-traffic"></div>
     <h3 style="margin-top:16px">Give an item</h3><p class="mute" style="margin-top:0">For giveaways and sponsor drops. Items are cosmetic only.</p>
     <div class="adm"><input id="ad-giveuser" placeholder="Username"><select id="ad-giveitem"></select><button data-act="giveitem">Give item</button></div>
     <h3 style="margin-top:16px">Sponsor slots</h3><p class="mute" style="margin-top:0">Views and clicks are for the last 30 days. Every live ad shows a "Sponsored" label. Links must start with https://.</p>

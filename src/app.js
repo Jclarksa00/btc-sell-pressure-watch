@@ -29,7 +29,9 @@ const LABELS={
  '1FeexV6bAHb8ybZjqQMjJrcCrHGW9sb6uF':{l:'Dormant since 2011 (linked to Mt. Gox theft)',t:'dormant'}
 };
 const EXCH_RE=/binance|coinbase|bitfinex|kraken|okx|okex|robinhood|bybit|gemini|bitstamp|htx|huobi|kucoin|crypto\.com|upbit|bithumb|exchange/i;
-const MP='https://mempool.space/api';
+const MP='https://mempool.space/api',MPX=['https://mempool.space/api','https://mempool.emzy.de/api'],ESP=['https://mempool.space/api','https://blockstream.info/api'];
+/* try each mirror in turn: mempool.space rate-limits busy pages */
+async function jm(path){const list=path.startsWith('/v1/')?MPX:ESP;let err;for(const b of list){try{return await j(b+path)}catch(e){err=e}}throw err}
 
 /* ---------- helpers ---------- */
 const $=id=>document.getElementById(id);
@@ -46,7 +48,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function j(url,opt){const r=await fetch(url,{signal:AbortSignal.timeout?AbortSignal.timeout(20000):undefined,...(opt||{})});if(!r.ok)throw new Error(r.status);return r.json()}
 /* throttled mempool queue, ~2 requests a second, backs off on 429 */
 let qTail=Promise.resolve();
-function mp(path){const p=qTail.then(async()=>{for(let i=0;i<4;i++){const r=await fetch(MP+path);if(r.status===429){await sleep(4000*(i+1));continue}if(!r.ok)throw new Error(r.status);await sleep(450);return r.json()}throw new Error('rate limited')});qTail=p.catch(()=>{});return p}
+function mp(path){const p=qTail.then(async()=>{for(let i=0;i<3;i++){let r;try{r=await fetch(MP+path,{signal:AbortSignal.timeout(15000)})}catch(e){break}if(r.status===429){await sleep(3000*(i+1));continue}if(!r.ok)break;await sleep(450);return r.json()}return j('https://blockstream.info/api'+path)});qTail=p.catch(()=>{});return p}
 
 const S={coin:(c=>['BTC','ETH','SOL'].includes(c)?c:'BTC')(store.get('bspw.coin','BTC')),price:null,perp:null,min:null,fng:null,errs:new Set(),liqs:store.get('bspw.liqs',[]),feeds:{},books:{},rich:[],ledger:store.get('bspw.ledger',[]),exflow:{},labels:Object.assign({},LABELS,store.get('bspw.labels',{}))};
 const labelOf=a=>S.labels[a]||null;
@@ -159,10 +161,13 @@ function coinNote(){const n=$('coinnote');if(n)n.textContent=S.coin==='BTC'?'':`
 
 /* ---------- top 100 + ledger ---------- */
 async function loadRich(){
- const cache=store.get('bspw.rich',null);let list=null;
- if(cache&&Date.now()-cache.t<864e5)list=cache.list;
- else{try{const d=await j('https://api.blockchair.com/bitcoin/addresses?s=balance(desc)&limit=100');list=d.data.map(x=>x.address);store.set('bspw.rich',{t:Date.now(),list});S.feeds['Blockchair rich list']={g:'whale',st:'ok'}}
-  catch(e){S.feeds['Blockchair rich list']={g:'whale',st:'bad'};list=cache?cache.list:[]}}
+ const cache=store.get('bspw.rich',null);let list=null;const prevBal=store.get('bspw.bal',{});
+ try{const r=await j(`${SUPA_URL}/rest/v1/data_cache?key=eq.rich&select=value,updated_at`,{headers:{apikey:SUPA_KEY}});
+  if(r[0]&&r[0].value.length>=50){list=r[0].value.map(x=>x.a);for(const x of r[0].value)if(prevBal[x.a]==null)prevBal[x.a]=x.bal;store.set('bspw.bal',prevBal);store.set('bspw.rich',{t:Date.now(),list});S.feeds['Rich list (shared daily copy)']={g:'whale',st:'ok'}}}catch(e){}
+ if(!list&&cache&&Date.now()-cache.t<7*864e5)list=cache.list;
+ if(!list&&Date.now()-store.get('bspw.richfail',0)>6*36e5){try{const d=await j('https://api.blockchair.com/bitcoin/addresses?s=balance(desc)&limit=100');list=d.data.map(x=>x.address);store.set('bspw.rich',{t:Date.now(),list});S.feeds['Blockchair rich list']={g:'whale',st:'ok'}}
+  catch(e){store.set('bspw.richfail',Date.now());S.feeds['Blockchair rich list']={g:'whale',st:'bad'}}}
+ if(!list){try{list=await j('rich.json')}catch(e){list=cache?cache.list:[]}}
  const extra=store.get('bspw.extra',[]);const all=[...new Set([...list,...Object.keys(LABELS),...extra])];
  const prev=store.get('bspw.bal',{});
  S.rich=all.map(a=>({a,bal:prev[a]!=null?prev[a]:null,net7:null,last:null,top:list.includes(a)}));renderFeeds();renderRich();renderExchanges();
@@ -247,12 +252,12 @@ function renderExchanges(){
 /* ---------- slow data ---------- */
 async function getPerp(){const[meta,ctx]=await j('https://api.hyperliquid.xyz/info',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'metaAndAssetCtxs'})});
  const i=meta.universe.findIndex(u=>u.name==='BTC'),c=ctx[i];return{fundYr:+c.funding*24*365*100,oiBtc:+c.openInterest}}
-async function getMiners(){const d=await j(MP+'/v1/mining/hashrate/3m'),h=d.hashrates.map(x=>x.avgHashrate),sma=n=>h.slice(-n).reduce((a,b)=>a+b,0)/Math.min(n,h.length);
- const adj=await j(MP+'/v1/difficulty-adjustment').catch(()=>null);return{ribbon:sma(30)/sma(60),next:adj?adj.difficultyChange:null}}
+async function getMiners(){const d=await jm('/v1/mining/hashrate/3m'),h=d.hashrates.map(x=>x.avgHashrate),sma=n=>h.slice(-n).reduce((a,b)=>a+b,0)/Math.min(n,h.length);
+ const adj=await jm('/v1/difficulty-adjustment').catch(()=>null);return{ribbon:sma(30)/sma(60),next:adj?adj.difficultyChange:null}}
 async function slow(){
  $('refresh').disabled=true;$('refresh').textContent='Loading…';S.errs.clear();
  const t=async(n,f)=>{try{return await f()}catch(e){S.errs.add(n);return null}};
- const[p,f,pe,mi]=await Promise.all([t('price',async()=>(await j(MP+'/v1/prices')).USD),t('Fear & Greed',async()=>{const d=(await j('https://api.alternative.me/fng/?limit=1')).data[0];return{v:+d.value,c:d.value_classification}}),t('Hyperliquid',getPerp),t('hashrate',getMiners)]);
+ const[p,f,pe,mi]=await Promise.all([t('price',async()=>{try{return(await jm('/v1/prices')).USD}catch(e){return+(await j('https://api.coinbase.com/v2/prices/BTC-USD/spot')).data.amount}}),t('Fear & Greed',async()=>{const d=(await j('https://api.alternative.me/fng/?limit=1')).data[0];return{v:+d.value,c:d.value_classification}}),t('Hyperliquid',getPerp),t('hashrate',getMiners)]);
  if(p)S.price=p;S.fng=f;if(pe){const prev=store.get('bspw.oi',null);if(prev&&prev.v)pe.oiCh=(pe.oiBtc-prev.v)/prev.v*100;store.set('bspw.oi',{v:pe.oiBtc,t:Date.now()});S.perp=pe}if(mi)S.min=mi;
  $('refresh').disabled=false;$('refresh').textContent='Refresh';renderScore();
 }
@@ -376,9 +381,14 @@ setInterval(renderDex,1000);
 const WATCH=['overview','technicals','derivatives','flow','onchain','dex','sentiment','playbook','guide'],PANELS=[...WATCH,'play','leaders','free','me'];
 const ALIAS={predict:'play','':'play',watch:'overview'};let CUR='play';
 const TITLES={play:'Last Call · daily Bitcoin survivor · BTC Watch',free:'Free play · BTC Watch',leaders:'Leaders · Last Call · BTC Watch',me:'Account · BTC Watch'};
+function trackView(sec){try{let v=localStorage.getItem('bspw.vid');if(!v){v=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now());localStorage.setItem('bspw.vid',v)}
+ const day=new Date().toISOString().slice(0,10),k='bspw.tv.'+day,seen=JSON.parse(localStorage.getItem(k)||'[]');if(seen.includes(sec))return;seen.push(sec);localStorage.setItem(k,JSON.stringify(seen));
+ for(const x of Object.keys(localStorage))if(x.startsWith('bspw.tv.')&&x!==k)localStorage.removeItem(x);
+ const q=new URLSearchParams(location.search),ref=q.get('utm_source')||q.get('ref')&&'invite'||(document.referrer&&!document.referrer.includes(location.host)?new URL(document.referrer).host:null);
+ fetch(`${SUPA_URL}/rest/v1/rpc/track_view`,{method:'POST',headers:{apikey:SUPA_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_vid:v,p_section:sec,p_ref:ref}),keepalive:true}).catch(()=>{})}catch(e){}}
 function showPanel(name){name=ALIAS[name]??name;if(!PANELS.includes(name))name='play';const moved=CUR!==name;CUR=name;if(moved&&!$('main').classList.contains('searching'))scrollTo(0,0);
  for(const p of PANELS){const el=$('p-'+p);if(el)el.hidden=p!==name}
- const mode=WATCH.includes(name)?'watch':name;document.body.dataset.mode=mode;document.title=TITLES[name]||'BTC Sell-Pressure Watch · '+name;
+ const mode=WATCH.includes(name)?'watch':name;setTimeout(()=>trackView(name),0);document.body.dataset.mode=mode;document.title=TITLES[name]||'BTC Sell-Pressure Watch · '+name;
  for(const a of document.querySelectorAll('#modes a'))a.setAttribute('aria-current',a.dataset.m===mode?'page':'false');
  for(const a of document.querySelectorAll('#nav a'))a.setAttribute('aria-current',a.getAttribute('href')==='#'+name?'page':'false');
  if(window.placeAcct)window.placeAcct();if(window.ldLoad&&(name==='leaders'||name==='play'))window.ldLoad();
@@ -484,7 +494,7 @@ async function loadPremium(){try{const[cbt,bn]=await Promise.all([j('https://api
  chip('prem',`${sgn(p,3)}% ${p<-0.05?'US selling':p>0.05?'US buying':'flat'}`)}catch(e){chip('prem','unavailable')}}
 
 /* ================= miners panel ================= */
-async function loadMiners(){try{const f=await j(MP+'/v1/fees/recommended');S.fees=f}catch(e){}try{const h=+(await (await fetch(MP+'/blocks/tip/height')).text());if(h>0)S.height=Math.max(S.height||0,h)}catch(e){}
+async function loadMiners(){try{const f=await jm('/v1/fees/recommended');S.fees=f}catch(e){}try{let h=0;for(const b of ESP){try{h=+(await (await fetch(b+'/blocks/tip/height',{signal:AbortSignal.timeout(10000)})).text());if(h>0)break}catch(e){}}if(h>0)S.height=Math.max(S.height||0,h)}catch(e){}
  const m=S.min;$('minerkpis').innerHTML=[['Hash ribbon (30d/60d)',m?`<span class="${m.ribbon<1?'s':'b'}">${fmt(m.ribbon,3)}</span>`:'–',m?(m.ribbon<1?'miners capitulating':'recovered'):''],['Next difficulty change',m&&m.next!=null?`${sgn(m.next,1)}%`:'–','negative = hashrate leaving'],
   ['Fees (fast / hour)',S.fees?`${S.fees.fastestFee} / ${S.fees.hourFee} sat/vB`:'–','low = quiet network'],['Block height',S.height?fmt(S.height):'–','']].map(([k,v,n])=>`<div class="kpi"><b>${v}</b><span>${k}${n?' · '+n:''}</span></div>`).join('');
  if(m)chip('miner',`ribbon ${fmt(m.ribbon,3)}${m.ribbon<1?' · stress':''}`)}
@@ -506,20 +516,30 @@ function drawFng(){const h=S.fngH;const W=fsvg.clientWidth,H=fsvg.clientHeight;i
 const fngObs=new ResizeObserver(drawFng);fngObs.observe(fsvg);
 
 /* ================= playbook ================= */
-const PLAN={start:Date.UTC(2026,11,6),total:5000,now:{amt:1000,ref:44000},dca:{each:125,weeks:12},ladder:[{p:38000,amt:800},{p:32000,amt:850},{p:26000,amt:850}],reclaim:60000};
+const PLAN_EX={start:Date.UTC(2026,11,6),total:5000,now:{amt:1000,ref:44000},dca:{each:125,weeks:12},ladder:[{p:38000,amt:800},{p:32000,amt:850},{p:26000,amt:850}],reclaim:60000};
+let PLAN=store.get('bspw.plan',null)||JSON.parse(JSON.stringify(PLAN_EX));
+function planForm(){const P=PLAN,d=new Date(P.start).toISOString().slice(0,10),f=(n,l,v,st)=>`<label>${l}<input name="${n}" type="number" inputmode="decimal" min="0" step="${st||1}" value="${v}"></label>`;
+ $('planedit').innerHTML=`<p class="mute" style="margin-top:0">${store.get('bspw.plan',null)?'Your plan, saved in this browser only.':'These are example numbers, not advice. Change them to your own; they save in this browser only and nobody else sees them.'}</p>
+ <form id="planf" class="adm"><label>Start date<input name="start" type="date" value="${d}"></label>${f('total','Total budget ($)',P.total)}${f('nowamt','Buy now ($)',P.now.amt)}${f('nowref','Buy-now price ($)',P.now.ref)}${f('each','Weekly buy ($)',P.dca.each)}${f('weeks','Weeks',P.dca.weeks)}
+ ${P.ladder.map((l,i)=>f('lp'+i,`Limit ${i+1} price ($)`,l.p)+f('la'+i,`Limit ${i+1} amount ($)`,l.amt)).join('')}${f('reclaim','Weekly close to restart ($)',P.reclaim)}
+ <div class="actions" style="grid-column:1/-1"><button class="pri" type="submit">Save my plan</button><button type="button" id="planreset">Reset to example</button></div></form>`;
+ $('planf').onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target)),n=k=>Math.max(0,+v[k]||0);
+  PLAN={start:Date.parse(v.start+'T00:00:00Z')||PLAN_EX.start,total:n('total'),now:{amt:n('nowamt'),ref:n('nowref')},dca:{each:n('each'),weeks:Math.round(n('weeks'))},ladder:[0,1,2].map(i=>({p:n('lp'+i),amt:n('la'+i)})).filter(l=>l.p>0&&l.amt>0),reclaim:n('reclaim')};
+  store.set('bspw.plan',PLAN);planForm();renderPlan()};
+ $('planreset').onclick=()=>{try{localStorage.removeItem('bspw.plan')}catch(e){}PLAN=JSON.parse(JSON.stringify(PLAN_EX));planForm();renderPlan()}}
 function renderPlan(){
  const px=curPx();if(!px||!C.d.length)return;const since=C.d.filter(x=>x.t>=PLAN.start-864e5),low=Math.min(...since.map(x=>x.l),px);
  const weeks=Math.min(PLAN.dca.weeks,Math.floor((Date.now()-PLAN.start)/(7*864e5))+1),dcaDone=weeks*PLAN.dca.each;
  const weeklyCloseAbove=(C.w||[]).filter(w=>w.t+7*864e5>PLAN.start&&w.t+7*864e5<=Date.now()).some(w=>w.c>PLAN.reclaim);
- const rows=[[`Buy now`,PLAN.now.amt,`Market buy around $${fmt(PLAN.now.ref)}`,'Done on Dec 6 (if you placed it)'],
+ const rows=[[`Buy now`,PLAN.now.amt,`Market buy around $${fmt(PLAN.now.ref)}`,`Done on ${new Date(PLAN.start).toLocaleDateString([],{month:'short',day:'numeric',timeZone:'UTC'})} (if you placed it)`],
   [`Weekly buy`,PLAN.dca.each*PLAN.dca.weeks,`$${PLAN.dca.each} every week for ${PLAN.dca.weeks} weeks`,`Week ${weeks} of ${PLAN.dca.weeks} · $${fmt(dcaDone)} in`],
   ...PLAN.ladder.map(l=>[`Limit $${fmt(l.p)}`,l.amt,`Rests at $${fmt(l.p)}`,low<=l.p?'<span class="b">Price reached it: filled if placed</span>':`Waiting · ${fmt((px/l.p-1)*100,1)}% above`]),
   ['Unused cash rule','–',`If ladder unfilled and a week closes above $${fmt(PLAN.reclaim)}, spread the rest over 8 weeks`,weeklyCloseAbove?'<span class="w">Triggered</span>':'Not triggered']];
  $('plantbl').innerHTML=rows.map(r=>`<tr><td><b>${r[0]}</b></td><td class="num">${r[1]==='–'?'–':'$'+fmt(r[1])}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
  const filled=PLAN.ladder.filter(l=>low<=l.p).reduce((s,l)=>s+l.amt,0),deployed=PLAN.now.amt+dcaDone+filled;
  $('plankpis').innerHTML=[['Deployed (if placed)',`$${fmt(deployed)}`],['Cash left',`$${fmt(PLAN.total-deployed)}`],['Lowest price since start',`$${fmt(low)}`],['Next ladder order',(()=>{const n=PLAN.ladder.find(l=>low>l.p);return n?`$${fmt(n.p)} <span>${fmt((px/n.p-1)*100,1)}% away</span>`:'all reached'})()]].map(([k,v])=>`<div class="kpi"><b>${v}</b><span>${k}</span></div>`).join('');
- chip('plan',`$${fmt(deployed)} of $${fmt(PLAN.total)} deployed`);
- for(const l of PLAN.ladder)if(low<=l.p)addAlert('plan'+l.p,`Price reached your $${fmt(l.p)} limit order level.`,'b',true);
+ chip('plan',`${store.get('bspw.plan',null)?'':'example · '}$${fmt(deployed)} of $${fmt(PLAN.total)} deployed`);
+ if(store.get('bspw.plan',null))for(const l of PLAN.ladder)if(low<=l.p)addAlert('plan'+l.p,`Price reached your $${fmt(l.p)} limit order level.`,'b',true);
 }
 function checks(){
  const px=curPx(),o=S.opt||{},fng=S.fng?S.fng.v:(S.fngH?S.fngH[S.fngH.length-1].v:null),st=S.stab;
@@ -597,11 +617,13 @@ function renderOverview(){const px=curPx(),h=liqStats('BTC',36e5);
  const d=S.dex.filter(x=>x.t>Date.now()-36e5&&x.coin==='BTC');chip('dex',`${d.length} BTC whale trades 1h`);
  for(const c of document.querySelectorAll('[data-ctx]'))c.dataset.coin=S.coin;
 }
-setInterval(()=>{renderOverview();checks();renderPlan();scanAlerts();renderRefs()},3000);
+setInterval(()=>{renderOverview();checks();renderPlan();scanAlerts();renderRefs()},3000);planForm();
 $('notes').value=store.get('bspw.notes','');$('notes').addEventListener('input',()=>store.set('bspw.notes',$('notes').value));
 
 
 /* ================= Predict: play-money up/down game on Supabase ================= */
+/* Cloudflare Turnstile bot check on sign-up, login and reset. Empty = off. Turn on in Supabase (Auth > Attack Protection) only after this key is set. */
+const TURNSTILE_KEY='';
 const SUPA_URL='https://yiewqmuxypuwskzsdkaj.supabase.co',SUPA_KEY='sb_publishable_l6KUiqpasar2nXNHt9U5Vg_PFWytTxY';/* filled in after Supabase setup (see SETUP.md); both are safe to publish */
 /* social sign-in: add a provider here only after it's switched on in Supabase (Authentication → Sign In / Providers) */
 const PM_OAUTH=[];
@@ -611,6 +633,10 @@ const pmE=e=>(e&&(e.message||e.error_description||e.msg))||String(e);
 const pmSay=(m,c)=>{PM.msg=m;PM.msgCls=c||'';const el=$('pm-msg');if(el){el.textContent=m;el.className=c||''}};
 const pmASay=(m,c)=>{PM.amsg=m;PM.amsgCls=c||'';const el=$('pm-amsg');if(el){el.textContent=m;el.className=c||''}};
 const amsgHtml=()=>`<p id="pm-amsg" class="${PM.amsgCls}">${esc(PM.amsg)}</p>`;
+let capWidget=null;
+function captcha(){if(!TURNSTILE_KEY||!$('pm-captcha'))return;const draw=()=>{try{capWidget=turnstile.render('#pm-captcha',{sitekey:TURNSTILE_KEY,theme:'auto'})}catch(e){}};
+ if(window.turnstile)draw();else if(!document.getElementById('ts-js')){const sc=document.createElement('script');sc.id='ts-js';sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';sc.onload=draw;document.head.appendChild(sc)}else setTimeout(captcha,400)}
+const capTok=()=>TURNSTILE_KEY&&window.turnstile&&capWidget!=null?turnstile.getResponse(capWidget)||undefined:undefined;
 async function pmInit(){
  if(!SUPA_URL||!SUPA_KEY){const n=$('pm-setup');n.hidden=false;n.innerHTML='<b>Not connected yet.</b> The game needs its database before anyone can sign up. The owner follows <a href="https://github.com/Jclarksa00/btc-sell-pressure-watch/blob/main/SETUP.md">SETUP.md</a> once.';renderPm();return}
  if(!window.supabase){const n=$('pm-setup');n.hidden=false;n.textContent='The login library did not load. Check your connection and reload.';return}
@@ -654,10 +680,11 @@ function renderPmAcct(){
   ${m!=='newpass'?'<label>Email<input name="email" type="email" required autocomplete="email"></label>':''}
   ${m==='signup'?'<label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input name="agree" type="checkbox" required style="min-height:0;width:20px;height:20px;margin-top:2px"><span style="font-weight:400">I am 18 or older and agree to the <a href="terms.html" target="_blank">Terms</a> and <a href="privacy.html" target="_blank">Privacy Policy</a>.</span></label>':''}
   ${m!=='reset'?`<label>${m==='newpass'?'New password':'Password'}<input name="password" type="password" required minlength="8" autocomplete="${m==='login'?'current-password':'new-password'}"></label>`:''}
+  ${TURNSTILE_KEY&&m!=='newpass'?'<div id="pm-captcha" style="min-height:65px"></div>':''}
   <button class="pri" type="submit">${title}</button></form>
   <div class="actions" style="margin-top:8px">${m!=='login'?'<button data-act="mode" data-v="login">I have an account</button>':''}${m!=='signup'?'<button data-act="mode" data-v="signup">Create account</button>':''}${m==='login'?'<button data-act="mode" data-v="reset">Forgot password</button>':''}</div>
   ${amsgHtml()}<p class="mute">${m==='signup'?'New accounts get 1,000 tokens, plus a daily bonus every day you log in. You confirm your email first.':'Log in to make calls and collect your daily bonus.'}</p>`;
- chip('acct',m==='newpass'?'set new password':'logged out');
+ chip('acct',m==='newpass'?'set new password':'logged out');captcha();
 }
 function renderPmAssets(){const g=$('pm-assets');
  if(!PM.assets.length){g.innerHTML=`<p class="mute">${PM.sb?'Waiting for prices from the server…':'Prices appear once the game is connected.'}</p>`;chip('pm','–');return}
@@ -807,6 +834,11 @@ const LC={st:null,ads:{},viewed:new Set(),msg:'',msgCls:'',msgAt:0,pending:null,
   el.innerHTML=alive.length?`<div class="mini">${alive.slice(0,8).map((x,i)=>`<div class="r"><span class="mute">${i+1}</span><span>${plink(x.username,x.avatar)}${x.username===me?' <span class="mute">(you)</span>':''}</span>${hearts(x.lives)}<span class="${x.called?'ok':'no'}">${x.called?'✓ called':'not yet'}</span></div>`).join('')}</div>${alive.length>8?`<p class="mute" style="margin:6px 0 0">+${alive.length-8} more standing</p>`:''}`
    :'<p class="mute" style="margin:0">Nobody is in yet. Make a call and you\'re at the top of this list.</p>';
   chip('mini',rows.length?`${alive.length} of ${rows.length}`:'be first')}
+function renderTraffic(t,days){const el=$('ad-traffic');if(!el)return;const d7=t.daily.filter(x=>Date.now()-Date.parse(x.day)<7*864e5);
+  el.innerHTML=`<div class="kpis">${[[`Visitors, ${days} days`,fmt(t.visitors)],['Visitors today',t.daily[0]&&t.daily[0].day===new Date().toISOString().slice(0,10)?fmt(t.daily[0].visitors):'0'],['Average a day, last 7',d7.length?fmt(d7.reduce((a,x)=>a+x.visitors,0)/7,1):'0']].map(([k,v])=>`<div class="kpi"><b>${v}</b><span>${k}</span></div>`).join('')}</div>
+  <div class="split"><div><h3>Sections</h3><table><tbody>${t.sections.map(x=>`<tr><td>${esc(x.section)}</td><td class="num">${fmt(x.visitors)}</td></tr>`).join('')||'<tr><td class="mute">No visits yet</td></tr>'}</tbody></table></div>
+  <div><h3>Where they came from</h3><table><tbody>${t.referrers.map(x=>`<tr><td>${esc(x.ref)}</td><td class="num">${fmt(x.visitors)}</td></tr>`).join('')||'<tr><td class="mute">Direct visits only so far</td></tr>'}</tbody></table></div></div>
+  <h3>By day</h3><div class="scroll"><table><thead><tr><th>Day</th><th class="num">Visitors</th><th class="num">Section views</th></tr></thead><tbody>${t.daily.map(x=>`<tr><td>${esc(x.day)}</td><td class="num">${fmt(x.visitors)}</td><td class="num">${fmt(x.views)}</td></tr>`).join('')}</tbody></table></div>`}
  async function openPlayer(name){const d=$('pcard');$('pcard-h').textContent=name;$('pcard-body').innerHTML='<p class="mute">Loading…</p>';if(!d.open)d.showModal();
   const {data,error}=PM.sb?await PM.sb.rpc('player_card',{p_username:name}):{error:{message:'Game not connected'}};
   if(error||!data){$('pcard-body').innerHTML=`<p class="mute">${error?esc(pmE(error)):'No player by that name.'}</p>`;return}
@@ -933,6 +965,7 @@ document.addEventListener('click',async e=>{const pl=e.target.closest('[data-pla
  else if(act==='wear'){if(b.getAttribute('aria-disabled')==='true'){const i=ITEMS.by[v];const m=$('ward-msg');if(m)m.textContent=i.how==='shop'?`${i.name} will be in the shop soon.`:`Locked: ${i.rule||'giveaway item'}.`;return}ITEMS.draft={...ITEMS.draft,[ITEMS.slot]:v||undefined};if(!v)delete ITEMS.draft[ITEMS.slot];renderWard()}
  else if(act==='wearreset'){ITEMS.draft={...ITEMS.cur};renderWard()}
  else if(act==='wearsave'){const {data,error}=await PM.sb.rpc('equip_avatar',{p:ITEMS.draft});if(error){const m=$('ward-msg');if(m){m.textContent=pmE(error);m.className='s'}return}ITEMS.cur=data;ITEMS.draft={...data};ITEMS.fresh=null;if(PM.prof)AVC[PM.prof.username]=data;renderWard();paintMeTab();ldLoad(true)}
+ else if(act==='traffic'){const {data,error}=await PM.sb.rpc('admin_traffic',{p_days:+v||30});if(error){pmASay(pmE(error),'s');return}renderTraffic(data,+v||30)}
  else if(act==='giveitem'){const {error}=await PM.sb.rpc('admin_grant_item',{p_username:$('ad-giveuser').value.trim(),p_item:$('ad-giveitem').value});pmASay(error?pmE(error):'Item given.',error?'s':'b');if(!error)$('ad-giveuser').value=''}
  else if(act==='pclose'){$('pcard').close()}
  else if(act==='lcinstall'){lcInstall()}
@@ -966,10 +999,10 @@ document.getElementById('main').addEventListener('click',async e=>{const b=e.tar
   const {data,error}=await PM.sb.rpc('place_prediction',{p_symbol:PM.sym,p_direction:PM.dir,p_stake:PM.stake,p_minutes:PM.mins});PM.busy=false;
   if(error)pmSay(pmE(error),'s');else pmSay(`Call placed: ${PM.sym} ${PM.dir} at ${pmFmtP(+data.entry_price)}. Balance ${fmt(data.tokens)}.`,'b');await pmLoad()}});
 document.getElementById('main').addEventListener('submit',async e=>{if(e.target.id!=='pm-auth')return;e.preventDefault();const f=new FormData(e.target),sb=PM.sb,back=location.href.split('#')[0]+'#play';
- try{if(PM.mode==='login'){const{error}=await sb.auth.signInWithPassword({email:f.get('email'),password:f.get('password')});if(error)throw error;pmASay('')}
-  else if(PM.mode==='signup'){const{data,error}=await sb.auth.signUp({email:f.get('email'),password:f.get('password'),options:{data:{username:f.get('username')},emailRedirectTo:back}});if(error)throw error;
+ try{if(PM.mode==='login'){const{error}=await sb.auth.signInWithPassword({email:f.get('email'),password:f.get('password'),options:{captchaToken:capTok()}});if(error)throw error;pmASay('')}
+  else if(PM.mode==='signup'){const{data,error}=await sb.auth.signUp({email:f.get('email'),password:f.get('password'),options:{data:{username:f.get('username')},emailRedirectTo:back,captchaToken:capTok()}});if(error)throw error;
    if(!data.session){PM.mode='login';PM.acctKey='';pmASay('Check your email for a confirmation link, then log in here.','b');renderPmAcct()}}
-  else if(PM.mode==='reset'){const{error}=await sb.auth.resetPasswordForEmail(f.get('email'),{redirectTo:back});if(error)throw error;pmASay('If that email has an account, a reset link is on its way.','b')}
+  else if(PM.mode==='reset'){const{error}=await sb.auth.resetPasswordForEmail(f.get('email'),{redirectTo:back,captchaToken:capTok()});if(error)throw error;pmASay('If that email has an account, a reset link is on its way.','b')}
   else if(PM.mode==='newpass'){const{error}=await sb.auth.updateUser({password:f.get('password')});if(error)throw error;PM.mode='login';PM.acctKey='';pmASay('Password updated.','b');pmLoad()}
  }catch(err){pmASay(pmE(err),'s')}});
 setInterval(()=>{if(!$('p-free').hidden){renderPmMine();const l=$('pz-left');if(l)l.textContent=pzLeft(PZ.type)}},1000);
