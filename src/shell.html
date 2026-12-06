@@ -154,7 +154,8 @@ details.card>summary .chip{margin-left:auto;font-size:13px;font-weight:600;backg
   </div></details>
 </section>
 
-<style>.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin:6px 0}.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}#cfig{min-height:420px}</style>
+<style>.rbfig{min-height:300px}.rbleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;margin:8px 0}.rbleg i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin:6px 0}.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}#cfig{min-height:420px}</style>
 <section class="panel" id="p-technicals" hidden>
   <h2>Technicals</h2>
   <p class="mute">Daily candles from Binance for the coin picked above, with Fibonacci levels and moving averages. Momentum and cycle markers are Bitcoin.</p>
@@ -170,6 +171,16 @@ details.card>summary .chip{margin-left:auto;font-size:13px;font-weight:600;backg
   </div></details>
   <details class="card" open data-k="rsi macd bollinger momentum oscillator"><summary>Bitcoin momentum: RSI, MACD, Bollinger<span class="chip" id="chip-mom">–</span></summary><div class="cb"><div class="kpis" id="momkpis"></div></div></details>
   <details class="card" open data-k="200 week moving average 21 week ema mayer multiple pi cycle cycle markers bull market support band"><summary>Bitcoin cycle markers: 200-week MA, bull-market band, Mayer, Pi Cycle<span class="chip" id="chip-cyc">–</span></summary><div class="cb"><div class="kpis" id="cyckpis"></div></div></details>
+  <details class="card" open data-k="rainbow chart logarithmic regression bands v1 v2 2022 redraw fire sale bubble hodl"><summary>Bitcoin rainbow chart: original and 2022 redraw<span class="chip" id="chip-rb">–</span></summary><div class="cb">
+    <div class="kpis" id="rbkpis"></div>
+    <div class="actions" role="group" aria-label="Rainbow version" id="rbbtns" style="margin-bottom:8px"></div>
+    <div class="split">
+      <div><h3>Original (2014 curve)</h3><div class="fig rbfig"><svg id="rb-v1" aria-label="Original rainbow chart with Bitcoin price"></svg></div></div>
+      <div><h3>2022 redraw</h3><div class="fig rbfig"><svg id="rb-v2" aria-label="Rainbow chart redrawn in November 2022 with Bitcoin price"></svg></div></div>
+    </div>
+    <div class="rbleg" id="rbleg"></div>
+    <p class="mute">Both use the rainbow's standard form: log price rises in a straight line against the natural log of days since the genesis block (Jan 3, 2009), with nine equal bands around it. <b>Original:</b> the 2014 curve y = 2.9065·ln(days) − 19.493, bands sized to the 2011–2014 history it was built from. This is the version Bitcoin fell out of in 2022. <b>2022 redraw:</b> refitted to all prices up to Nov 21, 2022, the date Blockchaincenter published its V2. Blockchaincenter doesn't publish its V2 numbers, so these are reconstructions and can read one band off from its site. Daily prices from blockchain.com. A meme with a long track record, not a forecast.</p>
+  </div></details>
   <details class="card" data-k="reference levels realized price glassnode support resistance"><summary>Reference levels<span class="chip" id="chip-ref">–</span></summary><div class="cb">
     <p class="mute" style="margin-top:0">Levels named in research, with the date and source. Edit REF_LEVELS in the code when new ones come out.</p>
     <div class="scroll"><table class="stack"><thead><tr><th>Level</th><th class="num">Price</th><th class="num">Distance</th><th>Source</th></tr></thead><tbody id="reftbl"></tbody></table></div>
