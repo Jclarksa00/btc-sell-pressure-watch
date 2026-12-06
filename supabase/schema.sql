@@ -44,7 +44,7 @@ create table if not exists public.predictions (
   user_id uuid not null references public.profiles(id) on delete cascade,
   symbol text not null,
   direction text not null check (direction in ('up','down')),
-  stake bigint not null check (stake between 10 and 100000),
+  stake bigint not null check (stake between 10 and 1000),
   duration_min int not null check (duration_min in (60, 1440)),
   entry_price numeric not null,
   created_at timestamptz not null default now(),
@@ -65,14 +65,6 @@ create table if not exists public.token_ledger (
   created_at timestamptz not null default now()
 );
 
-create table if not exists public.purchases (
-  session_id text primary key,
-  user_id uuid not null references public.profiles(id) on delete cascade,
-  tokens bigint not null,
-  amount_cents int,
-  created_at timestamptz not null default now()
-);
-
 -- ---------- row level security: players read, only server functions write ----------
 alter table public.profiles enable row level security;
 alter table public.assets enable row level security;
@@ -80,7 +72,6 @@ alter table public.prices enable row level security;
 alter table public.price_history enable row level security;
 alter table public.predictions enable row level security;
 alter table public.token_ledger enable row level security;
-alter table public.purchases enable row level security;
 
 drop policy if exists "profiles are public" on public.profiles;
 create policy "profiles are public" on public.profiles for select using (true);
@@ -94,8 +85,8 @@ drop policy if exists "see own ledger" on public.token_ledger;
 create policy "see own ledger" on public.token_ledger for select using (auth.uid() = user_id);
 
 revoke insert, update, delete on public.profiles, public.assets, public.prices, public.price_history,
-  public.predictions, public.token_ledger, public.purchases from anon, authenticated;
-revoke select on public.price_history, public.purchases from anon, authenticated;
+  public.predictions, public.token_ledger from anon, authenticated;
+revoke select on public.price_history from anon, authenticated;
 
 -- ---------- new account: profile + 1,000 starting tokens ----------
 create or replace function public.handle_new_user() returns trigger
@@ -151,7 +142,7 @@ begin
   if auth.uid() is null then raise exception 'Log in first'; end if;
   if p_direction not in ('up','down') then raise exception 'Pick up or down'; end if;
   if p_minutes not in (60, 1440) then raise exception 'Pick 1 hour or 24 hours'; end if;
-  if p_stake < 10 or p_stake > 100000 then raise exception 'Stake must be between 10 and 100,000 tokens'; end if;
+  if p_stake < 10 or p_stake > 1000 then raise exception 'Stake must be between 10 and 1,000 tokens'; end if;
   select x.* into pr from public.prices x join public.assets a on a.symbol = x.symbol
     where x.symbol = upper(p_symbol) and a.active;
   if not found then raise exception 'That coin is not open for predictions right now'; end if;
@@ -215,21 +206,9 @@ language sql security definer set search_path = public stable as $$
   from public.predictions where status = 'open' group by symbol
 $$;
 
--- ---------- token pack purchase (called only by the Stripe webhook) ----------
-create or replace function public.credit_purchase(p_user uuid, p_tokens bigint, p_session text, p_cents int) returns boolean
-language plpgsql security definer set search_path = public as $$
-begin
-  insert into public.purchases (session_id, user_id, tokens, amount_cents) values (p_session, p_user, p_tokens, p_cents)
-    on conflict (session_id) do nothing;
-  if not found then return false; end if;
-  update public.profiles set tokens = tokens + p_tokens where id = p_user;
-  insert into public.token_ledger (user_id, delta, reason, ref) values (p_user, p_tokens, 'token pack', p_session);
-  return true;
-end $$;
-
 -- ---------- who may call what ----------
 revoke execute on function public.claim_daily(), public.place_prediction(text, text, bigint, int), public.get_crowd(),
-  public.resolve_predictions(), public.credit_purchase(uuid, bigint, text, int), public.handle_new_user() from public, anon, authenticated;
+  public.resolve_predictions(), public.handle_new_user() from public, anon, authenticated;
 grant execute on function public.claim_daily(), public.place_prediction(text, text, bigint, int) to authenticated;
 grant execute on function public.get_crowd() to anon, authenticated;
 
@@ -268,7 +247,7 @@ begin
     'open_calls', (select count(*) from public.predictions where status = 'open'),
     'calls_24h', (select count(*) from public.predictions where created_at > now() - interval '24 hours'),
     'tokens_in_play', (select coalesce(sum(tokens), 0) from public.profiles),
-    'packs_sold', (select count(*) from public.purchases));
+    'prizes_pending', (select count(*) from public.contest_winners where status in ('pending','contacted')));
 end $$;
 
 -- ---------- players can delete their own account and all its data ----------

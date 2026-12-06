@@ -576,7 +576,6 @@ const SUPA_URL='https://yiewqmuxypuwskzsdkaj.supabase.co',SUPA_KEY='sb_publishab
 /* social sign-in: add a provider here only after it's switched on in Supabase (Authentication → Sign In / Providers) */
 const PM_OAUTH=[];
 const OAUTH_NAMES={github:'GitHub',google:'Google',discord:'Discord',x:'X'};
-const PACKS=[{n:'Starter',t:1000,price:'$0.99',link:''},{n:'Trader',t:6000,price:'$4.99',link:''},{n:'Whale',t:15000,price:'$9.99',link:''}];
 const PM={sb:null,me:null,prof:null,assets:[],crowd:{},mine:[],lb:[],sym:null,dir:'up',stake:100,mins:60,msg:'',msgCls:'',amsg:'',amsgCls:'',mode:'login',acctKey:'',busy:false};
 const pmE=e=>(e&&(e.message||e.error_description||e.msg))||String(e);
 const pmSay=(m,c)=>{PM.msg=m;PM.msgCls=c||'';const el=$('pm-msg');if(el){el.textContent=m;el.className=c||''}};
@@ -602,10 +601,10 @@ async function pmLoad(){const sb=PM.sb;if(!sb)return;
   if(PM.me){const[p,m]=await Promise.all([sb.from('profiles').select('*').eq('id',PM.me.id).maybeSingle(),sb.from('predictions').select('*').order('created_at',{ascending:false}).limit(80)]);PM.prof=p.data;PM.mine=m.data||[];if(PM.admin==null){const ad=await sb.rpc('is_admin');PM.admin=!!ad.data}if(PM.admin)pmAdmin()}
   else{PM.prof=null;PM.mine=[];PM.admin=null;$('pm-admincard').hidden=true}
  }catch(e){pmSay('Could not reach the game server: '+pmE(e),'s')}
- renderPm();
+ renderPm();pmContest();
 }
 const pmFmtP=p=>p==null?'–':'$'+fmt(p,p<1?4:p<100?2:0);
-function renderPm(){renderPmAcct();renderPmAssets();renderPmForm();renderPmMine();renderPmLb();renderPmPacks()}
+function renderPm(){renderPmAcct();renderPmAssets();renderPmForm();renderPmMine();renderPmLb()}
 function renderPmAcct(){
  const key=PM.me?'in'+(PM.prof?PM.prof.tokens+'|'+PM.prof.last_daily:''):'out'+PM.mode+(PM.sb?'':'x');
  const box=$('pm-acct');if(key===PM.acctKey&&box.contains(document.activeElement))return;PM.acctKey=key;
@@ -641,7 +640,7 @@ function renderPmForm(){const f=$('pm-form'),a=PM.assets.find(x=>x.symbol===PM.s
  f.innerHTML=`<h3>${esc(a.name)} (${esc(a.symbol)}) at ${pmFmtP(+a.price)}</h3>
   <div class="actions" role="group" aria-label="Direction"><button class="dirb up" data-act="dir" data-v="up" aria-pressed="${PM.dir==='up'}">▲ Up</button><button class="dirb dn" data-act="dir" data-v="down" aria-pressed="${PM.dir==='down'}">▼ Down</button>
    <span style="width:12px"></span><button data-act="mins" data-v="60" aria-pressed="${PM.mins===60}">1 hour</button><button data-act="mins" data-v="1440" aria-pressed="${PM.mins===1440}">24 hours</button></div>
-  <div class="actions" style="margin-top:10px"><label style="display:flex;gap:8px;align-items:center">Stake <input id="pm-stake" type="number" min="10" max="100000" step="10" value="${PM.stake}" style="width:9em" inputmode="numeric"></label>
+  <div class="actions" style="margin-top:10px"><label style="display:flex;gap:8px;align-items:center">Stake <input id="pm-stake" type="number" min="10" max="1000" step="10" value="${PM.stake}" style="width:9em" inputmode="numeric"></label>
    ${[10,50,100,500].map(v=>`<button data-act="stake" data-v="${v}">${v}</button>`).join('')}<button data-act="stake" data-v="half">½</button><button data-act="stake" data-v="max">Max</button></div>
   <p id="pm-preview" style="margin:10px 0">${pmPreview()}</p>
   <div class="actions"><button class="pri" data-act="place" ${!PM.me||PM.busy?'disabled':''}>${PM.me?`Call ${PM.dir==='up'?'up':'down'} on ${esc(a.symbol)}`:'Log in to make a call'}</button><span id="pm-msg" class="${PM.msgCls}">${esc(PM.msg)}</span></div>
@@ -658,6 +657,21 @@ function renderPmMine(){
  const lab={won:'Won',lost:'Lost',push:'Refund (flat)',void:'Refund (no price)'};
  $('pm-past').innerHTML=done.length?done.slice(0,40).map(r=>`<tr><td>${new Date(r.created_at).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</td><td><b>${esc(r.symbol)}</b> ${r.direction==='up'?'▲':'▼'} · ${r.duration_min===60?'1h':'24h'}</td><td class="num">${pmFmtP(+r.entry_price)} → ${pmFmtP(+r.exit_price)}</td><td class="num">${fmt(r.stake)}</td><td class="${r.status==='won'?'b':r.status==='lost'?'s':''}">${lab[r.status]||r.status}${r.payout?` +${fmt(r.payout)}`:''}</td></tr>`).join(''):'<tr><td colspan="5" class="mute">Finished calls show here.</td></tr>';
 }
+const PZ={type:'week',board:[],prizes:[],mine:null,winners:[]};
+async function pmContest(){const sb=PM.sb;if(!sb)return;
+ try{const[b,pz,w]=await Promise.all([sb.rpc('contest_board',{p_type:PZ.type,p_offset:0}),sb.from('contest_prizes').select('*').order('rank'),sb.rpc('get_winners')]);
+  PZ.board=b.data||[];PZ.prizes=pz.data||[];PZ.winners=w.data||[];PZ.mine=PM.me?(await sb.rpc('my_contest',{p_type:PZ.type})).data:null}catch(e){}
+ renderContest()}
+function pzEnd(t){const n=new Date();if(t==='week'){const d=new Date(Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate()));d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7)+7);return d}return new Date(Date.UTC(n.getUTCFullYear(),n.getUTCMonth()+1,1))}
+function pzLeft(t){const s=Math.max(0,(pzEnd(t)-Date.now())/1000);return`${Math.floor(s/86400)}d ${Math.floor(s%86400/3600)}h ${Math.floor(s%3600/60)}m`}
+function renderContest(){const t=PZ.type,pr=PZ.prizes.filter(p=>p.period_type===t),m=PZ.mine,lab=t==='week'?'week':'month';
+ $('pz-kpis').innerHTML=[[`Prizes this ${lab}`,pr.map(p=>`#${p.rank} ${esc(p.prize)}`).join('<br>')||'–'],['Ends in',`<span id="pz-left">${pzLeft(t)}</span>`],
+  ['Your standing',!PM.me?'Log in to compete':m&&m.calls?`${m.eligible?'#'+m.rank:'not ranked yet'} · ${sgn(m.profit,0)} tokens`:'No settled calls yet'],
+  ['Calls to qualify',!PM.me?'10 settled calls':m&&m.calls>=10?'<span class="b">Qualified</span>':`${m?10-m.calls:10} more settled call${m&&10-m.calls===1?'':'s'}`]].map(([k,v])=>`<div class="kpi"><b style="font-size:18px">${v}</b><span>${k}</span></div>`).join('');
+ const me=PM.prof&&PM.prof.username;
+ $('pz-board').innerHTML=PZ.board.length?PZ.board.map(r=>`<tr${r.username===me?' style="background:var(--soft)"':''}><td class="num">${r.eligible?'#'+r.rank:'–'}</td><td><b>${esc(r.username)}</b>${r.eligible?'':' <span class="mute">(needs 10 calls)</span>'}</td><td class="num ${r.profit>0?'b':r.profit<0?'s':''}">${sgn(r.profit,0)}</td><td class="num">${r.calls}</td><td class="num">${r.win_rate==null?'–':r.win_rate+'%'}</td></tr>`).join(''):`<tr><td colspan="5" class="mute">No settled calls this ${lab} yet. Be first.</td></tr>`;
+ $('pz-win').innerHTML=PZ.winners.length?PZ.winners.map(w=>`<tr><td>${w.period_type==='week'?'Week of':'Month of'} ${esc(w.period_start)}</td><td class="num">#${w.rank}</td><td><b>${esc(w.username)}</b></td><td class="num">${sgn(w.profit,0)}</td><td>${esc(w.prize)}</td></tr>`).join(''):'<tr><td colspan="5" class="mute">The first winners are announced after this week ends.</td></tr>';
+ chip('pz',`${lab} ends in ${pzLeft(t)}`)}
 function renderPmLb(){const me=PM.prof&&PM.prof.username;
  $('pm-lb').innerHTML=PM.lb.length?PM.lb.map((p,i)=>{const n=p.wins+p.losses;return`<tr${p.username===me?' style="background:var(--soft)"':''}><td class="num">${i+1}</td><td><b>${esc(p.username)}</b></td><td class="num">${fmt(p.tokens)}</td><td class="num">${n?fmt(p.wins/n*100,0)+'%':'–'}</td><td class="num">${n}</td></tr>`}).join(''):'<tr><td colspan="5" class="mute">No players yet.</td></tr>';
  const rank=me?PM.lb.findIndex(p=>p.username===me)+1:0;chip('lb',rank?`you're #${rank}`:`top ${PM.lb.length}`)}
@@ -666,16 +680,16 @@ async function pmAdmin(){const card=$('pm-admincard');card.hidden=false;
  if(st.error||us.error){$('pm-adstats').innerHTML=`<p class="s">${esc(pmE(st.error||us.error))}</p>`;return}
  const s=st.data,u=us.data||[],q=($('pm-adq')&&$('pm-adq').value||'').toLowerCase();
  const rows=u.filter(x=>!q||(x.username+' '+x.email).toLowerCase().includes(q));
- $('pm-adstats').innerHTML=[['Players',s.players],['New, 24h',s.new_24h],['Active, 24h',s.active_24h],['Open calls',s.open_calls],['Calls, 24h',s.calls_24h],['Tokens in play',fmt(s.tokens_in_play)],['Packs sold',s.packs_sold]].map(([k,v])=>`<div class="kpi"><b>${v}</b><span>${k}</span></div>`).join('');
+ $('pm-adstats').innerHTML=[['Players',s.players],['New, 24h',s.new_24h],['Active, 24h',s.active_24h],['Open calls',s.open_calls],['Calls, 24h',s.calls_24h],['Tokens in play',fmt(s.tokens_in_play)],['Prizes to send',s.prizes_pending]].map(([k,v])=>`<div class="kpi"><b>${v}</b><span>${k}</span></div>`).join('');
  $('pm-adusers').innerHTML=rows.slice(0,500).map(x=>`<tr><td><b>${esc(x.username)}</b></td><td>${esc(x.email)}${x.email_confirmed?'':' <span class="w">unconfirmed</span>'}</td><td>${new Date(x.created_at).toLocaleDateString()}</td><td>${x.last_sign_in_at?ago(new Date(x.last_sign_in_at)/1000):'never'}</td><td class="num">${fmt(x.tokens)}</td><td class="num">${x.wins}–${x.losses}</td><td class="num">${x.open_calls}</td></tr>`).join('')||'<tr><td colspan="7" class="mute">No matches.</td></tr>';
- chip('admin',`${s.players} players`)}
-function renderPmPacks(){$('pm-packs').innerHTML=`<div class="kpis">${PACKS.map(p=>`<div class="kpi"><b>${fmt(p.t)} tokens</b><span>${p.n} pack · ${p.price}</span><div style="margin-top:8px">${p.link&&PM.me?`<a class="pri btnlink" href="${esc(p.link)}?client_reference_id=${encodeURIComponent(PM.me.id)}&prefilled_email=${encodeURIComponent(PM.me.email||'')}">Buy</a>`:`<button disabled>${p.link?'Log in to buy':'Coming soon'}</button>`}</div></div>`).join('')}</div>
- <p class="mute">Tokens are play money for this game only. They can't be cashed out, sold, transferred or exchanged for anything of value, and purchases are final.</p>`}
+ const w=await PM.sb.rpc('admin_winners');const nx={pending:'contacted',contacted:'paid'};
+ $('pm-adwin').innerHTML=(w.data||[]).length?w.data.map(x=>`<tr><td>${x.period_type==='week'?'Week of':'Month of'} ${esc(x.period_start)}</td><td class="num">#${x.rank}</td><td><b>${esc(x.username)}</b><br><span class="mute">${esc(x.email||'account deleted')}</span></td><td>${esc(x.prize)}</td><td class="${x.status==='paid'?'b':x.status==='forfeited'?'mute':'w'}">${esc(x.status)}</td><td>${nx[x.status]?`<button data-act="winst" data-id="${x.id}" data-v="${nx[x.status]}" style="min-height:36px;font-size:14px">Mark ${nx[x.status]}</button>`:''}${x.status!=='paid'&&x.status!=='forfeited'?` <button data-act="winst" data-id="${x.id}" data-v="forfeited" style="min-height:36px;font-size:14px">Forfeit</button>`:''}</td></tr>`).join(''):'<tr><td colspan="6" class="mute">No winners yet. Winners are recorded automatically within an hour after each week and month ends.</td></tr>';
+ chip('admin',`${s.players} players${s.prizes_pending?` · ${s.prizes_pending} prize${s.prizes_pending>1?'s':''} to send`:''}`)}
 document.getElementById('p-predict').addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const act=b.dataset.act,v=b.dataset.v;
  if(act==='asset'){PM.sym=b.dataset.sym;pmSay('');renderPmAssets();renderPmForm()}
  else if(act==='dir'){PM.dir=v;renderPmForm()}
  else if(act==='mins'){PM.mins=+v;renderPmForm()}
- else if(act==='stake'){const t=PM.prof?PM.prof.tokens:1000;PM.stake=v==='max'?Math.min(100000,t):v==='half'?Math.max(10,Math.floor(t/2)):+v;renderPmForm()}
+ else if(act==='stake'){const t=PM.prof?PM.prof.tokens:1000;PM.stake=v==='max'?Math.min(1000,t):v==='half'?Math.max(10,Math.min(1000,Math.floor(t/2))):+v;renderPmForm()}
  else if(act==='mode'){PM.mode=v;PM.acctKey='';pmASay('');renderPmAcct()}
  else if(act==='logout'){await PM.sb.auth.signOut();PM.mode='login';PM.acctKey='';pmASay('');pmSay('')}
  else if(act==='daily'){await pmDaily()}
@@ -683,7 +697,9 @@ document.getElementById('p-predict').addEventListener('click',async e=>{const b=
  else if(act==='delete'){if(($('pm-del').value||'').trim()!=='DELETE'){pmASay('Type DELETE in the box to confirm.','s');return}
   const {error}=await PM.sb.rpc('delete_my_account');if(error){pmASay(pmE(error),'s');return}await PM.sb.auth.signOut();PM.mode='login';PM.acctKey='';pmASay('Your account and all its data were deleted.','b')}
  else if(act==='adminref'){pmAdmin()}
- else if(act==='place'){if(PM.stake<10){pmSay('Minimum stake is 10 tokens.','s');return}PM.busy=true;renderPmForm();
+ else if(act==='winst'){const {error}=await PM.sb.rpc('admin_set_winner_status',{p_id:+b.dataset.id,p_status:v});if(error)pmASay(pmE(error),'s');pmAdmin()}
+ else if(act==='pzt'){PZ.type=v;for(const x of document.querySelectorAll('[data-act=pzt]'))x.setAttribute('aria-pressed',x.dataset.v===v);pmContest()}
+ else if(act==='place'){if(PM.stake<10||PM.stake>1000){pmSay('Stake must be between 10 and 1,000 tokens.','s');return}PM.busy=true;renderPmForm();
   const {data,error}=await PM.sb.rpc('place_prediction',{p_symbol:PM.sym,p_direction:PM.dir,p_stake:PM.stake,p_minutes:PM.mins});PM.busy=false;
   if(error)pmSay(pmE(error),'s');else pmSay(`Call placed: ${PM.sym} ${PM.dir} at ${pmFmtP(+data.entry_price)}. Balance ${fmt(data.tokens)}.`,'b');await pmLoad()}});
 document.getElementById('p-predict').addEventListener('submit',async e=>{if(e.target.id!=='pm-auth')return;e.preventDefault();const f=new FormData(e.target),sb=PM.sb,back=location.href.split('#')[0]+'#predict';
@@ -693,7 +709,7 @@ document.getElementById('p-predict').addEventListener('submit',async e=>{if(e.ta
   else if(PM.mode==='reset'){const{error}=await sb.auth.resetPasswordForEmail(f.get('email'),{redirectTo:back});if(error)throw error;pmASay('If that email has an account, a reset link is on its way.','b')}
   else if(PM.mode==='newpass'){const{error}=await sb.auth.updateUser({password:f.get('password')});if(error)throw error;PM.mode='login';PM.acctKey='';pmASay('Password updated.','b');pmLoad()}
  }catch(err){pmASay(pmE(err),'s')}});
-setInterval(()=>{if(!$('p-predict').hidden)renderPmMine()},1000);
+setInterval(()=>{if(!$('p-predict').hidden){renderPmMine();const l=$('pz-left');if(l)l.textContent=pzLeft(PZ.type)}},1000);
 $('pm-adq').addEventListener('input',()=>{if(PM.admin)pmAdmin()});
 pmInit();
 

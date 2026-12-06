@@ -1,11 +1,11 @@
 # Predict tab setup (Supabase)
 
-**Status (Dec 6, 2026):** project `yiewqmuxypuwskzsdkaj` created, `schema.sql` and `prices.sql` run, site connected. Remaining: login URLs, admin, SMTP, CAPTCHA, contact email.
+**Status (Dec 6, 2026):** project `yiewqmuxypuwskzsdkaj` created, `schema.sql` and `prices.sql` run, site connected. login URLs set. Remaining: run contests.sql, admin, social sign-in secrets, SMTP, CAPTCHA, contact email and sponsor details.
 
 
 The Predict tab needs a free Supabase project for accounts, tokens and predictions. About 15 minutes, once.
 
-Tokens are play money only. They can't be cashed out, traded or redeemed for anything. Keep it that way unless a lawyer signs off.
+The game is free: tokens can't be bought, cashed out or traded. Real prizes are paid only through the contests in rules.html. Never add token sales while prizes exist; that combination is gambling under most state laws.
 
 ## 1. Create the project
 1. Sign up at https://supabase.com and click **New project**. Any name; pick the US East region.
@@ -45,19 +45,17 @@ Reload the page: an **Admin: players** card appears in the Predict tab with ever
 - **Passwords:** under **Authentication → Providers → Email**, set minimum length to 8 or more.
 - **Contact email:** put a real contact address in `privacy.html` and `terms.html` (the highlighted spot at the top).
 
-## 7. Token packs (optional, later)
-Packs stay "coming soon" until this is done.
-1. In Stripe, create three Payment Links (Starter 1,000 / Trader 6,000 / Whale 15,000 tokens).
-2. Deploy `supabase/functions/stripe-webhook/index.ts` as an Edge Function named `stripe-webhook` (Verify JWT off) with secrets
-   `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, and `PACK_TOKENS` such as `{"plink_abc":1000,"plink_def":6000,"plink_ghi":15000}`.
-3. In Stripe → Webhooks, point `checkout.session.completed` at `https://YOUR-PROJECT-REF.supabase.co/functions/v1/stripe-webhook`.
-4. Put the three Payment Link URLs into `PACKS` in `index.html`.
-Stripe restricts some game businesses: read its restricted-businesses list before switching packs on.
+## 7. Prize contests
+In **SQL Editor**, paste all of `supabase/contests.sql` and Run. It caps stakes at 1,000, removes any purchase path,
+adds the weekly/monthly boards, and records winners automatically each hour after a period ends.
+Prize amounts live in the `contest_prizes` table. Winners appear in your **Admin: players** card with their email:
+email them, send the gift card, then click **Mark paid**.
+Before the first payout, fill in the sponsor name and contact in `rules.html`.
 
 ## Game rules (enforced in the database)
 - New accounts start with 1,000 tokens.
 - Daily login bonus: 100 tokens, +20 per day of streak, up to 220.
-- Calls: up or down on any of the top 10 coins (stablecoins and wrapped coins excluded), for 1 hour or 24 hours, 10–100,000 tokens.
+- Calls: up or down on any of the top 10 coins (stablecoins and wrapped coins excluded), for 1 hour or 24 hours, 10–1,000 tokens.
 - The entry price is the server's latest price when the call is placed; the exit price is the first server price at or after the close.
 - Right call pays 1.9× the stake. A move under 0.01% refunds the stake. If no price arrives within 30 minutes of the close, the stake is refunded.
 - Up to 25 open calls per player.

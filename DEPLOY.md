@@ -21,7 +21,9 @@ After the final address is live, update Supabase **Authentication → URL Config
 - [ ] Contact email filled in on privacy.html and terms.html
 - [ ] Site URL in Supabase matches the production address
 - [ ] Test: sign up, confirm email, daily bonus, place a 1-hour call, watch it settle, delete a test account
-- [ ] Token packs stay "Coming soon" until Stripe is set up and its rules checked (SETUP.md §7)
+- [ ] `supabase/contests.sql` run; sponsor name and contact filled in on rules.html
+- [ ] Never sell tokens while real prizes exist (prizes + paid entry + chance = gambling)
+- [ ] Have a lawyer review rules.html, terms.html and privacy.html
 
 ## Editing workflow
 1. Edit `src/shell.html` (layout) or `src/app.js` (logic). Don't edit `index.html` by hand; it's generated.
