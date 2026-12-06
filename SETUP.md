@@ -68,5 +68,5 @@ Before the first payout, fill in the sponsor name and contact in `rules.html`.
 
 ## Bot check on sign-up (Cloudflare Turnstile)
 1. In Cloudflare, add a Turnstile widget for `candlestanding.win`; copy the site key and secret key.
-2. Put the site key in `TURNSTILE_KEY` in `src/app.js`, rebuild, push.
+2. Done: site key `0x4AAAAAAGjOK9Q3xkefETVo` is in `TURNSTILE_KEY` in `src/app.js`.
 3. Then in Supabase: Authentication > Attack Protection > enable CAPTCHA, provider Turnstile, paste the secret key. Doing step 3 before step 2 blocks every sign-in.

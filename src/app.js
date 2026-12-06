@@ -623,7 +623,7 @@ $('notes').value=store.get('bspw.notes','');$('notes').addEventListener('input',
 
 /* ================= Predict: play-money up/down game on Supabase ================= */
 /* Cloudflare Turnstile bot check on sign-up, login and reset. Empty = off. Turn on in Supabase (Auth > Attack Protection) only after this key is set. */
-const TURNSTILE_KEY='';
+const TURNSTILE_KEY='0x4AAAAAAGjOK9Q3xkefETVo';
 const SUPA_URL='https://yiewqmuxypuwskzsdkaj.supabase.co',SUPA_KEY='sb_publishable_l6KUiqpasar2nXNHt9U5Vg_PFWytTxY';/* filled in after Supabase setup (see SETUP.md); both are safe to publish */
 /* social sign-in: add a provider here only after it's switched on in Supabase (Authentication → Sign In / Providers) */
 const PM_OAUTH=[];
@@ -1004,7 +1004,7 @@ document.getElementById('main').addEventListener('submit',async e=>{if(e.target.
    if(!data.session){PM.mode='login';PM.acctKey='';pmASay('Check your email for a confirmation link, then log in here.','b');renderPmAcct()}}
   else if(PM.mode==='reset'){const{error}=await sb.auth.resetPasswordForEmail(f.get('email'),{redirectTo:back,captchaToken:capTok()});if(error)throw error;pmASay('If that email has an account, a reset link is on its way.','b')}
   else if(PM.mode==='newpass'){const{error}=await sb.auth.updateUser({password:f.get('password')});if(error)throw error;PM.mode='login';PM.acctKey='';pmASay('Password updated.','b');pmLoad()}
- }catch(err){pmASay(pmE(err),'s')}});
+ }catch(err){pmASay(pmE(err),'s')}finally{try{if(window.turnstile&&capWidget!=null)turnstile.reset(capWidget)}catch(e){}}});
 setInterval(()=>{if(!$('p-free').hidden){renderPmMine();const l=$('pz-left');if(l)l.textContent=pzLeft(PZ.type)}},1000);
 $('pm-adq').addEventListener('input',()=>{if(PM.admin)pmAdmin()});
 pmInit();
