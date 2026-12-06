@@ -101,7 +101,7 @@ nav a{flex:none;color:var(--ink);text-decoration:none;font-weight:600;font-size:
 
 <section class="band" id="spikes">
   <h2>Volume spikes on the big exchanges</h2>
-  <p class="mute">Hourly BTC candles from Binance, Coinbase and OKX. A spike is an hour with at least 3× that exchange's normal (median) volume. Binance also reports how much of each hour was sellers hitting bids (taker sells), the clearest read on panic selling.</p>
+  <p class="mute">Hourly BTC candles from Binance, Coinbase and OKX. A spike is an hour with at least 4× that exchange's normal (median) volume over the last month or so. Binance also reports how much of each hour was sellers hitting bids (taker sells), the clearest read on panic selling.</p>
   <div class="kpis" id="spikekpis"></div>
   <div class="tall scroll"><table><thead><tr><th>Hour</th><th>Exchange</th><th class="num">× normal</th><th class="num">Volume</th><th class="num">Price move</th><th class="num">Taker sells</th></tr></thead><tbody id="spiketbl"></tbody></table></div>
 </section>
@@ -444,7 +444,7 @@ async function loadChart(){
  C.d.forEach((x,i)=>{x.m50=sma(C.d,50,i);x.m100=sma(C.d,100,i);x.m200=sma(C.d,200,i)});
  let hi=0;C.d.forEach((x,i)=>{if(x.h>C.d[hi].h)hi=i});let lo=hi;for(let i=hi;i<C.d.length;i++)if(C.d[i].l<C.d[lo].l)lo=i;
  const H=C.d[hi].h,L=C.d[lo].l,R=H-L;C.hi={p:H,t:C.d[hi].t};C.lo={p:L,t:C.d[lo].t};
- C.fibs=[[1,'100% (cycle high)'],[.786,'78.6%'],[.618,'61.8%'],[.5,'50%'],[.382,'38.2%'],[.236,'23.6%'],[0,'0% (cycle low)'],[-.272,'−27.2% extension'],[-.618,'−61.8% extension']].map(([r,n])=>({r,n,p:L+R*r}));
+ C.fibs=[[1,'100% (cycle high)'],[.786,'78.6%'],[.618,'61.8%'],[.5,'50%'],[.382,'38.2%'],[.236,'23.6%'],[0,'0% (cycle low)'],[-.272,'−27.2% extension'],[-.618,'−61.8% extension']].map(([r,n])=>({r,n,p:L+R*r})).filter(f=>f.p>0);
  renderChart();
 }
 function renderChart(){
@@ -483,13 +483,13 @@ async function loadSpikes(){
   j('https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1h&limit=1000').then(k=>add('Binance',k.map(x=>({t:x[0],o:+x[1],c:+x[4],v:+x[5],sell:1-(+x[9])/(+x[5]||1)})))).catch(()=>S.errs.add('Binance hourly')),
   j('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=3600').then(k=>add('Coinbase',k.map(x=>({t:x[0]*1000,o:+x[3],c:+x[4],v:+x[5]})).reverse())).catch(()=>S.errs.add('Coinbase hourly')),
   j('https://www.okx.com/api/v5/market/candles?instId=BTC-USDT&bar=1H&limit=300').then(k=>add('OKX',k.data.map(x=>({t:+x[0],o:+x[1],c:+x[4],v:+x[5]})).reverse())).catch(()=>S.errs.add('OKX hourly'))]);
- const since=Date.now()-7*864e5,sp=[];for(const s of sets)for(const b of s.bars)if(b.t>=since&&b.mult>=3)sp.push({ex:s.ex,...b});
+ const since=Date.now()-7*864e5,sp=[];for(const s of sets)for(const b of s.bars)if(b.t>=since&&b.mult>=4)sp.push({ex:s.ex,...b});
  sp.sort((a,b)=>b.t-a.t);S.spikes=sp;
  const bn=sets.find(s=>s.ex==='Binance');let sell24=null;if(bn){const r=bn.bars.filter(b=>b.t>=Date.now()-864e5);const v=r.reduce((a,b)=>a+b.v,0);sell24=v?r.reduce((a,b)=>a+b.v*b.sell,0)/v*100:null}S.sell24=sell24;
  const d1=sp.filter(b=>b.t>=Date.now()-864e5),red=sp.filter(b=>b.c<b.o).length;
  $('spikekpis').innerHTML=[['Spikes, last 24h',d1.length],['Spikes, last 7 days',`${sp.length} <span>(${red} on down candles)</span>`],['Binance taker sells, 24h',sell24==null?'–':`<span class="${sell24>52?'s':sell24<48?'b':''}">${fmt(sell24,1)}%</span>`],
   ['Biggest spike, 7d',sp.length?(()=>{const b=sp.reduce((a,x)=>x.mult>a.mult?x:a);return`${fmt(b.mult,1)}× <span>${b.ex}, ${new Date(b.t).toLocaleDateString([], {month:'short',day:'numeric'})}</span>`})():'–']].map(([k,v])=>`<div class="kpi"><b>${v}</b><span>${k}</span></div>`).join('');
- $('spiketbl').innerHTML=sp.length?sp.slice(0,40).map(b=>`<tr><td>${new Date(b.t).toLocaleString([], {month:'short',day:'numeric',hour:'numeric'})}</td><td>${b.ex}</td><td class="num"><b>${fmt(b.mult,1)}×</b></td><td class="num">${fmt(b.v,0)} BTC <span class="mute">${usd(b.v*b.c)}</span></td><td class="num ${b.c<b.o?'s':'b'}">${sgn((b.c/b.o-1)*100,2)}%</td><td class="num ${b.sell>.55?'s':''}">${b.sell==null?'–':fmt(b.sell*100,0)+'%'}</td></tr>`).join(''):'<tr><td colspan="6" class="mute">No 3× hours in the last 7 days.</td></tr>';
+ $('spiketbl').innerHTML=sp.length?sp.slice(0,40).map(b=>`<tr><td>${new Date(b.t).toLocaleString([], {month:'short',day:'numeric',hour:'numeric'})}</td><td>${b.ex}</td><td class="num"><b>${fmt(b.mult,1)}×</b></td><td class="num">${fmt(b.v,0)} BTC <span class="mute">${usd(b.v*b.c)}</span></td><td class="num ${b.c<b.o?'s':'b'}">${sgn((b.c/b.o-1)*100,2)}%</td><td class="num ${b.sell>.55?'s':''}">${b.sell==null?'–':fmt(b.sell*100,0)+'%'}</td></tr>`).join(''):'<tr><td colspan="6" class="mute">No 4× hours in the last 7 days.</td></tr>';
 }
 
 /* ---------- DEX ---------- */
@@ -501,7 +501,7 @@ function renderDex(){if(!dirtyDex)return;dirtyDex=false;const h=Date.now()-36e5;
  const k=S.llama;$('dexkpis').innerHTML=[['BTC whale buys, 1h',`<span class="b">${usd(b)}</span>`],['BTC whale sells, 1h',`<span class="s">${usd(se)}</span>`],['Spot DEX volume, 24h',k?usd(k.total24h):'–'],['vs yesterday / last week',k?`${sgn(k.change_1d,1)}% / ${sgn(k.change_7d,1)}%`:'–']].map(([a,v])=>`<div class="kpi"><b>${v}</b><span>${a}</span></div>`).join('');
  $('dextape').innerHTML=S.dex.length?S.dex.slice(0,60).map(x=>`<tr><td>${clock(x.t)}</td><td>${x.coin}</td><td class="${x.side==='sell'?'s':'b'}">${x.side==='sell'?'Sell':'Buy'}</td><td class="num">${fmt(x.px,x.px<100?2:0)}</td><td class="num"><b>${usd(x.usd)}</b></td></tr>`).join(''):'<tr><td colspan="5" class="mute">Waiting for a trade of $250K or more.</td></tr>'}
 async function loadLlama(){try{const d=await j('https://api.llama.fi/overview/dexs?excludeTotalDataChart=true&excludeTotalDataChartBreakdown=true');S.llama=d;
- $('dextbl').innerHTML=(d.protocols||[]).filter(p=>p.total24h).sort((a,b)=>b.total24h-a.total24h).slice(0,10).map(p=>`<tr><td>${esc(p.displayName||p.name)}</td><td class="num">${usd(p.total24h)}</td><td class="num ${p.change_1d<0?'s':'b'}">${p.change_1d==null?'–':sgn(p.change_1d,1)+'%'}</td></tr>`).join('');dirtyDex=true}catch(e){S.errs.add('DefiLlama')}}
+ $('dextbl').innerHTML=(d.protocols||[]).filter(p=>p.total24h&&(!p.category||p.category==='Dexs')).sort((a,b)=>b.total24h-a.total24h).slice(0,10).map(p=>`<tr><td>${esc(p.displayName||p.name)}</td><td class="num">${usd(p.total24h)}</td><td class="num ${p.change_1d<0?'s':'b'}">${p.change_1d==null?'–':sgn(p.change_1d,1)+'%'}</td></tr>`).join('');dirtyDex=true}catch(e){S.errs.add('DefiLlama')}}
 setInterval(renderDex,1000);
 
 /* ---------- snapshot to paste into Claude ---------- */
