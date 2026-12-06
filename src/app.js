@@ -353,10 +353,15 @@ setInterval(renderDex,1000);
 
 
 /* ================= compartments, search, keys ================= */
-const PANELS=['overview','technicals','derivatives','flow','onchain','dex','sentiment','playbook','guide','predict'];
-function showPanel(name){if(!PANELS.includes(name))name='overview';
+const WATCH=['overview','technicals','derivatives','flow','onchain','dex','sentiment','playbook','guide'],PANELS=[...WATCH,'play','free','me'];
+const ALIAS={predict:'play','':'play',watch:'overview'};let CUR='play';
+const TITLES={play:'Last Call · daily Bitcoin survivor · BTC Watch',free:'Free play · BTC Watch',me:'Account · BTC Watch'};
+function showPanel(name){name=ALIAS[name]??name;if(!PANELS.includes(name))name='play';const moved=CUR!==name;CUR=name;if(moved&&!$('main').classList.contains('searching'))scrollTo(0,0);
  for(const p of PANELS){const el=$('p-'+p);if(el)el.hidden=p!==name}
+ const mode=WATCH.includes(name)?'watch':name;document.body.dataset.mode=mode;document.title=TITLES[name]||'BTC Sell-Pressure Watch · '+name;
+ for(const a of document.querySelectorAll('#modes a'))a.setAttribute('aria-current',a.dataset.m===mode?'page':'false');
  for(const a of document.querySelectorAll('#nav a'))a.setAttribute('aria-current',a.getAttribute('href')==='#'+name?'page':'false');
+ if(window.placeAcct)window.placeAcct();
  setTimeout(()=>{drawChart();renderBooks();renderHistory();drawFng()},30)}
 window.addEventListener('hashchange',()=>{if(!$('q').value)showPanel(location.hash.slice(1))});
 function runSearch(){const q=$('q').value.trim().toLowerCase(),m=$('main');
@@ -368,7 +373,7 @@ document.addEventListener('keydown',e=>{const t=e.target.tagName;const typing=t=
  if(e.key==='Escape'){if($('q').value){$('q').value='';runSearch()}if(typing)e.target.blur();return}
  if(typing||e.metaKey||e.ctrlKey||e.altKey)return;
  if(e.key==='/'){e.preventDefault();$('q').focus();return}
- if(e.key==='0'){location.hash='predict';return}const n=+e.key;if(n>=1&&n<=9){location.hash=PANELS[n-1]}});
+ if(e.key==='0'){location.hash='play';return}const n=+e.key;if(n>=1&&n<=9){location.hash=WATCH[n-1]}});
 const hdrObs=new ResizeObserver(()=>{const h=document.querySelector('header.top');document.documentElement.style.setProperty('--hdr',(getComputedStyle(h).position==='sticky'?h.offsetHeight:0)+'px')});hdrObs.observe(document.querySelector('header.top'));
 const chip=(id,html)=>{const el=$('chip-'+id);if(el)el.innerHTML=html};
 
@@ -586,7 +591,7 @@ async function pmInit(){
  if(!window.supabase){const n=$('pm-setup');n.hidden=false;n.textContent='The login library did not load. Check your connection and reload.';return}
  PM.sb=window.supabase.createClient(SUPA_URL,SUPA_KEY);
  const {data}=await PM.sb.auth.getSession();PM.me=data.session?data.session.user:null;
- PM.sb.auth.onAuthStateChange((ev,s)=>{PM.me=s?s.user:null;if(ev==='PASSWORD_RECOVERY'){PM.mode='newpass';location.hash='predict'}if(ev==='SIGNED_IN')pmDaily();pmLoad()});
+ PM.sb.auth.onAuthStateChange((ev,s)=>{PM.me=s?s.user:null;if(ev==='PASSWORD_RECOVERY'){PM.mode='newpass';location.hash='me'}if(ev==='SIGNED_IN')pmDaily();pmLoad()});
  if(PM.me)pmDaily();pmLoad();loadAds();setInterval(pmLoad,30000);setInterval(loadAds,5*60*1000);
 }
 async function pmDaily(){if(!PM.sb||!PM.me)return;const {data,error}=await PM.sb.rpc('claim_daily');
@@ -622,7 +627,7 @@ function renderPmAcct(){
  box.innerHTML=social+`<form id="pm-auth" class="authf">
   ${m==='signup'?'<label>Username<input name="username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+" autocomplete="username" title="3–20 letters, numbers or _"></label>':''}
   ${m!=='newpass'?'<label>Email<input name="email" type="email" required autocomplete="email"></label>':''}
-  ${m==='signup'?'<label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input name="agree" type="checkbox" required style="min-height:0;width:20px;height:20px;margin-top:2px"> I am 18 or older and agree to the <a href="terms.html" target="_blank">Terms</a> and <a href="privacy.html" target="_blank">Privacy Policy</a>.</label>':''}
+  ${m==='signup'?'<label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input name="agree" type="checkbox" required style="min-height:0;width:20px;height:20px;margin-top:2px"><span style="font-weight:400">I am 18 or older and agree to the <a href="terms.html" target="_blank">Terms</a> and <a href="privacy.html" target="_blank">Privacy Policy</a>.</span></label>':''}
   ${m!=='reset'?`<label>${m==='newpass'?'New password':'Password'}<input name="password" type="password" required minlength="8" autocomplete="${m==='login'?'current-password':'new-password'}"></label>`:''}
   <button class="pri" type="submit">${title}</button></form>
   <div class="actions" style="margin-top:8px">${m!=='login'?'<button data-act="mode" data-v="login">I have an account</button>':''}${m!=='signup'?'<button data-act="mode" data-v="signup">Create account</button>':''}${m==='login'?'<button data-act="mode" data-v="reset">Forgot password</button>':''}</div>
@@ -695,13 +700,46 @@ async function pmAdmin(){const card=$('pm-admincard');card.hidden=false;
 
 /* ================= Last Call (daily survivor) and sponsor slots ================= */
 try{const r=new URLSearchParams(location.search).get('ref');if(r)localStorage.setItem('lc.ref',r)}catch(e){}
-const LC={st:null,ads:{},viewed:new Set(),msg:'',msgCls:'',msgAt:0};
+const LC={st:null,ads:{},viewed:new Set(),msg:'',msgCls:'',msgAt:0,pending:null,wantAuth:false};
+ try{LC.pending=localStorage.getItem('lc.pending')}catch(e){}
+ function placeAcct(){const c=$('acctcard');if(!c)return;const inPlay=!PM.me&&CUR==='play';const t=$(inPlay?'acct-slot-play':'acct-slot-me');if(c.parentNode!==t)t.appendChild(c);c.hidden=inPlay&&!LC.wantAuth;
+  const mm=$('m-me');if(mm)mm.textContent=PM.prof?PM.prof.username:PM.me?'Me':'Log in'}
+ window.placeAcct=placeAcct;
+ function lcAskAuth(mode){LC.wantAuth=true;if(!PM.me){PM.mode=mode||'signup';PM.acctKey='';renderPmAcct()}if(CUR!=='play'&&CUR!=='me')location.hash='play';placeAcct();const c=$('acctcard');c.open=true;setTimeout(()=>c.scrollIntoView({behavior:'smooth',block:'start'}),60)}
+ async function lcFlushPending(){const v=LC.pending,st=LC.st;if(!v||!PM.me||!st||!st.me)return;LC.pending=null;try{localStorage.removeItem('lc.pending')}catch(x){}
+  if(st.me.is_admin||!st.season.next_round||(!st.me.entered&&!st.season.entry_open))return;
+  const {data,error}=await PM.sb.rpc('survivor_pick',{p_direction:v});
+  if(error){LC.msg=pmE(error);LC.msgCls='s'}else{LC.msg=data.joined?`Locked in: ${v==='up'?'higher':'lower'}. You're in Season ${st.season.id}.`:`Call saved: ${v==='up'?'higher':'lower'}.`;LC.msgCls='b'}LC.msgAt=Date.now();
+  const r=await PM.sb.rpc('survivor_state');if(!r.error&&r.data)LC.st=r.data;LC.wantAuth=false;if(!error){if(CUR!=='play')location.hash='play';setTimeout(()=>$('lc-hero').scrollIntoView({behavior:'smooth',block:'start'}),80)}}
+ function lcRunning(){const st=LC.st;if(!st)return null;const s=st.season;if(!(s.day>0)||s.status!=='open')return null;const d=new Date().toISOString().slice(0,10);if(d<s.starts_on||d>s.ends_on||st.rounds.some(x=>x.date===d))return null;return d}
+ function lcLiveHtml(){const d=lcRunning();if(!d)return'';const end=lcWhen(lcAdd(d,1)+'T00:00:00Z'),k=C.d.length?C.d[C.d.length-1]:null,open=k&&new Date(k.t).toISOString().slice(0,10)===d?k.o:null,px=curPx();
+  const me=LC.st.me,pick=me&&me.picks?(me.picks.find(x=>x.date===d)||{}).direction:null;
+  if(!open||!px)return`<div class="live" id="lc-live"><span class="note">Today's round is running. It settles ${end}.</span></div>`;
+  const ch=(px/open-1)*100,dir=Math.abs(ch)<0.01?'flat':ch>0?'up':'down';
+  const how=pick?(dir==='flat'?' Flat so far.':pick===dir?' <span class="win">Winning right now.</span>':' <span class="lose">Losing right now.</span>'):'';
+  return`<div class="live" id="lc-live"><span class="note">Today's round, live · settles ${end}</span><br><b class="${ch>=0?'win':'lose'}">${ch>=0?'▲':'▼'} ${Math.abs(ch).toFixed(2)}%</b> since the open ($${fmt(open)} → $${fmt(px)})${pick?`. You called ${pick==='up'?'▲ higher':'▼ lower'}.`:'.'}${how}<br><span class="note">Live read from Binance. The round settles on the game's CoinGecko price.</span></div>`}
+ function lcGrid(){const st=LC.st,me=st&&st.me;if(!me||!me.picks||!me.entered)return'';const mp=Object.fromEntries(me.picks.map(x=>[x.date,x.direction]));
+  return st.rounds.map(r=>{const p=mp[r.date];return!p||(r.result!=='up'&&r.result!=='down')?'⬜':p===r.result?'🟩':'🟥'}).join('')}
+ function renderEdge(){const el=$('lc-edge');if(!el||CUR!=='play')return;const v=S.score==null?'':($('verdict').textContent.split(':')[0]||'').toLowerCase();
+  const it=[[S.score==null?'–':S.score,'Sell pressure'+(v&&v.length<20?' · '+v:''),'#overview'],[S.fng?S.fng.v:'–','Fear & Greed'+(S.fng?' · '+String(S.fng.c).toLowerCase():''),'#sentiment'],
+   [S.fundAvg==null?'–':sgn(S.fundAvg,1)+'%','Funding / yr','#derivatives'],[S.exNet==null?'–':sgn(S.exNet,0),'Exchange net BTC 24h','#onchain'],[T.rsiD==null?'–':fmt(T.rsiD,0),'Daily RSI'+(T.rsiD<30?' · oversold':T.rsiD>70?' · overbought':''),'#technicals']];
+  const h=`<div class="lab"><span>Before you call: the live read</span><a href="#overview">Open the Watch →</a></div><div class="row">${it.map(([b,l,hr])=>`<a href="${hr}"><b>${b}</b><span>${esc(l)}</span></a>`).join('')}</div>`;
+  if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}}
+ setInterval(()=>{renderEdge();const l=$('lc-live');if(l&&CUR==='play'&&!l.contains(document.activeElement)){const h=lcLiveHtml();if(h)l.outerHTML=h}},3000);
+ function lcRemind(){const d=new Date(),day=d.toISOString().slice(0,10).replace(/-/g,''),url=location.href.split('#')[0].split('?')[0]+'#play';
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//BTC Watch//Last Call//EN','BEGIN:VEVENT','UID:lastcall-daily-'+Date.now()+'@btcwatch','DTSTAMP:'+d.toISOString().replace(/[-:]/g,'').slice(0,15)+'Z','DTSTART:'+day+'T233000Z','DTEND:'+day+'T234500Z','RRULE:FREQ=DAILY',
+   'SUMMARY:Last Call: make your Bitcoin call','DESCRIPTION:Calls lock in 30 minutes. '+url,'URL:'+url,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Last Call locks in 30 minutes','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download='last-call-reminder.ics';document.body.appendChild(a);a.click();a.remove();
+  $('lc-habmsg').textContent='Open the downloaded file to add a daily reminder 30 minutes before calls lock.'}
+ let lcDeferred=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();lcDeferred=e});
+ if(matchMedia('(display-mode: standalone)').matches)$('lc-install').hidden=true;
+ function lcInstall(){if(lcDeferred){lcDeferred.prompt();lcDeferred=null;return}$('lc-habmsg').textContent=/iPhone|iPad|iPod/.test(navigator.userAgent)?'In Safari, tap Share, then "Add to Home Screen".':'In your browser menu, choose "Install app" or "Add to Home screen".'}
 const lcDollars=c=>'$'+fmt((c||0)/100,(c||0)%100?2:0);
 const lcDay=d=>new Date(d+'T00:00:00Z').toLocaleDateString([], {weekday:'short',month:'short',day:'numeric',timeZone:'UTC'});
 const lcAdd=(d,n)=>{const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
 const lcWhen=t=>new Date(t).toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'});
 const lcClock=t=>{const s=Math.max(0,(new Date(t)-Date.now())/1000),p=n=>String(Math.floor(n)).padStart(2,'0');return s>=3600?`${Math.floor(s/3600)}h ${p(s%3600/60)}m ${p(s%60)}s`:`${Math.floor(s/60)}m ${p(s%60)}s`};
-async function lcLoad(){if(!PM.sb)return;const {data,error}=await PM.sb.rpc('survivor_state');if(!error&&data){LC.st=data;renderLC()}}
+async function lcLoad(){if(!PM.sb)return;const {data,error}=await PM.sb.rpc('survivor_state');if(!error&&data){LC.st=data;await lcFlushPending();renderLC()}placeAcct()}
 async function loadAds(){if(!PM.sb)return;const {data}=await PM.sb.from('ad_slots').select('slot,sponsor,headline,body,cta,url,image_url');LC.ads=Object.fromEntries((data||[]).map(a=>[a.slot,a]));renderAds();if(LC.st)drawCard()}
 const adSeen=new IntersectionObserver(es=>{for(const e of es){const sl=e.target.dataset.slot;if(e.isIntersecting&&!LC.viewed.has(sl)&&LC.ads[sl]&&PM.sb){LC.viewed.add(sl);PM.sb.rpc('ad_event',{p_slot:sl,p_kind:'view'})}}},{threshold:.5});
 function renderAds(){for(const el of document.querySelectorAll('[data-slot]')){const a=LC.ads[el.dataset.slot];if(!a){el.hidden=true;el.innerHTML='';continue}
@@ -710,24 +748,26 @@ function renderAds(){for(const el of document.querySelectorAll('[data-slot]')){c
 function renderLC(){const st=LC.st;if(!st)return;const s=st.season,me=st.me,r=s.next_round,started=s.day>0;
  const total=(+st.crowd.up||0)+(+st.crowd.down||0),upPct=total?Math.round(st.crowd.up/total*100):50;
  const left=`<div><div class="potlab">Season ${s.id} pot${s.sponsor?` · presented by ${esc(s.sponsor)}`:''}</div><div class="pot">${lcDollars(s.pot_cents)}</div>${s.prize_extra?`<div class="extra">${esc(s.prize_extra)}</div>`:''}
-  <div class="meta"><span><b>${started?`Day ${Math.min(s.day,14)}`:lcDay(s.starts_on)}</b>${started?'of 14':'first round'}</span><span><b>${st.alive}</b>still standing</span><span><b>${st.entrants}</b>entered</span><span><b>${s.entry_open?'Open':'Closed'}</b>${s.entry_open?'entry until '+lcWhen(s.entry_closes_at):'entry'}</span></div>
+  <div class="meta"><span><b>${started?`Day ${Math.min(s.day,14)}`:lcDay(s.starts_on)}</b>${started?'of 14':'first round'}</span><span><b>${st.alive}</b>still standing</span><span><b>${st.entrants}</b>entered</span><span><b>${s.entry_open?'Open':'Closed'}</b>${s.entry_open?'entry till '+lcWhen(s.entry_closes_at):'entry'}</span></div>
   ${st.entrants<st.min_entrants?`<p class="note">The pot pays out once at least ${st.min_entrants} players enter. Until then it rolls over and grows. Bring friends.</p>`:''}
-  <div class="ad" data-slot="survivor_presenting" hidden style="margin-top:14px"></div></div>`;
+</div>`;
  const q=r?`Will Bitcoin close ${lcDay(r)} higher or lower than it opens?`:'Settling the final round…';
  const clock=r?`<div><span class="note">Calls lock in</span><div class="clock" id="lc-clock">${lcClock(s.locks_at)}</div><span class="note">${lcWhen(s.locks_at)} your time</span></div>`:'';
  const crowd=`<div><span class="note">Crowd: ${total?`${upPct}% higher · ${100-upPct}% lower (${total} call${total>1?'s':''})`:'no calls yet'}</span><span class="split"><i style="width:${upPct}%"></i></span></div>`;
  const lives=me&&me.entered&&me.alive?`<div><span class="lives" aria-label="${me.lives} lives">${'♥'.repeat(Math.max(0,me.lives))}</span> <span class="note">${me.lives} li${me.lives===1?'fe':'ves'}${me.bonus_lives?` (${me.bonus_lives} from friends)`:''}</span></div>`:'';
- const msg=LC.msg&&Date.now()-LC.msgAt<10000?`<p class="note ${LC.msgCls}" role="status">${esc(LC.msg)}</p>`:'';
+ const live=lcLiveHtml();const msg=LC.msg&&Date.now()-LC.msgAt<10000?`<p class="note ${LC.msgCls}" role="status">${esc(LC.msg)}</p>`:'';
  let p;
- if(!me)p=`<div class="q">${q}</div>${clock}<button class="big" data-act="lcgo">Sign up or log in to play, free</button>${crowd}`;
- else if(me.is_admin)p=`<div class="q">${q}</div>${clock}<p class="note">Admins can't enter Last Call. This is what players see.</p>${crowd}`;
- else if(me.entered&&!me.alive)p=`<div class="q">You're out${me.out_round?` (round ${lcDay(me.out_round)})`:''}.</div>${me.can_second_chance?`<button class="big" data-act="lcsecond">Use your free second chance</button><p class="note">One per season, open until entry closes ${lcWhen(s.entry_closes_at)}.</p>`:`<p class="note">A new season starts the day after this one ends. Invite friends now so you start the next one with extra lives.</p>`}${msg}<div class="ad" data-slot="survivor_out" hidden></div>${crowd}`;
- else if(!me.entered&&!s.entry_open)p=`<div class="q">Entry for this season has closed.</div><p class="note">The next season starts the day after this one ends, by ${lcDay(lcAdd(s.ends_on,1))} at the latest. Invite friends now so you start with extra lives.</p>${crowd}`;
- else if(!r)p=`<div class="q">${q}</div>${crowd}`;
+ if(!me){const pd=LC.pending;p=`<div class="q">${q}</div>${clock}${r&&s.entry_open?`<div class="picks"><button class="up" data-act="lcpick" data-v="up" aria-pressed="${pd==='up'}">▲ Higher</button><button class="dn" data-act="lcpick" data-v="down" aria-pressed="${pd==='down'}">▼ Lower</button></div>
+  ${pd?`<div class="saved">Your call: <b>${pd==='up'?'▲ higher':'▼ lower'}</b>, saved on this device. Create a free account to lock it in before calls lock.<div class="actions" style="margin-top:8px"><button class="big" data-act="lcgo">Lock it in, free</button></div></div>`:`<p class="note">Free to play. Make your call, then create an account to lock it in. <button class="linkb" data-act="lcgo" data-v="login">I have an account</button></p>`}`
+  :`<button class="big" data-act="lcgo">Sign up free for the next season</button>`}${live}${crowd}`}
+ else if(me.is_admin)p=`<div class="q">${q}</div>${clock}<p class="note">Admins can't enter Last Call. This is what players see.</p>${live}${crowd}`;
+ else if(me.entered&&!me.alive)p=`<div class="q">You're out${me.out_round?` (round ${lcDay(me.out_round)})`:''}.</div>${me.can_second_chance?`<button class="big" data-act="lcsecond">Use your free second chance</button><p class="note">One per season, open until entry closes ${lcWhen(s.entry_closes_at)}.</p>`:`<p class="note">A new season starts the day after this one ends. Invite friends now so you start the next one with extra lives.</p>`}${msg}<div class="ad" data-slot="survivor_out" hidden></div>${live}${crowd}`;
+ else if(!me.entered&&!s.entry_open)p=`<div class="q">Entry for this season has closed.</div><p class="note">The next season starts the day after this one ends, by ${lcDay(lcAdd(s.ends_on,1))} at the latest. Invite friends now so you start with extra lives.</p>${live}${crowd}`;
+ else if(!r)p=`<div class="q">${q}</div>${live}${crowd}`;
  else p=`<div class="q">${q}</div>${clock}<div class="picks"><button class="up" data-act="lcpick" data-v="up" aria-pressed="${me.next_pick==='up'}">▲ Higher</button><button class="dn" data-act="lcpick" data-v="down" aria-pressed="${me.next_pick==='down'}">▼ Lower</button></div>
-  <p class="note">${me.next_pick?`Your call: <b>${me.next_pick==='up'?'higher':'lower'}</b>. You can change it until it locks.`:me.entered?'You haven\'t called this round yet. No call costs a life.':'Make your first call to enter this season.'}</p>${msg}${lives}${crowd}`;
- $('lc-hero').innerHTML=left+`<div class="play">${p}</div>`;
- chip('lc',`${lcDollars(s.pot_cents)} pot · ${st.alive} standing${r?' · locks in '+lcClock(s.locks_at).replace(/ \d+s$/,''):''}`);
+  <p class="note">${me.next_pick?`Your call: <b>${me.next_pick==='up'?'higher':'lower'}</b>. You can change it until it locks.`:me.entered?'You haven\'t called this round yet. No call costs a life.':'Make your first call to enter this season.'}</p>${msg}${lives}${live}${crowd}`;
+ $('lc-hero').innerHTML=left+`<div class="play">${p}</div><div class="ad" data-slot="survivor_presenting" hidden style="grid-column:1/-1"></div>`;
+
  const myPick=Object.fromEntries(((me&&me.picks)||[]).map(x=>[x.date,x.direction]));
  const resLab={up:'▲ Higher',down:'▼ Lower',flat:'Flat: no lives lost',void:'No price: void'};
  $('lc-rounds').innerHTML=st.rounds.length?st.rounds.slice().reverse().map(x=>{const mp=myPick[x.date],ok=mp&&(x.result==='up'||x.result==='down')?mp===x.result:null;
@@ -735,9 +775,10 @@ function renderLC(){const st=LC.st;if(!st)return;const s=st.season,me=st.me,r=s.
   :`<tr><td colspan="6" class="mute">Results appear here after each round. The first round runs ${lcDay(s.starts_on)}.</td></tr>`;
  chip('log',`${st.rounds.length} of 14 rounds`);
  $('lc-hist').innerHTML=(st.history||[]).length?st.history.map(x=>`<tr><td>#${x.id}</td><td>${lcDay(x.starts_on)}</td><td class="num">${lcDollars(x.pot_cents)}${x.prize_extra?' + prize':''}</td><td>${x.status==='paid'?'<span class="b">Paid out</span>':x.status==='rolled'?'Rolled over':'Running'}</td></tr>`).join(''):'<tr><td colspan="4" class="mute">This is the first season.</td></tr>';
- const link=PM.prof?`${location.origin}${location.pathname}?ref=${encodeURIComponent(PM.prof.username)}#predict`:null;
+ const link=PM.prof?`${location.origin}${location.pathname}?ref=${encodeURIComponent(PM.prof.username)}#play`:null;
  if(!$('lc-invite').contains(document.activeElement))$('lc-invite').innerHTML=link?`<div class="actions"><input id="lc-link" readonly value="${esc(link)}" style="flex:1" aria-label="Your invite link"><button data-act="lccopy" data-v="link">Copy link</button></div><p class="mute">${me&&me.friends?`${me.friends} friend${me.friends>1?'s':''} joined with your link.`:'No friends have joined with your link yet.'}</p>`:'<p class="mute">Log in to get your invite link.</p>';
  chip('inv',me&&me.friends?`${me.friends} friend${me.friends>1?'s':''} joined`:'+1 life per friend');
+ renderEdge();const dot=$('m-dot');if(dot)dot.hidden=!(me&&me.entered&&me.alive&&r&&!me.next_pick);
  renderAds();drawCard()}
 function lcWrap(x,t,X,Y,w,lh){const ws=t.split(' ');let line='';for(const wd of ws){const tt=line?line+' '+wd:wd;if(x.measureText(tt).width>w&&line){x.fillText(line,X,Y);Y+=lh;line=wd}else line=tt}x.fillText(line,X,Y)}
 function lcStory(){const st=LC.st,s=st.season,me=st.me;const right=((me&&me.picks)||[]).filter(p=>st.rounds.some(r=>r.date===p.date&&r.result===p.direction)).length;
@@ -755,11 +796,14 @@ function drawCard(){const c=$('lc-canvas'),x=c.getContext('2d'),st=LC.st;if(!st)
  x.fillStyle='#a4a4a4';x.font='400 34px Inter,system-ui,sans-serif';x.fillText((s.prize_extra?'pot '+s.prize_extra:'pot · free to play').slice(0,52),80,885);
  const sp=LC.ads.share_card;if(sp){x.fillStyle='#7a7a7a';x.font='400 28px Inter,system-ui,sans-serif';x.fillText(`Sponsored by ${sp.sponsor}`.slice(0,60),80,965)}
  x.fillStyle='#f2f2f2';x.font='600 32px Inter,system-ui,sans-serif';x.fillText((location.host+location.pathname).replace(/\/$/,'').slice(0,56),80,1020)}
-function lcPost(){const st=LC.st,o=lcStory(),link=$('lc-link')?$('lc-link').value:location.href.split('#')[0]+'#predict';return`${o.head} ${o.sub}. Last Call season ${st.season.id} pot: ${lcDollars(st.season.pot_cents)}${st.season.prize_extra?' '+st.season.prize_extra:''}. One Bitcoin call a day, free to play: ${link}`}
+function lcPost(){const st=LC.st,o=lcStory(),link=$('lc-link')?$('lc-link').value:location.href.split('#')[0]+'#play';const g=lcGrid(),me=st.me,hearts=me&&me.entered&&me.alive?' '+'♥'.repeat(Math.max(0,me.lives)):'';return`${g?`Last Call S${st.season.id} ${g}${hearts}\n`:''}${o.head} ${o.sub}. Last Call season ${st.season.id} pot: ${lcDollars(st.season.pot_cents)}${st.season.prize_extra?' '+st.season.prize_extra:''}. One Bitcoin call a day, free to play: ${link}`}
 const lcSay=(m,c)=>{LC.msg=m;LC.msgCls=c||'';LC.msgAt=Date.now();renderLC()};
 document.addEventListener('click',async e=>{const ac=e.target.closest('[data-adclick]');if(ac&&PM.sb)PM.sb.rpc('ad_event',{p_slot:ac.dataset.adclick,p_kind:'click'});
  const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const act=b.dataset.act,v=b.dataset.v;
- if(act==='lcgo'){const c=$('pm-acct').closest('details');c.open=true;if(!PM.me){PM.mode='signup';PM.acctKey='';renderPmAcct()}c.scrollIntoView({behavior:'smooth',block:'start'})}
+ if(act==='lcgo'){lcAskAuth()}
+ else if(act==='lcpick'&&!PM.me){LC.pending=v;try{localStorage.setItem('lc.pending',v)}catch(x){}renderLC();lcAskAuth()}
+ else if(act==='lcremind'){lcRemind()}
+ else if(act==='lcinstall'){lcInstall()}
  else if(act==='lcpick'){for(const x of document.querySelectorAll('[data-act=lcpick]'))x.disabled=true;const {data,error}=await PM.sb.rpc('survivor_pick',{p_direction:v});
   if(error)lcSay(pmE(error),'s');else{LC.msg=data.joined?`You're in Season ${LC.st.season.id}. Good luck.`:'Call saved.';LC.msgCls='b';LC.msgAt=Date.now();if(data.joined)addAlert('lcjoin',`You joined Last Call season ${LC.st.season.id}.`,'b');await lcLoad()}}
  else if(act==='lcsecond'){const {error}=await PM.sb.rpc('survivor_second_chance');if(error)lcSay(pmE(error),'s');else{LC.msg="You're back in. Make your call.";LC.msgCls='b';LC.msgAt=Date.now();await lcLoad()}}
@@ -773,7 +817,7 @@ document.addEventListener('click',async e=>{const ac=e.target.closest('[data-adc
   const {error}=await PM.sb.rpc('admin_set_ad',{p_slot:v,p_sponsor:g('sponsor').value.trim(),p_headline:g('headline').value.trim(),p_body:g('body').value.trim(),p_cta:g('cta').value.trim(),p_url:g('url').value.trim(),p_image_url:g('image_url').value.trim(),p_active:g('active').checked});
   pmASay(error?pmE(error):'Sponsor slot saved.',error?'s':'b');if(!error){document.activeElement.blur();await loadAds();pmAdmin()}}});
 setInterval(()=>{const c=$('lc-clock');if(c&&LC.st&&LC.st.season.locks_at){if(new Date(LC.st.season.locks_at)<=Date.now()){LC.st.season.locks_at=null;lcLoad()}else c.textContent=lcClock(LC.st.season.locks_at)}},1000);
-document.getElementById('p-predict').addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const act=b.dataset.act,v=b.dataset.v;
+document.getElementById('main').addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const act=b.dataset.act,v=b.dataset.v;
  if(act==='asset'){PM.sym=b.dataset.sym;pmSay('');renderPmAssets();renderPmForm()}
  else if(act==='dir'){PM.dir=v;renderPmForm()}
  else if(act==='mins'){PM.mins=+v;renderPmForm()}
@@ -781,7 +825,7 @@ document.getElementById('p-predict').addEventListener('click',async e=>{const b=
  else if(act==='mode'){PM.mode=v;PM.acctKey='';pmASay('');renderPmAcct()}
  else if(act==='logout'){await PM.sb.auth.signOut();PM.mode='login';PM.acctKey='';pmASay('');pmSay('')}
  else if(act==='daily'){await pmDaily()}
- else if(act==='oauth'){const {error}=await PM.sb.auth.signInWithOAuth({provider:v,options:{redirectTo:location.href.split('#')[0]+'#predict'}});if(error)pmASay(pmE(error),'s')}
+ else if(act==='oauth'){const {error}=await PM.sb.auth.signInWithOAuth({provider:v,options:{redirectTo:location.href.split('#')[0]+'#play'}});if(error)pmASay(pmE(error),'s')}
  else if(act==='delete'){if(($('pm-del').value||'').trim()!=='DELETE'){pmASay('Type DELETE in the box to confirm.','s');return}
   const {error}=await PM.sb.rpc('delete_my_account');if(error){pmASay(pmE(error),'s');return}await PM.sb.auth.signOut();PM.mode='login';PM.acctKey='';pmASay('Your account and all its data were deleted.','b')}
  else if(act==='adminref'){pmAdmin()}
@@ -789,14 +833,14 @@ document.getElementById('p-predict').addEventListener('click',async e=>{const b=
  else if(act==='place'){if(PM.stake<10||PM.stake>1000){pmSay('Stake must be between 10 and 1,000 tokens.','s');return}PM.busy=true;renderPmForm();
   const {data,error}=await PM.sb.rpc('place_prediction',{p_symbol:PM.sym,p_direction:PM.dir,p_stake:PM.stake,p_minutes:PM.mins});PM.busy=false;
   if(error)pmSay(pmE(error),'s');else pmSay(`Call placed: ${PM.sym} ${PM.dir} at ${pmFmtP(+data.entry_price)}. Balance ${fmt(data.tokens)}.`,'b');await pmLoad()}});
-document.getElementById('p-predict').addEventListener('submit',async e=>{if(e.target.id!=='pm-auth')return;e.preventDefault();const f=new FormData(e.target),sb=PM.sb,back=location.href.split('#')[0]+'#predict';
+document.getElementById('main').addEventListener('submit',async e=>{if(e.target.id!=='pm-auth')return;e.preventDefault();const f=new FormData(e.target),sb=PM.sb,back=location.href.split('#')[0]+'#play';
  try{if(PM.mode==='login'){const{error}=await sb.auth.signInWithPassword({email:f.get('email'),password:f.get('password')});if(error)throw error;pmASay('')}
   else if(PM.mode==='signup'){const{data,error}=await sb.auth.signUp({email:f.get('email'),password:f.get('password'),options:{data:{username:f.get('username')},emailRedirectTo:back}});if(error)throw error;
    if(!data.session){PM.mode='login';PM.acctKey='';pmASay('Check your email for a confirmation link, then log in here.','b');renderPmAcct()}}
   else if(PM.mode==='reset'){const{error}=await sb.auth.resetPasswordForEmail(f.get('email'),{redirectTo:back});if(error)throw error;pmASay('If that email has an account, a reset link is on its way.','b')}
   else if(PM.mode==='newpass'){const{error}=await sb.auth.updateUser({password:f.get('password')});if(error)throw error;PM.mode='login';PM.acctKey='';pmASay('Password updated.','b');pmLoad()}
  }catch(err){pmASay(pmE(err),'s')}});
-setInterval(()=>{if(!$('p-predict').hidden){renderPmMine();const l=$('pz-left');if(l)l.textContent=pzLeft(PZ.type)}},1000);
+setInterval(()=>{if(!$('p-free').hidden){renderPmMine();const l=$('pz-left');if(l)l.textContent=pzLeft(PZ.type)}},1000);
 $('pm-adq').addEventListener('input',()=>{if(PM.admin)pmAdmin()});
 pmInit();
 

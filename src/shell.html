@@ -3,7 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BTC Sell-Pressure Watch</title>
+<title>Last Call · daily Bitcoin survivor · BTC Watch</title>
+<meta name="description" content="One Bitcoin call a day: higher or lower. Wrong call costs a life. Last one standing takes the pot. Free to play, plus a live sell-pressure dashboard.">
+<meta property="og:title" content="Last Call: one Bitcoin call a day. Last one standing takes the pot.">
+<meta property="og:description" content="Free daily Bitcoin survivor game with a growing pot, plus the live sell-pressure dashboard to make your call.">
+<meta property="og:image" content="https://jclarksa00.github.io/btc-sell-pressure-watch/og.png"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#b8f5d0"><meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -41,15 +46,23 @@ h3{margin:0 0 6px;font-size:16px}
 <body>
 
 <style>
-header.top{position:sticky;top:0;z-index:20;background:var(--mint);color:#0b0b0b;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:10px max(2vw,14px)}
-header.top h1{font-size:20px;margin:0;line-height:1.1}
+header.top{position:sticky;top:0;z-index:20;background:var(--mint);color:#0b0b0b;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:8px max(2vw,14px)}
+.brand{font:700 20px/1.1 "Space Grotesk",system-ui,sans-serif;color:#0b0b0b;text-decoration:none;white-space:nowrap}
 .hdrnum{font-family:"Space Grotesk",system-ui,sans-serif;font-weight:700;font-size:20px;white-space:nowrap}
 .hdrscore{background:#0b0b0b;color:var(--mint);border-radius:99px;padding:2px 12px;font-weight:700;white-space:nowrap}
 header.top .grow{flex:1}
-header.top button,header.top input{background:transparent;color:#0b0b0b;border-color:#0b0b0b}
-header.top button,header.top input{min-height:38px;padding:0 12px;font-size:15px}html{scroll-padding-top:calc(var(--hdr,64px) + 10px)}
-header.top button[aria-pressed=true]{background:#0b0b0b;color:var(--mint)}
-#q{width:min(260px,100%)}
+html{scroll-padding-top:calc(var(--hdr,64px) + 10px)}
+nav.modes{display:flex;gap:4px}
+nav.modes a{position:relative;display:flex;align-items:center;gap:6px;color:#0b0b0b;text-decoration:none;font-weight:600;font-size:15px;padding:8px 12px;border-radius:99px;min-height:40px}
+nav.modes a:hover{background:rgba(0,0,0,.08)}nav.modes a[aria-current=page]{background:#0b0b0b;color:var(--mint)}
+nav.modes svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav.modes .dot{position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:#ff5a3c;border:2px solid var(--mint)}
+.wbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 16px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.wbar button,.wbar input{min-height:38px;padding:0 12px;font-size:15px}.wbar button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#q{flex:1;min-width:160px;max-width:320px}
+body:not([data-mode=watch]) nav.side,body:not([data-mode=watch]) #wbar{display:none}
+body:not([data-mode=watch]) .shell{grid-template-columns:minmax(0,1fr)}
+body:not([data-mode=watch]) main{margin-inline:auto;width:100%;max-width:1080px}
 .shell{display:grid;grid-template-columns:230px minmax(0,1fr);align-items:start}
 nav.side{position:sticky;top:var(--hdr,64px);max-height:calc(100vh - var(--hdr,64px));overflow:auto;border-right:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:2px}
 nav.side a{display:flex;justify-content:space-between;gap:8px;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;padding:10px 12px;border-radius:8px}
@@ -77,20 +90,27 @@ details.card>summary .chip{margin-left:auto;font-size:13px;font-weight:600;backg
 .check .mk{font-weight:700;font-size:18px}.check .v{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px}
 .alert{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
 .glossary dt{font-weight:700;margin-top:12px}.glossary dd{margin:2px 0 0}
-@media(max-width:900px){.shell{grid-template-columns:minmax(0,1fr)}nav.side{position:sticky;top:0;z-index:10;flex-direction:row;overflow-x:auto;max-height:none;border-right:0;border-bottom:1px solid var(--line);background:var(--bg);padding:6px 8px}nav.side a{flex:none;padding:10px}nav.side a small{display:none}header.top{position:static}.gauge{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.shell{grid-template-columns:minmax(0,1fr)}nav.side{position:sticky;top:var(--hdr,52px);z-index:10;flex-direction:row;overflow-x:auto;max-height:none;border-right:0;border-bottom:1px solid var(--line);background:var(--bg);padding:6px 8px}nav.side a{flex:none;padding:10px}nav.side a small{display:none}.gauge{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){header.top{flex-wrap:nowrap;gap:10px}.brand{font-size:18px}.hdrnum{font-size:17px}.hdrscore{font-size:14px;padding:2px 9px}
+ nav.modes{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--bg);border-top:1px solid var(--line);justify-content:space-around;padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+ nav.modes a{flex:1;flex-direction:column;gap:2px;font-size:12px;padding:6px 2px;border-radius:10px;color:var(--ink);min-height:52px;justify-content:center}
+ nav.modes a[aria-current=page]{background:var(--soft);color:var(--ink)}nav.modes a[aria-current=page] svg{stroke:#2f9e64}nav.modes .dot{top:4px;right:calc(50% - 18px);border-color:var(--bg)}
+ body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}.wbar #snap,.wbar #notif{display:none}main{padding-top:12px}}
 </style>
 <header class="top">
-  <h1>BTC Sell-Pressure Watch</h1>
+  <a class="brand" href="#play">BTC Watch</a>
   <span class="hdrnum" id="hdrprice">–</span><span class="hdrscore" id="hdrscore">score –</span>
   <span class="grow"></span>
-  <div class="actions" role="group" aria-label="Coin for liquidations, books and DEX" id="coinbtns"></div>
-  <input id="q" type="search" placeholder="Search everything ( / )" aria-label="Search cards" autocomplete="off">
-  <button id="refresh">Refresh</button><button id="snap">Copy for Claude</button><button id="notif">Alerts: off</button>
+  <nav class="modes" id="modes" aria-label="Sections">
+    <a href="#play" data-m="play"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg><span>Play</span><i class="dot" id="m-dot" hidden></i></a>
+    <a href="#overview" data-m="watch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 3 6-8 3 3"/><path d="M3 21h18"/></svg><span>Watch</span></a>
+    <a href="#free" data-m="free"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7"/><path d="M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/></svg><span>Free play</span></a>
+    <a href="#me" data-m="me"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span id="m-me">Log in</span></a>
+  </nav>
 </header>
-<textarea id="snapout" hidden readonly style="width:100%;height:120px;font:12px monospace"></textarea>
 
 <div class="shell">
-<nav class="side" id="nav" aria-label="Compartments">
+<nav class="side" id="nav" aria-label="Dashboard compartments">
   <a href="#overview">Overview <small>1</small></a>
   <a href="#technicals">Technicals <small>2</small></a>
   <a href="#derivatives">Derivatives <small>3</small></a>
@@ -100,9 +120,14 @@ details.card>summary .chip{margin-left:auto;font-size:13px;font-weight:600;backg
   <a href="#sentiment">Sentiment <small>7</small></a>
   <a href="#playbook">Playbook <small>8</small></a>
   <a href="#guide">Guide <small>9</small></a>
-  <a href="#predict">Last Call <small>0</small></a>
 </nav>
 <main id="main">
+<div class="wbar" id="wbar">
+  <div class="actions" role="group" aria-label="Coin for liquidations, books and DEX" id="coinbtns"></div>
+  <input id="q" type="search" placeholder="Search everything ( / )" aria-label="Search cards" autocomplete="off">
+  <button id="refresh">Refresh</button><button id="snap">Copy for Claude</button><button id="notif">Alerts: off</button>
+</div>
+<textarea id="snapout" hidden readonly style="width:100%;height:120px;font:12px monospace"></textarea>
 
 <section class="panel" id="p-overview">
   <h2>Overview</h2>
@@ -304,7 +329,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .lc .lives{font-size:22px;letter-spacing:2px;color:#ff8a73}.lc .note{font-size:14px;color:#c9c9c9}
 .lc .split{display:block;height:10px;border-radius:5px;background:#a32a17;overflow:hidden}.lc .split i{display:block;height:100%;background:#1d7f4e}
 .lc .big{background:#b8f5d0;color:#0b0b0b;border:0;min-height:52px;font-size:17px}
-.lc a{color:#b8f5d0}
+.lc a{color:#b8f5d0}.lc .linkb{background:none;border:0;padding:0;min-height:0;color:#b8f5d0;text-decoration:underline;font-weight:600;font-size:inherit}
 @media(max-width:760px){.lc{grid-template-columns:minmax(0,1fr)}}
 .ad{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:0 0 14px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--soft)}
 .ad img{width:72px;height:72px;object-fit:cover;border-radius:8px}.ad .sp{font-size:12px;color:var(--mute);text-transform:none}
@@ -313,14 +338,29 @@ button:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:600px){.ad{grid-template-columns:minmax(0,1fr)}.ad img{display:none}}
 #lc-canvas{width:100%;max-width:360px;border-radius:12px;display:block}
 .adm{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:6px 0 4px}.adm input{min-height:40px;font-size:15px}
+.playhead{display:flex;align-items:baseline;gap:6px 14px;flex-wrap:wrap;margin-bottom:12px}.playhead h2{margin:0}.playhead p{margin:0}
+#lc-hero{margin-bottom:12px}
+.lc .live{background:#0b0b0b;border:1px solid #333;border-radius:10px;padding:10px 12px;font-size:15px}.lc .live b{font:700 20px "Space Grotesk",system-ui,sans-serif}
+.lc .live .win{color:#6fdc9c}.lc .live .lose{color:#ff8a73}
+.lc .saved{border:1px dashed #b8f5d0;border-radius:10px;padding:10px 12px;font-size:15px}
+.edge{margin:0 0 14px}.edge .row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.edge a{background:var(--soft);border-radius:10px;padding:10px 12px;color:var(--ink);text-decoration:none;display:flex;flex-direction:column;gap:2px}
+.edge a b{font:700 20px/1.15 "Space Grotesk",system-ui,sans-serif}.edge a span{font-size:12px;color:var(--mute)}.edge a:hover{outline:2px solid var(--line)}
+.edge .lab{font-size:13px;color:var(--mute);display:flex;justify-content:space-between;gap:8px;padding:0 2px 6px}
+.habit{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}.habit button{min-height:40px;font-size:15px}
+#acct-slot-play #acctcard{border:2px solid #2f9e64}
+@media(max-width:760px){.playhead h2{font-size:24px}.playhead p{font-size:13px}
+ .playhead p{display:none}.lc{padding:16px;gap:12px}.lc .pot{font-size:52px}.lc .meta{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:4px 10px;margin-top:8px;font-size:12px;line-height:1.3}.lc .meta b{font-size:17px}.lc .extra{font-size:16px}.lc .note{font-size:13px}.lc .play{padding:14px;gap:10px}
+ .lc .q{font-size:18px}.lc .picks button{min-height:64px;font-size:20px}.lc .clock{font-size:22px}
+ .edge .row{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(118px,1fr);overflow-x:auto;padding-bottom:2px}}
 </style>
-<section class="panel" id="p-predict" hidden>
-  <h2>Last Call</h2>
-  <p class="mute">Call Bitcoin's next move. Last one standing takes the pot. Free to play, no purchase possible. <a href="rules.html">Official Rules</a></p>
+<section class="panel" id="p-play" hidden>
+  <div class="playhead"><h2>Last Call</h2><p class="mute">One Bitcoin call a day. Wrong call costs a life. Last one standing takes the pot. Free, no purchase possible.</p></div>
   <div class="ctx" id="pm-setup" hidden></div>
-  <details class="card" open data-k="last call survivor pot season round up down daily lives second chance"><summary>This season<span class="chip" id="chip-lc">–</span></summary><div class="cb">
-    <div class="lc" id="lc-hero"><p class="note">Loading the season…</p></div>
-  </div></details>
+  <div class="lc" id="lc-hero" data-k="last call survivor pot season round up down daily lives second chance"><p class="note">Loading the season…</p></div>
+  <div class="edge" id="lc-edge" aria-label="Before you call: live market read"></div>
+  <div id="acct-slot-play"></div>
+  <div class="habit"><button data-act="lcremind">Daily reminder in my calendar</button><button data-act="lcinstall" id="lc-install">Add to home screen</button><span class="mute" id="lc-habmsg"></span></div>
   <details class="card" open data-k="invite friends referral link extra life share card"><summary>Invite and share<span class="chip" id="chip-inv">–</span></summary><div class="cb">
     <div class="split">
       <div><h3>Invite friends, get extra lives</h3><p class="mute" style="margin-top:0">Each friend who signs up with your link and joins a season gives you +1 life that season (up to 2).</p><div id="lc-invite"></div></div>
@@ -332,7 +372,20 @@ button:disabled{opacity:.5;cursor:not-allowed}
     <div class="scroll"><table class="stack"><thead><tr><th>Round</th><th class="num">BTC open → close</th><th>Result</th><th class="num">Players</th><th class="num">Knocked out</th><th>Your call</th></tr></thead><tbody id="lc-rounds"></tbody></table></div>
     <h3 style="margin-top:16px">Past seasons</h3><div class="scroll"><table><thead><tr><th>Season</th><th>Started</th><th class="num">Pot</th><th>Outcome</th></tr></thead><tbody id="lc-hist"></tbody></table></div>
   </div></details>
-  <details class="card" open data-k="account login sign up log in password tokens daily bonus streak"><summary>Account<span class="chip" id="chip-acct">–</span></summary><div class="cb" id="pm-acct"></div></details>
+  <details class="card" data-k="rules how it works last call"><summary>How Last Call works</summary><div class="cb"><h3>Last Call</h3><ul>
+    <li>Each day is a round: call whether Bitcoin closes the day (00:00 UTC, 7 PM Eastern) higher or lower than it opened. Calls lock when the round starts, and you can change yours until then.</li>
+    <li>A wrong or missing call costs a life. Out of lives, you're out. If every remaining player would be knocked out in the same round, nobody is.</li>
+    <li>Join during the first two days of a season. If you're knocked out in those two days, you get one free second chance.</li>
+    <li>Each friend who signs up with your link and joins the season gives you +1 life (up to 2 per season).</li>
+    <li>With at least 10 entrants, the season ends as soon as 3 or fewer remain, and they split the pot. If more than 3 are left after 14 rounds, or fewer than 10 entered, the pot rolls into the next season, which starts the next day.</li>
+  </ul>
+  <p><a href="rules.html">Official Rules</a></p></div></details>
+  <p class="mute"><a href="rules.html">Official Rules</a> · <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy Policy</a></p>
+</section>
+
+<section class="panel" id="p-free" hidden>
+  <h2>Free play</h2>
+  <p class="mute">Token calls on the top 10 coins, 1 hour or 24 hours. Top 3 each month win gift cards. Tokens are free and can't be bought or cashed out. <a href="rules.html">Official Rules</a></p>
   <details class="card" open data-k="predict call up down top 10 coins stake prediction market"><summary>Free play: token calls on the top 10<span class="chip" id="chip-pm">–</span></summary><div class="cb"><div class="assetgrid" id="pm-assets"></div><div id="pm-form"></div></div></details>
   <details class="card" open data-k="my predictions calls open results history"><summary>My calls<span class="chip" id="chip-mine">–</span></summary><div class="cb">
     <h3>Open</h3><div class="scroll"><table class="stack"><thead><tr><th>Call</th><th class="num">Stake</th><th class="num">Entry</th><th class="num">Now</th><th>Right now</th><th class="num">Closes in</th></tr></thead><tbody id="pm-open"></tbody></table></div>
@@ -346,6 +399,21 @@ button:disabled{opacity:.5;cursor:not-allowed}
     <h3 style="margin-top:16px">Past winners</h3><div class="scroll"><table class="stack"><thead><tr><th>Period</th><th class="num">Place</th><th>Player</th><th class="num">Profit</th><th>Prize</th></tr></thead><tbody id="pz-win"></tbody></table></div>
   </div></details>
   <details class="card" open data-k="leaderboard rank top players win rate"><summary>All-time leaderboard (tokens)<span class="chip" id="chip-lb">–</span></summary><div class="cb"><div class="scroll"><table><thead><tr><th class="num">#</th><th>Player</th><th class="num">Tokens</th><th class="num">Win rate</th><th class="num">Calls</th></tr></thead><tbody id="pm-lb"></tbody></table></div></div></details>
+  <details class="card" data-k="rules free play tokens stake payout"><summary>How free play works</summary><div class="cb"><h3>Free play</h3><ul>
+    <li>New accounts start with 1,000 tokens. Log in each day for a bonus: 100 tokens, +20 for each day of your streak, up to 220.</li>
+    <li>Pick a coin, up or down, 1 hour or 24 hours, and a stake of 10 to 1,000 tokens. Up to 25 open calls at a time.</li>
+    <li>The server locks the entry price when you place the call and reads the exit price at the close. Prices come from CoinGecko, updated every minute.</li>
+    <li>A right call pays 1.9× your stake. If the price moved less than 0.01%, your stake comes back. If no price arrives within 30 minutes of the close, your stake comes back.</li>
+    <li>The crowd bar shows how open calls on each coin lean, weighted by stake.</li>
+    <li>Each month, the top 3 qualified free-play players by net tokens won win gift cards. See the <a href="rules.html">Official Rules</a>.</li>
+    <li>The game is free. Tokens can't be bought, and they can't be cashed out, sold, transferred or exchanged for anything; only the prizes in the Official Rules have value. Nothing here is financial advice.</li>
+  </ul></div></details>
+  <p class="mute"><a href="rules.html">Official Rules</a> · <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy Policy</a></p>
+</section>
+
+<section class="panel" id="p-me" hidden>
+  <h2>Me</h2>
+  <div id="acct-slot-me"><details class="card" open id="acctcard" data-k="account login sign up log in password tokens daily bonus streak"><summary>Account<span class="chip" id="chip-acct">–</span></summary><div class="cb" id="pm-acct"></div></details></div>
   <details class="card" id="pm-admincard" hidden data-k="admin users accounts emails players owner"><summary>Admin<span class="chip" id="chip-admin">–</span></summary><div class="cb">
     <p class="mute" style="margin-top:0">Only accounts listed in the admins table see this. Passwords are never shown or stored readable: Supabase keeps only one-way bcrypt hashes.</p>
     <div class="kpis" id="pm-adstats"></div>
@@ -359,23 +427,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
     <h3>Players</h3>
     <div class="tall scroll"><table class="stack"><thead><tr><th>Username</th><th>Email</th><th>Joined</th><th>Last login</th><th class="num">Tokens</th><th class="num">W–L</th><th class="num">Open</th></tr></thead><tbody id="pm-adusers"></tbody></table></div>
   </div></details>
-  <details class="card" data-k="rules how it works terms payout refund"><summary>Rules</summary><div class="cb">
-  <h3>Last Call</h3><ul>
-    <li>Each day is a round: call whether Bitcoin closes the day (00:00 UTC, 7 PM Eastern) higher or lower than it opened. Calls lock when the round starts, and you can change yours until then.</li>
-    <li>A wrong or missing call costs a life. Out of lives, you're out. If every remaining player would be knocked out in the same round, nobody is.</li>
-    <li>Join during the first two days of a season. If you're knocked out in those two days, you get one free second chance.</li>
-    <li>Each friend who signs up with your link and joins the season gives you +1 life (up to 2 per season).</li>
-    <li>With at least 10 entrants, the season ends as soon as 3 or fewer remain, and they split the pot. If more than 3 are left after 14 rounds, or fewer than 10 entered, the pot rolls into the next season, which starts the next day.</li>
-  </ul>
-  <h3>Free play</h3><ul>
-    <li>New accounts start with 1,000 tokens. Log in each day for a bonus: 100 tokens, +20 for each day of your streak, up to 220.</li>
-    <li>Pick a coin, up or down, 1 hour or 24 hours, and a stake of 10 to 1,000 tokens. Up to 25 open calls at a time.</li>
-    <li>The server locks the entry price when you place the call and reads the exit price at the close. Prices come from CoinGecko, updated every minute.</li>
-    <li>A right call pays 1.9× your stake. If the price moved less than 0.01%, your stake comes back. If no price arrives within 30 minutes of the close, your stake comes back.</li>
-    <li>The crowd bar shows how open calls on each coin lean, weighted by stake.</li>
-    <li>Each month, the top 3 qualified free-play players by net tokens won win gift cards. See the <a href="rules.html">Official Rules</a>.</li>
-    <li>The game is free. Tokens can't be bought, and they can't be cashed out, sold, transferred or exchanged for anything; only the prizes in the Official Rules have value. Nothing here is financial advice.</li>
-  </ul></div></details>
   <p class="mute"><a href="rules.html">Official Rules</a> · <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy Policy</a></p>
 </section>
 

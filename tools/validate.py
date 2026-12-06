@@ -23,13 +23,13 @@ ids = [t["id"] for t in soup.find_all(id=True)]
 dups = [k for k, v in collections.Counter(ids).items() if v > 1]
 if dups: fail.append(f"duplicate ids: {dups}")
 used = set(re.findall(r"\$\('([\w-]+)'\)", js)) | set(re.findall(r"getElementById\('([\w-]+)'\)", js)) | {"chip-" + x for x in re.findall(r"chip\('([\w-]+)'", js)}
-dynamic = {"pm-msg", "pm-amsg", "pm-stake", "pm-preview", "pm-auth", "pm-del", "pz-left", "lc-clock", "lc-link"}
+dynamic = {"pm-msg", "pm-amsg", "pm-stake", "pm-preview", "pm-auth", "pm-del", "pz-left", "lc-clock", "lc-link", "lc-live"}
 missing = sorted(u for u in used if u not in ids and u not in dynamic)
 if missing: fail.append(f"ids used by script but missing: {missing}")
-navs = {a["href"][1:] for a in soup.select("#nav a")}
+navs = {a["href"][1:] for a in soup.select("#nav a, #modes a")}
 panels = {s["id"][2:] for s in soup.select("section.panel")}
 if navs != panels: fail.append(f"nav/panel mismatch: nav-only {navs - panels}, panel-only {panels - navs}")
-for page in ("privacy.html", "terms.html", "rules.html"):
+for page in ("privacy.html", "terms.html", "rules.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "og.png"):
     if not (root / page).exists(): fail.append(f"missing {page}")
 if fail:
     print("VALIDATION FAILED"); [print(" -", x) for x in fail]; sys.exit(1)
