@@ -23,7 +23,7 @@ jobs:
           pip install beautifulsoup4 --quiet
           python3 tools/validate.py
       - name: Collect site files
-        run: mkdir _site && cp index.html privacy.html terms.html rules.html manifest.webmanifest icon-192.png icon-512.png og.png rich.json favicon.svg logo.png logo@2x.png _site/
+        run: mkdir _site && cp index.html privacy.html terms.html rules.html manifest.webmanifest icon-192.png icon-512.png og.png rich.json favicon.svg logo.png logo@2x.png _site/ && cp -r share _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
