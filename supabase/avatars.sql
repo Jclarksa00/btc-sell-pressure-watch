@@ -39,6 +39,7 @@ insert into public.items (id, slot, name, rarity, how, rule, price_cents, sort) 
  ('o_suit','outfit','Whale suit','epic','earn','Hold 2,500 free-play tokens',null,4),
  ('o_astro','outfit','Astronaut suit','epic','shop',null,399,5),('o_tux','outfit','Tuxedo','rare','shop',null,299,6),
  ('h_party','hat','Party hat','common','earn','Make your first Candle Standing call',null,1),
+ ('h_candle','hat','Launch candle','epic','earn','Join Season 1 before Dec 8, 2026, 7 PM ET',null,7),
  ('h_crown','hat','Crown','legendary','earn','Win a Candle Standing season',null,2),
  ('h_cap','hat','Trucker cap','rare','earn','Refer a friend who signs up',null,3),
  ('h_cowboy','hat','Cowboy hat','rare','shop',null,199,4),('h_wizard','hat','Wizard hat','epic','shop',null,299,5),('h_beanie','hat','Beanie','common','shop',null,99,6),
@@ -51,6 +52,7 @@ insert into public.items (id, slot, name, rarity, how, rule, price_cents, sort) 
  ('u_gold','aura','Gold aura','legendary','earn','Win a monthly free-play prize',null,3),
  ('u_neon','aura','Neon aura','rare','shop',null,199,4),
  ('t_og','title','OG','rare','earn','Sign up before 2027',null,1),
+ ('t_dayone','title','Day One','epic','earn','Join Season 1 before Dec 8, 2026, 7 PM ET',null,6),
  ('t_survivor','title','Survivor','epic','earn','Win a Candle Standing season',null,2),
  ('t_oracle','title','Oracle','epic','earn','5 right calls in a row',null,3),
  ('t_whale','title','Whale','rare','earn','Hold 2,500 free-play tokens',null,4),
@@ -83,7 +85,9 @@ begin
       case when exists (select 1 from public.contest_winners w where w.user_id = uid and w.period_type = 'month') then 'u_gold' end,
       case when pr.tokens >= 2500 then 'o_suit' end,
       case when pr.tokens >= 2500 then 't_whale' end,
-      case when pr.created_at < timestamptz '2027-01-01 00:00+00' then 't_og' end
+      case when pr.created_at < timestamptz '2027-01-01 00:00+00' then 't_og' end,
+      case when exists (select 1 from public.sv_entries e where e.user_id = uid and e.season_id = 1 and e.active_since < timestamptz '2026-12-09 00:00+00') then 'h_candle' end,
+      case when exists (select 1 from public.sv_entries e where e.user_id = uid and e.season_id = 1 and e.active_since < timestamptz '2026-12-09 00:00+00') then 't_dayone' end
     ])
   loop
     if it is not null and not exists (select 1 from public.user_items where user_id = uid and item_id = it) then

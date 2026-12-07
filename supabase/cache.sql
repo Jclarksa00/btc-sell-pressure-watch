@@ -97,3 +97,7 @@ revoke all on function public.admin_traffic(int) from public;
 grant execute on function public.admin_traffic(int) to authenticated;
 
 delete from public.page_views where day < current_date - 400;
+
+-- Every job reads its reply within a minute, so stored replies older than 15 minutes are never used again.
+-- Without this, pg_net keeps hours of large replies and the database grows past the free plan's 0.5 GB.
+select cron.schedule('net-cleanup', '*/5 * * * *', $$delete from net._http_response where created < now() - interval '15 minutes'$$);

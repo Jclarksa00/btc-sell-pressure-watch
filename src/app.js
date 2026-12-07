@@ -855,6 +855,7 @@ const LC={st:null,ads:{},viewed:new Set(),msg:'',msgCls:'',msgAt:0,pending:null,
   if(h==='h_cap')g+=`<path d="M19 19 Q20 9 32 9 Q44 9 45 19 Z" fill="#c4321c"/><path d="M19 18 L10 21 L19 21 Z" fill="#9a2414"/><rect x="26" y="11" width="12" height="5" rx="1" fill="#fff"/>`;
   if(h==='h_cowboy')g+=`<ellipse cx="32" cy="17" rx="20" ry="4" fill="#8a5a2b"/><path d="M23 17 Q23 5 32 6 Q41 5 41 17 Z" fill="#a06a35"/><rect x="23" y="13" width="18" height="2.5" fill="#5c3a1a"/>`;
   if(h==='h_wizard')g+=`<path d="M20 18 L33 -4 L44 18 Z" fill="#5b3fa8"/><ellipse cx="32" cy="18" rx="14" ry="3" fill="#4a3290"/><text x="31" y="12" font-size="7" fill="#f7c948">★</text>`;
+  if(h==='h_candle')g+=`<ellipse cx="32" cy="17" rx="10" ry="2.2" fill="#c9a227"/><rect x="28" y="6" width="8" height="11" rx="1.5" fill="#FF8501" stroke="#a34f00"/><rect x="28" y="6" width="8" height="2.5" fill="#FFB306"/><line x1="32" y1="6" x2="32" y2="3.5" stroke="#3a2a1a" stroke-width="1"/><path d="M32 -3 Q36.5 1.5 32 4 Q27.5 1.5 32 -3 Z" fill="#FFB306"/><path d="M32 0 Q34 2 32 3.5 Q30 2 32 0 Z" fill="#fff3c4"/>`;
   if(h==='h_beanie')g+=`<path d="M19 20 Q19 6 32 6 Q45 6 45 20 Z" fill="#25a59a"/><rect x="19" y="17" width="26" height="4" rx="2" fill="#1b7d74"/><circle cx="32" cy="5" r="3" fill="#fff"/>`;
   return`<svg class="pfig" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true">${g}</svg>`}
  const ITEMS={list:[],by:{},owned:new Set(),cur:null,slot:'body',draft:null};
