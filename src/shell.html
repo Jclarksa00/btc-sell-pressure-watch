@@ -101,6 +101,7 @@ details.card>summary .chip{margin-left:auto;font-size:13px;font-weight:600;backg
  nav.modes a{flex:1;flex-direction:column;gap:2px;font-size:12px;padding:6px 2px;border-radius:10px;color:var(--ink);min-height:52px;justify-content:center}
  nav.modes a[aria-current=page]{background:var(--soft);color:var(--ink)}nav.modes a[aria-current=page] svg{stroke:#FF8501}nav.modes .dot{top:4px;right:calc(50% - 18px);border-color:var(--bg)}
  body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}.wbar #snap,.wbar #notif{display:none}main{padding-top:12px}}
+@media (hover:none){.kbd-hint{display:none}}
 </style>
 <header class="top">
   <a class="brand" href="#play" aria-label="Candle Standing, home"><img src="logo.png" srcset="logo.png 1x, logo@2x.png 2x" alt="Candle Standing" width="82" height="56"></a>
@@ -130,7 +131,7 @@ details.card>summary .chip{margin-left:auto;font-size:13px;font-weight:600;backg
 <main id="main">
 <div class="wbar" id="wbar">
   <span class="coinlab">Coin</span><div class="actions" role="group" aria-label="Coin shown in price, chart, liquidations and order books" id="coinbtns"></div>
-  <input id="q" type="search" placeholder="Search everything ( / )" aria-label="Search cards" autocomplete="off">
+  <input id="q" type="search" placeholder="Search everything" aria-label="Search cards" autocomplete="off">
   <button id="refresh">Refresh</button><button id="snap">Copy for Claude</button><button id="notif">Alerts: off</button>
 </div>
 <p class="mute" id="coinnote" style="margin:-8px 0 12px"></p>
@@ -138,8 +139,8 @@ details.card>summary .chip{margin-left:auto;font-size:13px;font-weight:600;backg
 
 <section class="panel" id="p-overview">
   <h2>Overview</h2>
-  <p class="mute">The score, live alerts and the handful of numbers that matter most. Keys 1–9 and 0 switch compartments; / searches every card.</p>
-  <details class="card" open data-k="coin price snapshot eth sol btc 24h change range liquidations order book"><summary><span data-coinlab>BTC</span>&nbsp;right now<span class="chip" id="chip-coin">–</span></summary><div class="cb">
+  <p class="mute">The score, live alerts and the handful of numbers that matter most.<span class="kbd-hint"> Keys 1–9 and 0 switch compartments; / searches every card.</span></p>
+  <details class="card" open data-k="coin price snapshot eth sol btc 24h change range liquidations order book"><summary><span style="white-space:nowrap"><span data-coinlab>BTC</span> right now</span><span class="chip" id="chip-coin">–</span></summary><div class="cb">
     <div class="kpis" id="coinkpis"></div><p class="mute" style="margin:0">Switch coins with BTC / ETH / SOL above. Tap a number to open its section.</p>
   </div></details>
   <details class="card" open data-k="score gauge components verdict"><summary>Bitcoin sell-pressure score<span class="chip" id="chip-score">–</span></summary><div class="cb">
@@ -286,7 +287,7 @@ details.card>summary .chip{margin-left:auto;font-size:13px;font-weight:600;backg
   <details class="card" open data-k="fear greed index sentiment mood"><summary>Fear &amp; Greed, last 30 days<span class="chip" id="chip-fng">–</span></summary><div class="cb"><div class="fig" style="min-height:150px"><svg id="fngsvg" aria-label="Fear and Greed index, 30 days"></svg></div></div></details>
   <details class="card" open data-k="stablecoin supply dry powder usdt usdc dominance market cap"><summary>Dry powder and dominance<span class="chip" id="chip-stab">–</span></summary><div class="cb"><div class="kpis" id="stabkpis"></div></div></details>
   <details class="card" open data-k="research glassnode tradingview reddit twitter x notes"><summary>Research notes<span class="chip">Dec 6, 2026</span></summary><div class="cb">
-    <p class="mute" style="margin-top:0">Pulled by Claude from published research. Ask Claude to refresh these; the page can't read Glassnode, X, Reddit or TradingView itself.</p>
+    <p class="mute" style="margin-top:0">Short summaries of published research, updated by hand. Follow the links below for the originals.</p>
     <ul>
       <li><b>Glassnode, Dec 5–6:</b> record realized losses, $4B Thursday and $5B Friday, about $9B in two days, mostly coins bought in the last two years.</li>
       <li><b>Glassnode, Dec 1:</b> leaned bullish while $54K–$59K held; a weekly close below $54K "could open a multi-year downtrend". Price is now below it. Four of nine cycle-bottom signals had fired.</li>

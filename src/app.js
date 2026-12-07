@@ -42,7 +42,7 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v)
 const clamp=x=>Math.max(0,Math.min(100,x));
 const fmt=(x,d=0)=>x==null||isNaN(x)?'–':Number(x).toLocaleString(undefined,{maximumFractionDigits:d,minimumFractionDigits:d});
 const usd=x=>{if(x==null||isNaN(x))return'–';const a=Math.abs(x),s=x<0?'−':'';return s+'$'+(a>=1e9?fmt(a/1e9,2)+'B':a>=1e6?fmt(a/1e6,1)+'M':a>=1e3?fmt(a/1e3,0)+'K':fmt(a,0))};
-const sgn=(x,d=2)=>x==null||isNaN(x)?'–':(x>0?'+':x<0?'−':'')+fmt(Math.abs(x),d);
+const sgn=(x,d=2)=>{if(x==null||isNaN(x))return'–';const r=+(+x).toFixed(d);return(r>0?'+':r<0?'−':'')+fmt(Math.abs(x),d)};
 const ago=t=>{if(!t)return'–';const s=Date.now()/1000-t;return s<90?'just now':s<3600?Math.round(s/60)+' min ago':s<172800?Math.round(s/3600)+' h ago':Math.round(s/86400)+' days ago'};
 const clock=ms=>new Date(ms).toLocaleTimeString([], {hour:'numeric',minute:'2-digit',second:'2-digit'});
 const short=a=>a.slice(0,8)+'…'+a.slice(-6);
@@ -52,7 +52,7 @@ async function j(url,opt){const r=await fetch(url,{signal:AbortSignal.timeout?Ab
 let qTail=Promise.resolve();
 function mp(path){const p=qTail.then(async()=>{for(let i=0;i<3;i++){let r;try{r=await fetch(MP+path,{signal:AbortSignal.timeout(15000)})}catch(e){break}if(r.status===429){await sleep(3000*(i+1));continue}if(!r.ok)break;await sleep(450);return r.json()}return j('https://blockstream.info/api'+path)});qTail=p.catch(()=>{});return p}
 
-const S={coin:(c=>['BTC','ETH','SOL'].includes(c)?c:'BTC')(store.get('bspw.coin','BTC')),price:null,perp:null,min:null,fng:null,errs:new Set(),liqs:store.get('bspw.liqs',[]),feeds:{},books:{},rich:[],ledger:[],exflow:{},labels:Object.assign({},LABELS,store.get('bspw.labels',{}))};
+const S={coin:(c=>['BTC','ETH','SOL'].includes(c)?c:'BTC')(store.get('bspw.coin','BTC')),price:null,perp:null,min:null,fng:null,errs:new Set(),liqs:store.get('bspw.liqs',[]).sort((a,b)=>b.t-a.t),feeds:{},books:{},rich:[],ledger:[],exflow:{},labels:Object.assign({},LABELS,store.get('bspw.labels',{}))};
 const labelOf=a=>S.labels[a]||null;
 const typeOf=a=>{const l=labelOf(a);return l?(l.t||(EXCH_RE.test(l.l)?'exchange':'other')):'unknown'};
 
@@ -71,7 +71,7 @@ function renderFeeds(){for(const[g,el]of[['liq','liqfeeds'],['book','bookfeeds']
 
 /* ---------- liquidations ---------- */
 function addLiq(ex,coin,side,qty,px,t){if(!COINS.includes(coin)||!(qty>0)||!(px>0))return;
- S.liqs.unshift({t:t||Date.now(),ex,coin,side,qty,px,usd:qty*px});if(S.liqs.length>3000)S.liqs.length=3000;dirtyLiq=true}
+ const e={t:+t||Date.now(),ex,coin,side,qty,px,usd:qty*px};if(!S.liqs.length||e.t>=S.liqs[0].t)S.liqs.unshift(e);else{let i=0;while(i<S.liqs.length&&S.liqs[i].t>e.t)i++;S.liqs.splice(i,0,e)}if(S.liqs.length>3000)S.liqs.length=3000;dirtyLiq=true}
 const perpCoin=s=>{s=String(s).toUpperCase();return s.startsWith('BTC')||s.includes('XBT')?'BTC':s.startsWith('ETH')||s.includes('_ETH')?'ETH':s.startsWith('SOL')||s.includes('_SOL')?'SOL':null};
 sock('Binance','liq','wss://fstream.binance.com/ws/!forceOrder@arr',{msg:d=>{const o=d.o;if(!o)return;addLiq('Binance',perpCoin(o.s),o.S==='SELL'?'long':'short',+o.z||+o.q,+o.ap||+o.p,o.T)}});
 sock('Bybit','liq','wss://stream.bybit.com/v5/public/linear',{ping:'{"op":"ping"}',open:ws=>ws.send(JSON.stringify({op:'subscribe',args:['allLiquidation.BTCUSDT','allLiquidation.ETHUSDT','allLiquidation.SOLUSDT']})),
@@ -89,7 +89,7 @@ sock('Kraken Futures','liq','wss://futures.kraken.com/ws/v1',{ping:'{"event":"pi
  msg:d=>{if(d.feed==='trade'&&d.type==='liquidation')addLiq('Kraken',perpCoin(d.product_id),d.side==='sell'?'long':'short',+d.qty,+d.price,d.time)}});
 
 let dirtyLiq=true;
-function liqStats(coin,ms){const since=Date.now()-ms;let L=0,Sh=0,n=0,max=null;for(const x of S.liqs){if(x.t<since)break;if(x.coin!==coin)continue;n++;x.side==='long'?L+=x.usd:Sh+=x.usd;if(!max||x.usd>max.usd)max=x}return{L,Sh,n,max}}
+function liqStats(coin,ms){const since=Date.now()-ms;let L=0,Sh=0,n=0,max=null;for(const x of S.liqs){if(x.t<since||x.coin!==coin)continue;n++;x.side==='long'?L+=x.usd:Sh+=x.usd;if(!max||x.usd>max.usd)max=x}return{L,Sh,n,max}}
 function renderLiq(){
  if(!dirtyLiq)return;dirtyLiq=false;store.set('bspw.liqs',S.liqs.slice(0,1500));
  const c=S.coin,h=liqStats(c,36e5),m5=liqStats(c,3e5),d=liqStats(c,864e5);
@@ -199,11 +199,12 @@ function ledLine(e){const ent=entOf(e.a),t=typeOf(e.a),who=`<b>${esc(ent||'Unide
  if(t==='exchange')return e.d>0?`${who} took in ${amt}`:`${who} paid out ${amt}`;
  return e.d>0?`${who} received ${amt}`:`${who} sent ${amt}`}
 function renderLedger(){
- const f=S.ledFilt,list=S.ledger.filter(e=>!(e.int&&e.d>0)&&(f==='all'||grpOf(e.a)===f)).slice(0,80),px=S.price||0;
+ const f=S.ledFilt,list=S.ledger.filter(e=>!(e.int&&e.d>0)&&(f==='all'||grpOf(e.a)===f)).slice(0,S.ledMore?150:20),more=S.ledger.filter(e=>!(e.int&&e.d>0)&&(f==='all'||grpOf(e.a)===f)).length,px=S.price||0;
  $('ledfilt').innerHTML=[['all','All'],...Object.entries(OC_TYPES)].map(([k,l])=>`<button data-led="${k}" aria-pressed="${k===f}">${l}</button>`).join('');
- $('ledger').innerHTML=list.length?list.map(e=>`<div class="mv ${e.int?'own':e.d>0?(typeOf(e.a)==='exchange'?'in':'up'):'out'}"><span class="when">${e.p?'<span class="pill wait">pending</span>':ago(e.t/1000)}</span><span class="what">${ledLine(e)}</span><span class="usd num">${px?usd(Math.abs(e.d)*px):''}</span>${e.tx?`<a class="tx" href="https://mempool.space/tx/${esc(e.tx)}" target="_blank" rel="noopener" aria-label="View transaction">view</a>`:'<span></span>'}</div>`).join('')
+ $('ledger').innerHTML=list.length?list.map(e=>`<div class="mv ${e.int?'own':e.d>0?(typeOf(e.a)==='exchange'?'in':'up'):'out'}"><span class="when">${e.p?'<span class="pill wait">pending</span>':ago(e.t/1000)}</span><span class="what">${ledLine(e)}</span><span class="usd num">${px?usd(Math.abs(e.d)*px):''}</span>${e.tx?`<a class="tx" href="https://mempool.space/tx/${esc(e.tx)}" target="_blank" rel="noopener" aria-label="View transaction">view</a>`:'<span></span>'}</div>`).join('')+(S.ledMore?(more>20?`<button style="margin-top:10px" data-ledmore>Show fewer</button>`:''):more>list.length?`<button style="margin-top:10px" data-ledmore>Show older moves (${more-list.length})</button>`:'')
   :`<p class="mute">${S.oc?'No moves of 0.5 BTC or more in this group yet.':'Loading the shared move history…'}</p>`;
  const n=S.ledger.filter(e=>e.t>Date.now()-864e5&&!e.int).length;chip('whale',`${n} move${n===1?'':'s'} 24h`)}
+$('ledger').addEventListener('click',e=>{if(e.target.closest('[data-ledmore]')){S.ledMore=!S.ledMore;renderLedger()}});
 $('ledfilt').addEventListener('click',e=>{const b=e.target.closest('[data-led]');if(!b)return;S.ledFilt=b.dataset.led;store.set('bspw.ledfilt',S.ledFilt);renderLedger()});
 function renderExchanges(){
  const ws=S.rich.filter(r=>typeOf(r.a)==='exchange'),g={};
@@ -278,13 +279,13 @@ function cmLine(svg,pts,o={}){const W=svg.clientWidth,H=svg.clientHeight;if(!W||
  const v=pts.map(p=>p.v),lo=Math.min(...v,o.ref??Infinity),hi=Math.max(...v,o.ref??-Infinity),sp=hi-lo||1,X=i=>4+i*(W-8)/(pts.length-1),Y=y=>H-18-(y-lo)/sp*(H-30);
  svg.innerHTML=(o.ref!=null?`<line x1="0" x2="${W}" y1="${Y(o.ref)}" y2="${Y(o.ref)}" stroke="currentColor" stroke-dasharray="4 4" opacity=".35"/><text x="${W-4}" y="${Y(o.ref)-4}" text-anchor="end" fill="currentColor" font-size="11" opacity=".6">${o.refLab||o.ref}</text>`:'')
   +`<polyline points="${v.map((y,i)=>X(i).toFixed(1)+','+Y(y).toFixed(1)).join(' ')}" fill="none" stroke="#FF8501" stroke-width="2.2"/>`
-  +`<text x="4" y="${H-2}" fill="currentColor" font-size="11" opacity=".7">${new Date(pts[0].t).toLocaleDateString([],{month:'short',year:'numeric'})}</text><text x="${W-4}" y="${H-2}" text-anchor="end" fill="currentColor" font-size="11" opacity=".7">${o.lab?o.lab(v[v.length-1]):fmt(v[v.length-1])}</text>`}
+  +`<text x="4" y="${H-2}" fill="currentColor" font-size="11" opacity=".7">${new Date(pts[0].t).toLocaleDateString([],{month:'short',year:'numeric',timeZone:'UTC'})}</text><text x="${W-4}" y="${H-2}" text-anchor="end" fill="currentColor" font-size="11" opacity=".7">${o.lab?o.lab(v[v.length-1]):fmt(v[v.length-1])}</text>`}
 function cmBars(svg,pts){const W=svg.clientWidth,H=svg.clientHeight;if(!W||!pts.length){svg.innerHTML='';return}
  const m=Math.max(...pts.map(p=>Math.abs(p.v)))||1,bw=(W-8)/pts.length,mid=(H-16)/2;
- svg.innerHTML=`<line x1="0" x2="${W}" y1="${mid}" y2="${mid}" stroke="currentColor" opacity=".25"/>`+pts.map((p,i)=>{const h=Math.abs(p.v)/m*(mid-4);return`<rect x="${(4+i*bw).toFixed(1)}" y="${(p.v>0?mid-h:mid).toFixed(1)}" width="${Math.max(1,bw-1.5).toFixed(1)}" height="${h.toFixed(1)}" fill="${p.v>0?'var(--sell)':'var(--buy)'}"><title>${new Date(p.t).toLocaleDateString([],{month:'short',day:'numeric'})}: ${sgn(p.v,0)} BTC</title></rect>`}).join('')
+ svg.innerHTML=`<line x1="0" x2="${W}" y1="${mid}" y2="${mid}" stroke="currentColor" opacity=".25"/>`+pts.map((p,i)=>{const h=Math.abs(p.v)/m*(mid-4);return`<rect x="${(4+i*bw).toFixed(1)}" y="${(p.v>0?mid-h:mid).toFixed(1)}" width="${Math.max(1,bw-1.5).toFixed(1)}" height="${h.toFixed(1)}" fill="${p.v>0?'var(--sell)':'var(--buy)'}"><title>${new Date(p.t).toLocaleDateString([],{month:'short',day:'numeric',timeZone:'UTC'})}: ${sgn(p.v,0)} BTC</title></rect>`}).join('')
   +`<text x="4" y="${H-2}" fill="currentColor" font-size="11" opacity=".7">above the line: more coins went in · below: more came out</text>`}
 function renderCM(){const c=S.cm,card=$('oc-mkt');if(!card)return;card.hidden=!CM_ON;if(!c)return;const cls=v=>v>0?'s':v<0?'b':'';
- const day=c.day?new Date(c.day).toLocaleDateString([],{month:'short',day:'numeric'}):'';
+ const day=c.day?new Date(c.day).toLocaleDateString([],{month:'short',day:'numeric',timeZone:'UTC'}):'';
  $('cmkpis').innerHTML=[['Bitcoin on all exchanges',`${fmt(c.sup,0)} BTC`,c.sup30?`${sgn(c.sup-c.sup30,0)} in 30 days`:''],
   [`Net into exchanges, ${day}`,c.net1==null?'–':`<span class="${cls(c.net1)}">${sgn(c.net1,0)} BTC</span>`,`${fmt(c.fin,0)} in · ${fmt(c.fout,0)} out`],
   ['Net into exchanges, 7 days',`<span class="${cls(c.net7)}">${sgn(c.net7,0)} BTC</span>`,'plus = more coins on exchanges'],
@@ -674,7 +675,7 @@ function renderOverview(){const px=curPx(),h=liqStats('BTC',36e5);
  const lq=liqStats(S.coin,36e5);chip('liq',`${S.coin} longs ${usd(lq.L)} · shorts ${usd(lq.Sh)} 1h`);
  if(S.imb&&S.imb[S.coin]!=null)chip('book',`${S.coin} ${sgn(S.imb[S.coin],0)}% at 2%`);
  if(S.spikes)chip('spike',`${S.spikes.filter(b=>b.t>=Date.now()-864e5).length} in 24h · sells ${fmt(S.sell24,0)}%`);
- chip('whale',`${S.ledger.filter(e=>e.t>Date.now()-864e5).length} moves 24h`);if(S.exNet!=null)chip('ex',`net ${sgn(S.exNet,0)} BTC 24h`);
+ if(S.exNet!=null)chip('ex',`net ${sgn(S.exNet,0)} BTC 24h`);
  const d=S.dex.filter(x=>x.t>Date.now()-36e5&&x.coin==='BTC');chip('dex',`${d.length} BTC whale trades 1h`);
  for(const c of document.querySelectorAll('[data-ctx]'))c.dataset.coin=S.coin;
 }
@@ -695,7 +696,7 @@ const pmSay=(m,c)=>{PM.msg=m;PM.msgCls=c||'';const el=$('pm-msg');if(el){el.text
 const pmASay=(m,c)=>{PM.amsg=m;PM.amsgCls=c||'';const el=$('pm-amsg');if(el){el.textContent=m;el.className=c||''}};
 const amsgHtml=()=>`<p id="pm-amsg" class="${PM.amsgCls}">${esc(PM.amsg)}</p>`;
 let capWidget=null;
-function captcha(){if(!TURNSTILE_KEY||!$('pm-captcha'))return;const draw=()=>{try{capWidget=turnstile.render('#pm-captcha',{sitekey:TURNSTILE_KEY,theme:'dark'})}catch(e){}};
+function captcha(){if(!TURNSTILE_KEY||!$('pm-captcha'))return;const draw=()=>{try{const el=$('pm-captcha');if(capWidget!=null&&el&&el.childElementCount){turnstile.reset(capWidget);return}const w=turnstile.render('#pm-captcha',{sitekey:TURNSTILE_KEY,theme:'dark'});if(w!=null)capWidget=w}catch(e){}};
  if(window.turnstile)draw();else if(!document.getElementById('ts-js')){const sc=document.createElement('script');sc.id='ts-js';sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';sc.onload=draw;document.head.appendChild(sc)}else setTimeout(captcha,400)}
 const capTok=()=>TURNSTILE_KEY&&window.turnstile&&capWidget!=null?turnstile.getResponse(capWidget)||undefined:undefined;
 async function pmInit(){
@@ -933,10 +934,10 @@ function renderTraffic(t,days){const el=$('ad-traffic');if(!el)return;const d7=t
  function lcRunning(){const st=LC.st;if(!st)return null;const s=st.season;if(!(s.day>0)||s.status!=='open')return null;const d=new Date().toISOString().slice(0,10);if(d<s.starts_on||d>s.ends_on||st.rounds.some(x=>x.date===d))return null;return d}
  function lcLiveHtml(){const d=lcRunning();if(!d)return'';const end=lcWhen(lcAdd(d,1)+'T00:00:00Z'),k=C.d.length?C.d[C.d.length-1]:null,open=k&&new Date(k.t).toISOString().slice(0,10)===d?k.o:null,px=curPx();
   const me=LC.st.me,pick=me&&me.picks?(me.picks.find(x=>x.date===d)||{}).direction:null;
-  if(!open||!px)return`<div class="live" id="lc-live"><span class="note">Today's round is running. It settles ${end}.</span></div>`;
+  if(!open||!px)return`<div class="live" id="lc-live"><span class="note">The round in play now settles ${end}.</span></div>`;
   const ch=(px/open-1)*100,dir=Math.abs(ch)<0.01?'flat':ch>0?'up':'down';
   const how=pick?(dir==='flat'?' Flat so far.':pick===dir?' <span class="win">Winning right now.</span>':' <span class="lose">Losing right now.</span>'):'';
-  return`<div class="live" id="lc-live"><span class="note">Today's round, live · settles ${end}</span><br><b class="${ch>=0?'win':'lose'}">${ch>=0?'▲':'▼'} ${Math.abs(ch).toFixed(2)}%</b> since the open ($${fmt(open)} → $${fmt(px)})${pick?`. You called ${pick==='up'?'▲ higher':'▼ lower'}.`:'.'}${how}<br><span class="note">Live read from Binance. The round settles on the game's CoinGecko price.</span></div>`}
+  return`<div class="live" id="lc-live"><span class="note">Round in play now · settles ${end}</span><br><b class="${ch>=0?'win':'lose'}">${ch>=0?'▲':'▼'} ${Math.abs(ch).toFixed(2)}%</b> since the open ($${fmt(open)} → $${fmt(px)})${pick?`. You called ${pick==='up'?'▲ higher':'▼ lower'}.`:'.'}${how}<br><span class="note">Live read from Binance. The round settles on the game's CoinGecko price.</span></div>`}
  function lcGrid(){const st=LC.st,me=st&&st.me;if(!me||!me.picks||!me.entered)return'';const mp=Object.fromEntries(me.picks.map(x=>[x.date,x.direction]));
   return st.rounds.map(r=>{const p=mp[r.date];return!p||(r.result!=='up'&&r.result!=='down')?'⬜':p===r.result?'🟩':'🟥'}).join('')}
  function renderEdge(){const el=$('lc-edge');if(!el||CUR!=='play')return;const v=S.score==null?'':($('verdict').textContent.split(':')[0]||'').toLowerCase();
@@ -970,8 +971,8 @@ function renderLC(){const st=LC.st;if(!st)return;const s=st.season,me=st.me,r=s.
   <div class="meta"><span><b>${started?`Day ${Math.min(s.day,14)}`:lcDay(s.starts_on)}</b>${started?'of 14':'first round'}</span><span><b>${st.alive}</b>still standing</span><span><b>${st.entrants}</b>entered</span><span><b>${s.entry_open?'Open':'Closed'}</b>${s.entry_open?'entry till '+lcWhen(s.entry_closes_at):'entry'}</span></div>
   ${st.entrants<st.min_entrants?`<p class="note">The pot pays out once at least ${st.min_entrants} players enter. Until then it rolls over and grows. Bring friends.</p>`:''}
 </div>`;
- const q=r?`Will Bitcoin close ${lcDay(r)} higher or lower?`:'Settling the final round…';
- const clock=r?`<div><span class="note">Calls lock in</span><div class="clock" id="lc-clock">${lcClock(s.locks_at)}</div><span class="note">${lcWhen(s.locks_at)} your time</span></div>`:'';
+ const q=r?`Will Bitcoin end the ${lcDay(r)} round higher or lower?`:'Settling the final round…';
+ const clock=r?`<div><span class="note">Calls lock in</span><div class="clock" id="lc-clock">${lcClock(s.locks_at)}</div><span class="note">${lcWhen(s.locks_at)} your time. The round runs from then to ${lcWhen(new Date(s.locks_at).getTime()+864e5)}: higher means Bitcoin ends above where it started.</span></div>`:'';
  const crowd=`<div><span class="note">Crowd: ${total?`${upPct}% higher · ${100-upPct}% lower (${total} call${total>1?'s':''})`:'no calls yet'}</span><span class="split"><i style="width:${upPct}%"></i></span></div>`;
  const lives=me&&me.entered&&me.alive?`<div><span class="lives" aria-label="${me.lives} lives">${'♥'.repeat(Math.max(0,me.lives))}</span> <span class="note">${me.lives} li${me.lives===1?'fe':'ves'}${me.bonus_lives?` (${me.bonus_lives} from friends)`:''}</span></div>`:'';
  const live=lcLiveHtml();const msg=LC.msg&&Date.now()-LC.msgAt<10000?`<p class="note ${LC.msgCls}" role="status">${esc(LC.msg)}</p>`:'';
