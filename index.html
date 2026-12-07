@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LuxCG4ANc+oCnLD5N+YoBgxe5du0/Y9bm7n933lk/TQ=' 'sha256-ANTwiEDSGepCqrDdfVLqAm7pahpq0I0mZUtbAH5WxnY=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https: wss:; frame-src https://challenges.cloudflare.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LuxCG4ANc+oCnLD5N+YoBgxe5du0/Y9bm7n933lk/TQ=' 'sha256-envM+0wu/OlNsC2LYB85U3cA746xqIoTOyVOwdwqfC4=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https: wss:; frame-src https://challenges.cloudflare.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Candle Standing · one Bitcoin call a day</title>
 <meta name="description" content="One Bitcoin call a day: higher or lower. Wrong call costs a life. Last one standing takes the pot. Free to play, plus a live sell-pressure dashboard.">
@@ -1340,7 +1340,7 @@ const pmSay=(m,c)=>{PM.msg=m;PM.msgCls=c||'';const el=$('pm-msg');if(el){el.text
 const pmASay=(m,c)=>{PM.amsg=m;PM.amsgCls=c||'';const el=$('pm-amsg');if(el){el.textContent=m;el.className=c||''}};
 const amsgHtml=()=>`<p id="pm-amsg" class="${PM.amsgCls}">${esc(PM.amsg)}</p>`;
 let capWidget=null;
-function captcha(){if(!TURNSTILE_KEY||!$('pm-captcha'))return;const draw=()=>{try{const el=$('pm-captcha');if(capWidget!=null&&el&&el.childElementCount){turnstile.reset(capWidget);return}const w=turnstile.render('#pm-captcha',{sitekey:TURNSTILE_KEY,theme:'dark'});if(w!=null)capWidget=w}catch(e){}};
+function captcha(){if(!TURNSTILE_KEY||!$('pm-captcha'))return;const draw=()=>{try{const el=$('pm-captcha');if(capWidget!=null&&el&&el.childElementCount){turnstile.reset(capWidget);return}if(capWidget!=null){try{turnstile.remove(capWidget)}catch(x){}capWidget=null}const w=turnstile.render('#pm-captcha',{sitekey:TURNSTILE_KEY,theme:'dark'});if(w!=null)capWidget=w}catch(e){}};
  if(window.turnstile)draw();else if(!document.getElementById('ts-js')){const sc=document.createElement('script');sc.id='ts-js';sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';sc.onload=draw;document.head.appendChild(sc)}else setTimeout(captcha,400)}
 const capTok=()=>TURNSTILE_KEY&&window.turnstile&&capWidget!=null?turnstile.getResponse(capWidget)||undefined:undefined;
 async function pmInit(){
@@ -1744,7 +1744,7 @@ $('snap').addEventListener('click',async()=>{const t=snapshot(),b=$('snap'),o=$(
 /* ---------- start ---------- */
 renderLedger();renderHistory();
 setInterval(()=>{renderLiq();renderBooks()},1000);
-setInterval(renderScore,15000);
+setInterval(renderScore,15000);for(const ms of[2500,5000,8000])setTimeout(renderScore,ms);
 setInterval(()=>slow().then(loadMiners),5*60*1000);
 setInterval(loadOnchain,120000);
 showPanel(location.hash.slice(1));renderAlerts();

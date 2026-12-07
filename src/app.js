@@ -701,7 +701,7 @@ const pmSay=(m,c)=>{PM.msg=m;PM.msgCls=c||'';const el=$('pm-msg');if(el){el.text
 const pmASay=(m,c)=>{PM.amsg=m;PM.amsgCls=c||'';const el=$('pm-amsg');if(el){el.textContent=m;el.className=c||''}};
 const amsgHtml=()=>`<p id="pm-amsg" class="${PM.amsgCls}">${esc(PM.amsg)}</p>`;
 let capWidget=null;
-function captcha(){if(!TURNSTILE_KEY||!$('pm-captcha'))return;const draw=()=>{try{const el=$('pm-captcha');if(capWidget!=null&&el&&el.childElementCount){turnstile.reset(capWidget);return}const w=turnstile.render('#pm-captcha',{sitekey:TURNSTILE_KEY,theme:'dark'});if(w!=null)capWidget=w}catch(e){}};
+function captcha(){if(!TURNSTILE_KEY||!$('pm-captcha'))return;const draw=()=>{try{const el=$('pm-captcha');if(capWidget!=null&&el&&el.childElementCount){turnstile.reset(capWidget);return}if(capWidget!=null){try{turnstile.remove(capWidget)}catch(x){}capWidget=null}const w=turnstile.render('#pm-captcha',{sitekey:TURNSTILE_KEY,theme:'dark'});if(w!=null)capWidget=w}catch(e){}};
  if(window.turnstile)draw();else if(!document.getElementById('ts-js')){const sc=document.createElement('script');sc.id='ts-js';sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';sc.onload=draw;document.head.appendChild(sc)}else setTimeout(captcha,400)}
 const capTok=()=>TURNSTILE_KEY&&window.turnstile&&capWidget!=null?turnstile.getResponse(capWidget)||undefined:undefined;
 async function pmInit(){
@@ -1105,7 +1105,7 @@ $('snap').addEventListener('click',async()=>{const t=snapshot(),b=$('snap'),o=$(
 /* ---------- start ---------- */
 renderLedger();renderHistory();
 setInterval(()=>{renderLiq();renderBooks()},1000);
-setInterval(renderScore,15000);
+setInterval(renderScore,15000);for(const ms of[2500,5000,8000])setTimeout(renderScore,ms);
 setInterval(()=>slow().then(loadMiners),5*60*1000);
 setInterval(loadOnchain,120000);
 showPanel(location.hash.slice(1));renderAlerts();
