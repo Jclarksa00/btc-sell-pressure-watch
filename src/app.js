@@ -1026,7 +1026,9 @@ function drawCard(){const c=$('lc-canvas'),x=c.getContext('2d'),st=LC.st;if(!st)
  const sp=LC.ads.share_card;if(sp){x.fillStyle='#7F8FA8';x.font='400 28px Inter,system-ui,sans-serif';x.fillText(`Sponsored by ${sp.sponsor}`.slice(0,60),80,965)}
  x.fillStyle='#FFB306';x.font='600 32px Inter,system-ui,sans-serif';x.fillText((location.host+location.pathname).replace(/\/$/,'').slice(0,56),80,1020)}
 const lcLink=()=>PM.prof?`${location.origin}${location.pathname}?ref=${encodeURIComponent(PM.prof.username)}#play`:`${location.origin}${location.pathname}#play`;
-const lcCallText=(d,r)=>`I'm calling Bitcoin ${d==='up'?'HIGHER ▲':'LOWER ▼'} for the ${lcDay(r)} round on Candle Standing. Free daily Bitcoin survivor game, ${LC.st?lcDollars(LC.st.season.pot_cents):''} pot. What's your call?`;
+const lcCallText=(d,r)=>{const st=LC.st,me=st&&st.me,s=st&&st.season,up=d==='up';
+ const day=s&&s.day>0&&me&&me.entered&&me.alive?`\nDay ${Math.min(s.day,14)} of 14, still standing ${'❤️'.repeat(Math.max(1,Math.min(3,me.lives||1)))}`:'';
+ return`I'm calling $BTC ${up?'HIGHER 📈':'LOWER 📉'} for ${lcDay(r)}.${day}\n\nOne Bitcoin call a day. A wrong call costs a life. Last 3 standing split the ${s?lcDollars(s.pot_cents):''} pot once 10 players are in. Free.\n\n${up?'Bears':'Bulls'}, think I'm wrong? 👇\n#Bitcoin #Crypto`};
 function lcPost(){const st=LC.st,o=lcStory(),link=$('lc-link')?$('lc-link').value:location.href.split('#')[0]+'#play';const g=lcGrid(),me=st.me,hearts=me&&me.entered&&me.alive?' '+'♥'.repeat(Math.max(0,me.lives)):'';return`${g?`Candle Standing S${st.season.id} ${g}${hearts}\n`:''}${o.head} ${o.sub}. Candle Standing season ${st.season.id} pot: ${lcDollars(st.season.pot_cents)}${st.season.prize_extra?' '+st.season.prize_extra:''}. One Bitcoin call a day, free to play: ${link}`}
 const lcSay=(m,c)=>{LC.msg=m;LC.msgCls=c||'';LC.msgAt=Date.now();renderLC()};
 document.addEventListener('click',async e=>{const pl=e.target.closest('[data-player]');if(pl){e.preventDefault();openPlayer(pl.dataset.player);return}
