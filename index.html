@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LuxCG4ANc+oCnLD5N+YoBgxe5du0/Y9bm7n933lk/TQ=' 'sha256-C1RbOHxBreebTIPPBjI7PM2JpdAt/4/HIhQDAwTcx+E=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https: wss:; frame-src https://challenges.cloudflare.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LuxCG4ANc+oCnLD5N+YoBgxe5du0/Y9bm7n933lk/TQ=' 'sha256-l5nqrEsk35hLzoA4HSJlJJFWpthYpkadrFzNkm4C294=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https: wss:; frame-src https://challenges.cloudflare.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Candle Standing · one Bitcoin call a day</title>
 <meta name="description" content="One Bitcoin call a day: higher or lower. Wrong call costs a life. Last one standing takes the pot. Free to play, plus a live sell-pressure dashboard.">
@@ -1810,7 +1810,7 @@ loadRainbow();setInterval(loadRainbow,6*3600e3);setInterval(()=>{if(!$('p-techni
 setInterval(()=>{Promise.all([loadChart(),loadWeekly()]).then(renderTech);loadSpikes();loadLlama();loadSentiment();loadMiners()},10*60*1000);setInterval(loadDeriv,60000);setInterval(loadPremium,30000);
 
 // ---------- social unlock: a free cosmetic for following and sharing on X ----------
-const UNLOCK={code:'x1',post:'',ends:'Sun, Dec 13, 7 PM ET'},UL_KEY='cs.unlock.'+UNLOCK.code;
+const UNLOCK={code:'x1',post:'2130062104157622417',ends:'Sun, Dec 13, 7 PM ET'},UL_KEY='cs.unlock.'+UNLOCK.code;
 const ulDone=()=>{try{return JSON.parse(localStorage.getItem(UL_KEY)||'[]')}catch(e){return[]}};
 function ulMark(k){const d=ulDone();if(!d.includes(k)){d.push(k);try{localStorage.setItem(UL_KEY,JSON.stringify(d))}catch(e){}}setTimeout(renderUnlock,400)}
 function openUnlock(){const b=$('unlock');if(!b)return;b.hidden=false;document.body.classList.add('ulopen');renderUnlock();setTimeout(()=>{const h=$('ul-h');if(h)h.focus()},50)}

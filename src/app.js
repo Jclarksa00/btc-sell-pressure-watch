@@ -1156,7 +1156,7 @@ loadRainbow();setInterval(loadRainbow,6*3600e3);setInterval(()=>{if(!$('p-techni
 setInterval(()=>{Promise.all([loadChart(),loadWeekly()]).then(renderTech);loadSpikes();loadLlama();loadSentiment();loadMiners()},10*60*1000);setInterval(loadDeriv,60000);setInterval(loadPremium,30000);
 
 // ---------- social unlock: a free cosmetic for following and sharing on X ----------
-const UNLOCK={code:'x1',post:'',ends:'Sun, Dec 13, 7 PM ET'},UL_KEY='cs.unlock.'+UNLOCK.code;
+const UNLOCK={code:'x1',post:'2130062104157622417',ends:'Sun, Dec 13, 7 PM ET'},UL_KEY='cs.unlock.'+UNLOCK.code;
 const ulDone=()=>{try{return JSON.parse(localStorage.getItem(UL_KEY)||'[]')}catch(e){return[]}};
 function ulMark(k){const d=ulDone();if(!d.includes(k)){d.push(k);try{localStorage.setItem(UL_KEY,JSON.stringify(d))}catch(e){}}setTimeout(renderUnlock,400)}
 function openUnlock(){const b=$('unlock');if(!b)return;b.hidden=false;document.body.classList.add('ulopen');renderUnlock();setTimeout(()=>{const h=$('ul-h');if(h)h.focus()},50)}
