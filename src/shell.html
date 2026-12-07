@@ -101,11 +101,24 @@ details.card>summary .chip{margin-left:auto;font-size:13px;font-weight:600;backg
  nav.modes a{flex:1;flex-direction:column;gap:2px;font-size:12px;padding:6px 2px;border-radius:10px;color:var(--ink);min-height:52px;justify-content:center}
  nav.modes a[aria-current=page]{background:var(--soft);color:var(--ink)}nav.modes a[aria-current=page] svg{stroke:#FF8501}nav.modes .dot{top:4px;right:calc(50% - 18px);border-color:var(--bg)}
  body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}.wbar #snap,.wbar #notif{display:none}main{padding-top:12px}}
+.sk{display:block;background:linear-gradient(90deg,rgba(255,255,255,.06) 25%,rgba(255,255,255,.13) 37%,rgba(255,255,255,.06) 63%);background-size:400% 100%;animation:skp 1.3s ease infinite;border-radius:8px;height:16px}
+.sk-in{display:inline-block;height:1em;vertical-align:middle;border-radius:99px}
+.sk-card .sk{background:linear-gradient(90deg,rgba(0,15,37,.10) 25%,rgba(0,15,37,.20) 37%,rgba(0,15,37,.10) 63%);background-size:400% 100%}
+.sk-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.sk-grid .sk{height:72px;border-radius:14px}
+@keyframes skp{0%{background-position:100% 50%}100%{background-position:0 50%}}
+.scorepop{position:fixed;z-index:60;top:64px;left:12px;right:12px;max-width:420px;margin:0 auto;background:#0A1C38;color:#F3EEE6;border:1px solid #1C3358;border-radius:16px;padding:16px 18px;box-shadow:0 12px 40px rgba(0,0,0,.45)}
+.scorepop p{margin:8px 0;font-size:15px;line-height:1.45}.scorepop b{font-family:var(--disp);font-style:italic;font-size:20px}
+.lc .how3{list-style:none;counter-reset:h;margin:4px 0 14px;padding:0;display:grid;gap:8px}
+.lc .how3 li{counter-increment:h;display:grid;grid-template-columns:26px 1fr;gap:10px;align-items:start;font-size:15px;line-height:1.4}
+.lc .how3 li::before{content:counter(h);width:26px;height:26px;border-radius:50%;background:#FF8501;color:#000F25;font:800 14px/26px Kanit,system-ui,sans-serif;text-align:center}
+.lc .how3 b{color:#F3EEE6}
+.lc .sharecall{border:1px solid #1C3358;background:#0A1C38;border-radius:14px;padding:12px 14px;margin-top:4px}
+.lc .sharecall .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 @media (hover:none){.kbd-hint{display:none}}
 </style>
 <header class="top">
   <a class="brand" href="#play" aria-label="Candle Standing, home"><img src="logo.png" srcset="logo.png 1x, logo@2x.png 2x" alt="Candle Standing" width="82" height="56"></a>
-  <a class="hdrlink" href="#technicals" title="BTC chart and technicals"><span class="hdrnum" id="hdrprice">–</span></a><a class="hdrlink" href="#overview" title="Sell-pressure score: open the market dashboard"><span class="hdrscore" id="hdrscore">score –</span></a>
+  <a class="hdrlink" href="#technicals" title="BTC chart and technicals"><span class="hdrnum" id="hdrprice"><i class="sk sk-in" style="width:72px"></i></span></a><a class="hdrlink" href="#overview" id="hdrscorelink" aria-controls="scorepop" aria-expanded="false" title="What the sell-pressure score means"><span class="hdrscore" id="hdrscore"><i class="sk sk-in" style="width:96px"></i></span></a>
   <span class="grow"></span>
   <nav class="modes" id="modes" aria-label="Sections">
     <a href="#play" data-m="play"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg><span>Play</span><i class="dot" id="m-dot" hidden></i></a>
@@ -115,6 +128,7 @@ details.card>summary .chip{margin-left:auto;font-size:13px;font-weight:600;backg
     <a href="#me" data-m="me"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span id="m-me">Log in</span></a>
   </nav>
 </header>
+<div id="scorepop" class="scorepop" role="dialog" aria-label="Sell-pressure score" hidden><b id="sp-head">Sell pressure</b><p>How hard Bitcoin is being sold right now, from 0 (calm) to 100 (heavy forced selling). It mixes eight live signals: leverage, liquidations, order books, exchange flows, whale moves, spot selling, miners and company treasuries.</p><p id="sp-now" class="mute"></p><div class="actions"><a class="btnlink" href="#overview" data-closepop>See the breakdown</a><button data-closepop>Close</button></div></div>
 
 <div class="shell">
 <nav class="side" id="nav" aria-label="Dashboard compartments">
@@ -137,7 +151,7 @@ details.card>summary .chip{margin-left:auto;font-size:13px;font-weight:600;backg
 <p class="mute" id="coinnote" style="margin:-8px 0 12px"></p>
 <textarea id="snapout" hidden readonly style="width:100%;height:120px;font:12px monospace"></textarea>
 
-<section class="panel" id="p-overview">
+<section class="panel" id="p-overview" hidden>
   <h2>Overview</h2>
   <p class="mute">The score, live alerts and the handful of numbers that matter most.<span class="kbd-hint"> Keys 1–9 and 0 switch compartments; / searches every card.</span></p>
   <details class="card" open data-k="coin price snapshot eth sol btc 24h change range liquidations order book"><summary><span style="white-space:nowrap"><span data-coinlab>BTC</span> right now</span><span class="chip" id="chip-coin">–</span></summary><div class="cb">
@@ -515,15 +529,15 @@ a.btnlink,.lc a.btnlink{background:#FF8501;color:#000F25;border-radius:12px}
  main{padding-top:18px}.panel>h2{font-size:28px}
  details.card>summary{padding:16px 18px}.cb{padding:0 18px 18px}}
 </style>
-<section class="panel" id="p-play" hidden>
+<section class="panel" id="p-play">
   <div class="playhead"><h2>Candle Standing</h2><p class="mute">One Bitcoin call a day. Wrong call costs a life. Last one standing takes the pot. Free, no purchase possible.</p></div>
   <div class="ctx" id="pm-setup" hidden></div>
-  <div class="lc" id="lc-hero" data-k="last call survivor pot season round up down daily lives second chance"><p class="note">Loading the season…</p></div>
+  <div class="lc" id="lc-hero" data-k="last call survivor pot season round up down daily lives second chance"><div class="potc sk-card" aria-hidden="true"><i class="sk" style="width:40%;height:14px"></i><i class="sk" style="width:55%;height:54px;margin-top:10px"></i><i class="sk" style="width:90%;height:14px;margin-top:16px"></i><i class="sk" style="width:75%;height:14px;margin-top:8px"></i></div><div class="play" aria-hidden="true"><i class="sk" style="width:92%;height:30px"></i><i class="sk" style="width:70%;height:30px;margin-top:8px"></i><i class="sk" style="width:45%;height:26px;margin-top:18px"></i><div class="picks" style="margin-top:16px"><i class="sk" style="height:64px;border-radius:16px"></i><i class="sk" style="height:64px;border-radius:16px"></i></div></div><p class="note" role="status" style="position:absolute;left:-9999px">Loading the season…</p></div>
   <div class="edge" id="lc-edge" aria-label="Before you call: live market read"></div>
   <div id="acct-slot-play"></div>
   <div class="split playmid">
-    <details class="card" open data-k="still standing players standings"><summary>Still standing<span class="chip" id="chip-mini">–</span></summary><div class="cb"><div id="lc-mini"></div><p style="margin:10px 0 0"><a href="#leaders">Full leaderboard →</a></p></div></details>
-    <details class="card" open data-k="market intel today read dashboard"><summary>Today's market read<span class="chip" id="chip-intel">live</span></summary><div class="cb" id="lc-intel"><p class="mute">Loading live market data…</p></div></details>
+    <details class="card" open data-k="still standing players standings"><summary>Still standing<span class="chip" id="chip-mini">–</span></summary><div class="cb"><div id="lc-mini"><div aria-hidden="true"><i class="sk" style="height:22px;margin:12px 0"></i><i class="sk" style="height:22px;margin:12px 0"></i><i class="sk" style="height:22px;margin:12px 0"></i></div></div><p style="margin:10px 0 0"><a href="#leaders">Full leaderboard →</a></p></div></details>
+    <details class="card" open data-k="market intel today read dashboard"><summary>Today's market read<span class="chip" id="chip-intel">live</span></summary><div class="cb" id="lc-intel"><i class="sk" style="width:60%;height:18px" aria-hidden="true"></i><div class="sk-grid" aria-hidden="true"><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i></div><p class="mute" style="position:absolute;left:-9999px">Loading live market data…</p></div></details>
   </div>
   <div class="habit"><button data-act="lcremind">Daily reminder in my calendar</button><button data-act="lcinstall" id="lc-install">Add to home screen</button><span class="mute" id="lc-habmsg"></span></div>
   <details class="card" data-k="invite friends referral link extra life share card"><summary>Invite and share<span class="chip" id="chip-inv">–</span></summary><div class="cb">

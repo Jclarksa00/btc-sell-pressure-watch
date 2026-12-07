@@ -89,6 +89,11 @@ sock('Kraken Futures','liq','wss://futures.kraken.com/ws/v1',{ping:'{"event":"pi
  msg:d=>{if(d.feed==='trade'&&d.type==='liquidation')addLiq('Kraken',perpCoin(d.product_id),d.side==='sell'?'long':'short',+d.qty,+d.price,d.time)}});
 
 let dirtyLiq=true;
+{const pop=$('scorepop'),lk=$('hdrscorelink');const close=()=>{pop.hidden=true;lk.setAttribute('aria-expanded','false')};
+ lk.addEventListener('click',e=>{e.preventDefault();const o=pop.hidden;pop.hidden=!o;lk.setAttribute('aria-expanded',String(o))});
+ pop.addEventListener('click',e=>{if(e.target.closest('[data-closepop]'))close()});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!pop.hidden)close()});
+ document.addEventListener('click',e=>{if(!pop.hidden&&!pop.contains(e.target)&&!lk.contains(e.target))close()});}
 function liqStats(coin,ms){const since=Date.now()-ms;let L=0,Sh=0,n=0,max=null;for(const x of S.liqs){if(x.t<since||x.coin!==coin)continue;n++;x.side==='long'?L+=x.usd:Sh+=x.usd;if(!max||x.usd>max.usd)max=x}return{L,Sh,n,max}}
 function renderLiq(){
  if(!dirtyLiq)return;dirtyLiq=false;store.set('bspw.liqs',S.liqs.slice(0,1500));
@@ -228,8 +233,8 @@ function renderOnchain(){
  if(S.oc)parts.push(wo>=1000?`Large non-exchange wallets sent out ${fmt(wo,0)} BTC in the last day.`:'No large whale sending in the last day.');
  if(m)parts.push(m.ribbon<1?`Miners are under strain: the hash ribbon is ${fmt(m.ribbon,3)} (below 1)${m.next!=null&&m.next<0?' and the next difficulty change is '+sgn(m.next,1)+'%':''}.`:`Miners look healthy (hash ribbon ${fmt(m.ribbon,3)}).`);
  $('oc-verdict').textContent=parts.join(' ')||'Loading…';
- const cls=v=>v>0?'s':v<0?'b':'';
- $('ockpis').innerHTML=[...(c?[['#oc-mkt','All exchanges net, 7 days',c.net7==null?'…':`<span class="${cls(c.net7)}">${sgn(c.net7,0)} BTC</span>`],['#oc-mkt','MVRV',c.mvrv?fmt(c.mvrv,2):'…']]:[]),['#oc-ex','Tracked exchange wallets, 24h',S.exNet==null?'…':`<span class="${cls(S.exNet)}">${sgn(S.exNet,0)} BTC</span>`],
+ const cls=v=>v>0?'s':v<0?'b':'',cday=c&&c.day?new Date(c.day).toLocaleDateString([],{month:'short',day:'numeric',timeZone:'UTC'}):'';
+ $('ockpis').innerHTML=[...(c?[...(c.net1!=null?[['#oc-mkt',`All exchanges net, ${cday}`,`<span class="${cls(c.net1)}">${sgn(c.net1,0)} BTC</span>`]]:[]),['#oc-mkt','All exchanges net, 7 days',c.net7==null?'…':`<span class="${cls(c.net7)}">${sgn(c.net7,0)} BTC</span>`],['#oc-mkt','MVRV',c.mvrv?fmt(c.mvrv,2):'…']]:[]),['#oc-ex','Our 6-exchange sample, 24h',S.exNet==null?'…':`<span class="${cls(S.exNet)}">${sgn(S.exNet,0)} BTC</span>`],
   ['#oc-moves','Whales sent, 24h',S.oc?`${fmt(wo,0)} BTC`:'…'],['#oc-net','Hash ribbon',m?`<span class="${m.ribbon<1?'s':''}">${fmt(m.ribbon,3)}</span>`:'…']]
   .map(([h,k,v])=>`<a class="kpi" href="${h}"><b>${v}</b><span>${k} →</span></a>`).join('');
  const h=(S.ocHist||[]).filter(x=>x.ex!=null),svg=$('oc-spark'),W=svg.clientWidth,H=svg.clientHeight;
@@ -237,7 +242,7 @@ function renderOnchain(){
   else{const v=h.map(x=>+x.ex),lo=Math.min(...v),hi=Math.max(...v),sp=hi-lo||1,X=i=>4+i*(W-8)/(h.length-1),Y=y=>H-18-(y-lo)/sp*(H-30);
    svg.innerHTML=`<polyline points="${v.map((y,i)=>X(i).toFixed(1)+','+Y(y).toFixed(1)).join(' ')}" fill="none" stroke="#FF8501" stroke-width="2.5"/><text x="4" y="${H-2}" fill="currentColor" font-size="12" opacity=".7">${new Date(h[0].t*1000).toLocaleDateString([],{month:'short',day:'numeric'})}</text><text x="${W-4}" y="${H-2}" text-anchor="end" fill="currentColor" font-size="12" opacity=".7">now · ${fmt(v[v.length-1],0)} BTC on tracked exchanges</text>`}}
  $('oc-note').innerHTML=`Checked by our server every few minutes from public block explorers${S.lastScan?`, last ${ago(S.lastScan/1000)}`:''}. Exchange flow, whale sends and miners feed the <a href="#overview">sell-pressure score</a> (20%, 15% and 10% of it).${S.cm?' All-exchange flows and MVRV: Coin Metrics, daily.':''}`;
- chip('oc',S.exNet==null?'loading':`${sgn(S.exNet,0)} BTC to exchanges 24h`);
+ chip('oc',c&&c.net1!=null?`${sgn(c.net1,0)} BTC into all exchanges, ${cday}`:S.exNet==null?'loading':`sample: ${sgn(S.exNet,0)} BTC 24h`);
 }
 const ocObs=new ResizeObserver(()=>renderOnchain());ocObs.observe($('oc-spark'));
 $('rich').addEventListener('click',e=>{const b=e.target.closest('[data-lab]');if(!b)return;const a=b.dataset.lab,cur=labelOf(a);
@@ -665,7 +670,7 @@ function renderCoinStrip(){const c=S.coin,t=S.tick[c],p=coinPx(c),lq=liqStats(c,
  chip('coin',`${c} ${p?f2(p):''}${t?` · ${sgn(t.ch,1)}%`:''}`)}
 function renderOverview(){const px=curPx(),h=liqStats('BTC',36e5);
  const cp=coinPx(S.coin);$('hdrprice').textContent=cp?`${S.coin==='BTC'?'':S.coin+' '}$${fmt(cp,cp<100?2:0)}`:'–';
- renderCoinStrip();$('hdrscore').textContent='BTC score '+(S.score==null?'–':S.score);chip('score',S.score==null?'–':S.score+' · '+$('verdict').textContent.split(':')[0]);
+ renderCoinStrip();$('hdrscore').textContent=S.score==null?'Sell pressure –':`Sell pressure ${S.score}/100`;{const v=$('verdict').textContent;$('sp-now').textContent=S.score==null?'Still loading.':`Right now: ${S.score} of 100. ${v}.`}chip('score',S.score==null?'–':S.score+' · '+$('verdict').textContent.split(':')[0]);
  $('ovkpis').innerHTML=[
   ['BTC price',px?'$'+fmt(px):'–','#technicals'],['Bottom signals',S.bottomN==null?'–':`${S.bottomN} of 10`,'#playbook'],['Trend confirmations',S.confN==null?'–':`${S.confN} of 8`,'#playbook'],
   ['Longs liquidated, 1h',`<span class="s">${usd(h.L)}</span>`,'#derivatives'],['Avg funding / yr',S.fundAvg==null?'–':sgn(S.fundAvg,1)+'%','#derivatives'],
@@ -976,16 +981,18 @@ function renderLC(){const st=LC.st;if(!st)return;const s=st.season,me=st.me,r=s.
  const crowd=`<div><span class="note">Crowd: ${total?`${upPct}% higher · ${100-upPct}% lower (${total} call${total>1?'s':''})`:'no calls yet'}</span><span class="split"><i style="width:${upPct}%"></i></span></div>`;
  const lives=me&&me.entered&&me.alive?`<div><span class="lives" aria-label="${me.lives} lives">${'♥'.repeat(Math.max(0,me.lives))}</span> <span class="note">${me.lives} li${me.lives===1?'fe':'ves'}${me.bonus_lives?` (${me.bonus_lives} from friends)`:''}</span></div>`:'';
  const live=lcLiveHtml();const msg=LC.msg&&Date.now()-LC.msgAt<10000?`<p class="note ${LC.msgCls}" role="status">${esc(LC.msg)}</p>`:'';
+ const how=`<ol class="how3"><li><span><b>Call it.</b> Each day, say whether Bitcoin ends the day higher or lower. Free.</span></li><li><span><b>Stay standing.</b> A wrong or missed call costs a life. You start with one, plus one for each friend who joins (up to 2).</span></li><li><span><b>Split the pot.</b> Once ${st.min_entrants||10} players have entered, the last 3 or fewer standing share ${lcDollars(s.pot_cents)}.</span></li></ol>`;
+ const shareCall=me&&me.entered&&me.alive&&me.next_pick&&r?`<div class="sharecall"><b>Think your friends would call it differently?</b><br><span class="note">Each friend who joins with your link gives you an extra life (up to 2 a season).</span><div class="actions"><button data-act="lcsharecall">Share my call</button><a class="btnlink" target="_blank" rel="noopener" href="https://x.com/intent/post?text=${encodeURIComponent(lcCallText(me.next_pick,r))}&url=${encodeURIComponent(lcLink())}">Post on X</a></div><span class="note" id="lc-callmsg" role="status"></span></div>`:'';
  let p;
- if(!me){const pd=LC.pending;p=`<div class="q">${q}</div>${clock}${r&&s.entry_open?`<div class="picks"><button class="up" data-act="lcpick" data-v="up" aria-pressed="${pd==='up'}">▲ Higher</button><button class="dn" data-act="lcpick" data-v="down" aria-pressed="${pd==='down'}">▼ Lower</button></div>
+ if(!me){const pd=LC.pending;p=`<div class="q">${q}</div>${clock}${r&&s.entry_open?`${pd?'':how}<div class="picks"><button class="up" data-act="lcpick" data-v="up" aria-pressed="${pd==='up'}">▲ Higher</button><button class="dn" data-act="lcpick" data-v="down" aria-pressed="${pd==='down'}">▼ Lower</button></div>
   ${pd?`<div class="saved">Your call: <b>${pd==='up'?'▲ higher':'▼ lower'}</b>, saved on this device. Create a free account to lock it in before calls lock.<div class="actions" style="margin-top:8px"><button class="big" data-act="lcgo">Lock it in, free</button></div></div>`:`<p class="note">Free to play. Make your call, then create an account to lock it in. <button class="linkb" data-act="lcgo" data-v="login">I have an account</button></p>`}`
   :`<button class="big" data-act="lcgo">Sign up free for the next season</button>`}${live}${crowd}`}
  else if(me.is_admin)p=`<div class="q">${q}</div>${clock}<p class="note">Admins can't enter Candle Standing. This is what players see.</p>${live}${crowd}`;
  else if(me.entered&&!me.alive)p=`<div class="q">You're out${me.out_round?` (round ${lcDay(me.out_round)})`:''}.</div>${me.can_second_chance?`<button class="big" data-act="lcsecond">Use your free second chance</button><p class="note">One per season, open until entry closes ${lcWhen(s.entry_closes_at)}.</p>`:`<p class="note">A new season starts the day after this one ends. Invite friends now so you start the next one with extra lives.</p>`}${msg}<div class="ad" data-slot="survivor_out" hidden></div>${live}${crowd}`;
  else if(!me.entered&&!s.entry_open)p=`<div class="q">Entry for this season has closed.</div><p class="note">The next season starts the day after this one ends, by ${lcDay(lcAdd(s.ends_on,1))} at the latest. Invite friends now so you start with extra lives.</p>${live}${crowd}`;
  else if(!r)p=`<div class="q">${q}</div>${live}${crowd}`;
- else p=`<div class="q">${q}</div>${clock}<div class="picks"><button class="up" data-act="lcpick" data-v="up" aria-pressed="${me.next_pick==='up'}">▲ Higher</button><button class="dn" data-act="lcpick" data-v="down" aria-pressed="${me.next_pick==='down'}">▼ Lower</button></div>
-  <p class="note">${me.next_pick?`Your call: <b>${me.next_pick==='up'?'higher':'lower'}</b>. You can change it until it locks.`:me.entered?'You haven\'t called this round yet. No call costs a life.':'Make your first call to enter this season.'}</p>${msg}${lives}${live}${crowd}`;
+ else p=`<div class="q">${q}</div>${clock}${me.entered?'':how}<div class="picks"><button class="up" data-act="lcpick" data-v="up" aria-pressed="${me.next_pick==='up'}">▲ Higher</button><button class="dn" data-act="lcpick" data-v="down" aria-pressed="${me.next_pick==='down'}">▼ Lower</button></div>
+  <p class="note">${me.next_pick?`Your call: <b>${me.next_pick==='up'?'higher':'lower'}</b>. You can change it until it locks.`:me.entered?'You haven\'t called this round yet. No call costs a life.':'Make your first call to enter this season.'}</p>${msg}${shareCall}${lives}${live}${crowd}`;
  $('lc-hero').innerHTML=left+`<div class="play">${p}</div><div class="ad" data-slot="survivor_presenting" hidden style="grid-column:1/-1"></div>`;
 
  const myPick=Object.fromEntries(((me&&me.picks)||[]).map(x=>[x.date,x.direction]));
@@ -1018,6 +1025,8 @@ function drawCard(){const c=$('lc-canvas'),x=c.getContext('2d'),st=LC.st;if(!st)
  x.fillStyle='#9FB0C8';x.font='400 34px Inter,system-ui,sans-serif';x.fillText((s.prize_extra?'pot '+s.prize_extra:'pot · free to play').slice(0,52),80,895);
  const sp=LC.ads.share_card;if(sp){x.fillStyle='#7F8FA8';x.font='400 28px Inter,system-ui,sans-serif';x.fillText(`Sponsored by ${sp.sponsor}`.slice(0,60),80,965)}
  x.fillStyle='#FFB306';x.font='600 32px Inter,system-ui,sans-serif';x.fillText((location.host+location.pathname).replace(/\/$/,'').slice(0,56),80,1020)}
+const lcLink=()=>PM.prof?`${location.origin}${location.pathname}?ref=${encodeURIComponent(PM.prof.username)}#play`:`${location.origin}${location.pathname}#play`;
+const lcCallText=(d,r)=>`I'm calling Bitcoin ${d==='up'?'HIGHER ▲':'LOWER ▼'} for the ${lcDay(r)} round on Candle Standing. Free daily Bitcoin survivor game, ${LC.st?lcDollars(LC.st.season.pot_cents):''} pot. What's your call?`;
 function lcPost(){const st=LC.st,o=lcStory(),link=$('lc-link')?$('lc-link').value:location.href.split('#')[0]+'#play';const g=lcGrid(),me=st.me,hearts=me&&me.entered&&me.alive?' '+'♥'.repeat(Math.max(0,me.lives)):'';return`${g?`Candle Standing S${st.season.id} ${g}${hearts}\n`:''}${o.head} ${o.sub}. Candle Standing season ${st.season.id} pot: ${lcDollars(st.season.pot_cents)}${st.season.prize_extra?' '+st.season.prize_extra:''}. One Bitcoin call a day, free to play: ${link}`}
 const lcSay=(m,c)=>{LC.msg=m;LC.msgCls=c||'';LC.msgAt=Date.now();renderLC()};
 document.addEventListener('click',async e=>{const pl=e.target.closest('[data-player]');if(pl){e.preventDefault();openPlayer(pl.dataset.player);return}
@@ -1038,6 +1047,9 @@ document.addEventListener('click',async e=>{const pl=e.target.closest('[data-pla
  else if(act==='lcpick'){for(const x of document.querySelectorAll('[data-act=lcpick]'))x.disabled=true;const {data,error}=await PM.sb.rpc('survivor_pick',{p_direction:v});
   if(error)lcSay(pmE(error),'s');else{LC.msg=data.joined?`You're in Season ${LC.st.season.id}. Good luck.`:'Call saved.';LC.msgCls='b';LC.msgAt=Date.now();if(data.joined)addAlert('lcjoin',`You joined Candle Standing season ${LC.st.season.id}.`,'b');await lcLoad()}}
  else if(act==='lcsecond'){const {error}=await PM.sb.rpc('survivor_second_chance');if(error)lcSay(pmE(error),'s');else{LC.msg="You're back in. Make your call.";LC.msgCls='b';LC.msgAt=Date.now();await lcLoad()}}
+ else if(act==='lcsharecall'){const st=LC.st;if(!st||!st.me||!st.me.next_pick)return;const text=lcCallText(st.me.next_pick,st.season.next_round),url=lcLink(),m=$('lc-callmsg');
+  if(navigator.share){try{await navigator.share({text,url});if(m)m.textContent='Shared.'}catch(x){}}
+  else{try{await navigator.clipboard.writeText(text+' '+url);if(m)m.textContent='Copied. Paste it anywhere.'}catch(x){if(m)m.textContent=text+' '+url}}}
  else if(act==='lccopy'){const t=v==='link'?$('lc-link').value:lcPost();try{await navigator.clipboard.writeText(t);$('lc-shmsg').textContent=v==='link'?'Invite link copied.':'Post text copied.'}catch(x){$('lc-shmsg').textContent=t}}
  else if(act==='lcshare'||act==='lcdl'){if(!LC.st)return;const blob=await new Promise(r=>$('lc-canvas').toBlob(r,'image/png'));const file=new File([blob],'last-call.png',{type:'image/png'});
   if(LC.ads.share_card&&PM.sb)PM.sb.rpc('ad_event',{p_slot:'share_card',p_kind:'view'});
