@@ -443,7 +443,7 @@ function trackView(sec){try{let v=localStorage.getItem('bspw.vid');if(!v){v=(cry
  for(const x of Object.keys(localStorage))if(x.startsWith('bspw.tv.')&&x!==k)localStorage.removeItem(x);
  const q=new URLSearchParams(location.search),ref=q.get('utm_source')||q.get('ref')&&'invite'||(document.referrer&&!document.referrer.includes(location.host)?new URL(document.referrer).host:null);
  fetch(`${SUPA_URL}/rest/v1/rpc/track_view`,{method:'POST',headers:{apikey:SUPA_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_vid:v,p_section:sec,p_ref:ref}),keepalive:true}).catch(()=>{})}catch(e){}}
-function showPanel(name){name=ALIAS[name]??name;if(!PANELS.includes(name))name='play';const moved=CUR!==name;CUR=name;if(moved&&!$('main').classList.contains('searching'))scrollTo(0,0);
+function showPanel(name){if(name==='unlock'){setTimeout(openUnlock,0);name='play'}else if(window.closeUnlock)closeUnlock(true);name=ALIAS[name]??name;if(!PANELS.includes(name))name='play';const moved=CUR!==name;CUR=name;if(moved&&!$('main').classList.contains('searching'))scrollTo(0,0);
  for(const p of PANELS){const el=$('p-'+p);if(el)el.hidden=p!==name}
  const mode=WATCH.includes(name)?'watch':name;setTimeout(()=>trackView(name),0);document.body.dataset.mode=mode;document.title=TITLES[name]||'Market · '+name+' · Candle Standing';
  for(const a of document.querySelectorAll('#modes a'))a.setAttribute('aria-current',a.dataset.m===mode?'page':'false');
@@ -727,7 +727,7 @@ async function pmLoad(){const sb=PM.sb;if(!sb)return;
   else{PM.prof=null;PM.mine=[];PM.admin=null;$('pm-admincard').hidden=true}
  }catch(e){pmSay('Could not reach the game server: '+pmE(e),'s')}
  renderPm();pmContest();lcLoad();if(!ITEMS.list.length)await loadItems();loadMyItems();
- if(PM.me){let r=null;try{r=localStorage.getItem('lc.ref')}catch(e){}if(r){PM.sb.rpc('set_referrer',{p_username:r}).then(()=>{try{localStorage.removeItem('lc.ref')}catch(e){}})}}
+ if(PM.me){try{if(localStorage.getItem('cs.unlock.back')){localStorage.removeItem('cs.unlock.back');if(location.hash==='#unlock')setTimeout(openUnlock,0);else location.hash='unlock'}}catch(e){}let r=null;try{r=localStorage.getItem('lc.ref')}catch(e){}if(r){PM.sb.rpc('set_referrer',{p_username:r}).then(()=>{try{localStorage.removeItem('lc.ref')}catch(e){}})}}
 }
 const pmFmtP=p=>p==null?'–':'$'+fmt(p,p<1?4:p<100?2:0);
 function renderPm(){renderPmAcct();renderPmAssets();renderPmForm();renderPmMine();renderPmLb()}
@@ -850,6 +850,7 @@ const LC={st:null,ads:{},viewed:new Set(),msg:'',msgCls:'',msgAt:0,pending:null,
    if(a==='a_mono')g+=`<circle cx="36.5" cy="26" r="4" fill="none" stroke="#c9a227" stroke-width="1.5"/><path d="M40.5 27 Q42 34 40 40" fill="none" stroke="#c9a227" stroke-width="1"/>`}
   g+=`<path d="M28 32 Q32 35 36 32" fill="none" stroke="#0b0b0b" stroke-width="1.5" stroke-linecap="round"/>`;
   if(a==='a_chain')g+=`<path d="M22 42 Q32 54 42 42" fill="none" stroke="#e0b234" stroke-width="2"/><circle cx="32" cy="50" r="5" fill="#f7c948" stroke="#a37c12"/><text x="32" y="53" font-size="7" font-weight="700" text-anchor="middle" fill="#7a5a00">₿</text>`;
+  if(a==='a_horn')g+=`<rect x="38.5" y="31" width="4" height="5" rx="1" fill="#0b0b0b"/><path d="M41 30.5 L55 22 L55 42 L41 35.5 Z" fill="#111" stroke="#f3eee6" stroke-width="1.2" stroke-linejoin="round"/><ellipse cx="55" cy="32" rx="2.2" ry="10" fill="#f3eee6"/><path d="M59 26 Q62 32 59 38 M61.5 23 Q65.5 32 61.5 41" fill="none" stroke="#FFB306" stroke-width="1.4" stroke-linecap="round"/>`;
   if(h==='h_party')g+=`<path d="M24 16 L32 -1 L40 16 Z" fill="#e5603c"/><path d="M27 10 L37 10 M29 5 L35 5" stroke="#f6cf5a" stroke-width="2"/><circle cx="32" cy="0" r="2.5" fill="#f6cf5a"/>`;
   if(h==='h_crown')g+=`<path d="M20 17 L21 6 L26.5 12 L32 3 L37.5 12 L43 6 L44 17 Z" fill="#f7c948" stroke="#a37c12"/><circle cx="32" cy="12" r="1.8" fill="#c4321c"/>`;
   if(h==='h_cap')g+=`<path d="M19 19 Q20 9 32 9 Q44 9 45 19 Z" fill="#c4321c"/><path d="M19 18 L10 21 L19 21 Z" fill="#9a2414"/><rect x="26" y="11" width="12" height="5" rx="1" fill="#fff"/>`;
@@ -865,7 +866,7 @@ const LC={st:null,ads:{},viewed:new Set(),msg:'',msgCls:'',msgAt:0,pending:null,
  async function loadMyItems(){if(!PM.sb||!PM.me){ITEMS.owned=new Set();ITEMS.cur=null;renderWard();return}
   const c=await PM.sb.rpc('claim_items');const fresh=(c.data||[]).map(id=>ITEMS.by[id]&&ITEMS.by[id].name).filter(Boolean);
   if(fresh.length){addAlert('items'+Date.now(),`Unlocked for your figure: ${fresh.join(', ')}.`,'b');ITEMS.fresh=fresh}
-  const {data}=await PM.sb.rpc('my_items');if(data){ITEMS.owned=new Set(data.owned||[]);ITEMS.cur=data.avatar||{};if(!ITEMS.draft)ITEMS.draft={...ITEMS.cur};if(PM.prof)AVC[PM.prof.username]=ITEMS.cur}renderWard();paintMeTab()}
+  const {data}=await PM.sb.rpc('my_items');if(data){ITEMS.owned=new Set(data.owned||[]);ITEMS.cur=data.avatar||{};if(!ITEMS.draft)ITEMS.draft={...ITEMS.cur};if(PM.prof)AVC[PM.prof.username]=ITEMS.cur}renderWard();paintMeTab();if(window.renderUnlock)renderUnlock()}
  function paintMeTab(){const a=document.querySelector('#modes a[data-m=me]');if(!a)return;const old=a.querySelector('svg');if(PM.me&&ITEMS.cur){const t=document.createElement('span');t.innerHTML=fig(ITEMS.cur,24);old.replaceWith(t.firstChild)}}
  const SLOTS=[['body','Body'],['outfit','Outfit'],['hat','Hat'],['acc','Accessory'],['aura','Aura'],['title','Title']];
  function renderWard(){const box=$('ward');if(!box)return;if(!PM.me){box.innerHTML='<p class="mute">Log in to dress your figure. Every player gets one, shown next to their name on every board.</p>';chip('ward','–');return}
@@ -1153,4 +1154,37 @@ new ResizeObserver(()=>{if(RB.pts){drawRainbow($('rb-v1'),RB.v1,curPx()||RB.pts[
 $('rbbtns').addEventListener('click',e=>{const b=e.target.closest('[data-rb]');if(!b)return;RB.view=b.dataset.rb;renderRainbow()});
 loadRainbow();setInterval(loadRainbow,6*3600e3);setInterval(()=>{if(!$('p-technicals').hidden)renderRainbow()},30000);
 setInterval(()=>{Promise.all([loadChart(),loadWeekly()]).then(renderTech);loadSpikes();loadLlama();loadSentiment();loadMiners()},10*60*1000);setInterval(loadDeriv,60000);setInterval(loadPremium,30000);
+
+// ---------- social unlock: a free cosmetic for following and sharing on X ----------
+const UNLOCK={code:'x1',post:'',ends:'Sun, Dec 13, 7 PM ET'},UL_KEY='cs.unlock.'+UNLOCK.code;
+const ulDone=()=>{try{return JSON.parse(localStorage.getItem(UL_KEY)||'[]')}catch(e){return[]}};
+function ulMark(k){const d=ulDone();if(!d.includes(k)){d.push(k);try{localStorage.setItem(UL_KEY,JSON.stringify(d))}catch(e){}}setTimeout(renderUnlock,400)}
+function openUnlock(){const b=$('unlock');if(!b)return;b.hidden=false;document.body.classList.add('ulopen');renderUnlock();setTimeout(()=>{const h=$('ul-h');if(h)h.focus()},50)}
+function closeUnlock(quiet){const b=$('unlock');if(!b||b.hidden)return;b.hidden=true;document.body.classList.remove('ulopen');if(!quiet&&location.hash==='#unlock')location.hash='play'}
+function renderUnlock(){const b=$('unlock');if(!b||b.hidden)return;const d=ulDone(),me=!!PM.me,name=PM.prof?PM.prof.username:'',P=UNLOCK.post,u=encodeURIComponent;
+ const have=ITEMS.owned&&ITEMS.owned.has('a_horn'),look={...(ITEMS.cur||{body:'b_mint',outfit:'o_tee'}),acc:'a_horn',title:'t_signal'};
+ const post=P?`https://x.com/CandleStanding/status/${P}`:'https://x.com/CandleStanding';
+ const steps=[['acct',me?`Signed in as <b>${esc(name)}</b>`:'Create a free Candle Standing account',me?'':'<button class="pri" data-ula="acct">Create account</button>',me],
+  ['follow','Follow @CandleStanding on X',`<a class="btnlink" target="_blank" rel="noopener" data-ul="follow" href="https://x.com/intent/follow?screen_name=CandleStanding">Follow</a>`],
+  ['like','Like the drop post',`<a class="btnlink" target="_blank" rel="noopener" data-ul="like" href="${P?`https://x.com/intent/like?tweet_id=${P}`:post}">Like</a>`],
+  ['repost','Repost it',`<a class="btnlink" target="_blank" rel="noopener" data-ul="repost" href="${P?`https://x.com/intent/retweet?tweet_id=${P}`:post}">Repost</a>`],
+  ['reply','Reply with your username',`<a class="btnlink" target="_blank" rel="noopener" data-ul="reply" href="${P?`https://x.com/intent/post?in_reply_to=${P}&text=${u(`Unlocked mine 📣 My Candle Standing username: ${name||'…'}`)}`:post}">Reply</a>`]];
+ const ok=k=>k==='acct'?me:d.includes(k),all=steps.every(([k])=>ok(k)),left=steps.filter(([k])=>!ok(k)).length;
+ b.innerHTML=`<div class="ulcard"><button class="ulx" data-ula="close" aria-label="Close">✕</button>
+  <p class="ulkick">Free drop · until ${UNLOCK.ends}</p><h2 id="ul-h" tabindex="-1">${have?'Unlocked':'Unlock the Hype Megaphone'}</h2>
+  <div class="ulprev">${fig(look,128)}<div><span class="ttl">Signal</span><p class="note">A megaphone for your player figure and the Signal title next to your name. Cosmetic only: it never changes lives, odds or prizes.</p></div></div>
+  ${have?`<p>It's yours. Wear it now, then make today's call.</p><div class="actions"><button class="pri" data-ula="wear">Wear it now</button><a class="btnlink" href="#play" data-ula="play">Make today's call</a></div><p class="note" id="ul-msg" role="status"></p>`
+  :`<ol class="ulsteps">${steps.map(([k,t,btn])=>`<li class="${ok(k)?'done':''}"><span class="ulck" aria-hidden="true">${ok(k)?'✓':''}</span><span class="ult">${t}</span>${ok(k)?'<span class="note">Done</span>':btn}</li>`).join('')}</ol>
+  <button class="pri ulgo" data-ula="claim" ${all?'':'disabled'}>${all?'Claim my megaphone':`${left} step${left===1?'':'s'} to go`}</button><p class="note" id="ul-msg" role="status"></p>`}
+  </div>`}
+window.renderUnlock=renderUnlock;window.closeUnlock=closeUnlock;
+$('unlock').addEventListener('click',async e=>{const l=e.target.closest('[data-ul]');if(l){ulMark(l.dataset.ul);return}
+ const t=e.target.closest('[data-ula]');if(e.target===$('unlock')){closeUnlock();return}if(!t)return;const a=t.dataset.ula,m=$('ul-msg');
+ if(a==='close')closeUnlock();
+ else if(a==='play'){closeUnlock(true)}
+ else if(a==='acct'){try{localStorage.setItem('cs.unlock.back','1')}catch(x){}closeUnlock(true);history.replaceState(null,'','#play');lcAskAuth('signup')}
+ else if(a==='claim'){t.disabled=true;const {error}=await PM.sb.rpc('claim_unlock',{p_code:UNLOCK.code});if(error){if(m){m.textContent=pmE(error);m.className='note s'}t.disabled=false;return}await loadMyItems();renderUnlock()}
+ else if(a==='wear'){t.disabled=true;const {data,error}=await PM.sb.rpc('equip_avatar',{p:{...(ITEMS.cur||{}),acc:'a_horn',title:'t_signal'}});if(error){if(m){m.textContent=pmE(error);m.className='note s'}t.disabled=false;return}
+  ITEMS.cur=data;ITEMS.draft={...data};if(PM.prof)AVC[PM.prof.username]=data;renderWard();paintMeTab();if(m){m.textContent='You\'re wearing it. Everyone sees it next to your name.';m.className='note b'}}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('unlock').hidden)closeUnlock()});
 }

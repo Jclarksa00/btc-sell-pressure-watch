@@ -114,6 +114,20 @@ details.card>summary .chip{margin-left:auto;font-size:13px;font-weight:600;backg
 .lc .how3 b{color:#F3EEE6}
 .lc .sharecall{border:1px solid #1C3358;background:#0A1C38;border-radius:14px;padding:12px 14px;margin-top:4px}
 .lc .sharecall .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.unlockov{position:fixed;inset:0;z-index:80;background:rgba(0,8,20,.82);backdrop-filter:blur(4px);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 14px 90px}
+.unlockov[hidden]{display:none}body.ulopen{overflow:hidden}
+.ulcard{position:relative;width:100%;max-width:440px;background:#0A1C38;color:#F3EEE6;border:1px solid #1C3358;border-radius:20px;padding:22px 20px 20px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.ulcard h2{font:italic 800 28px/1.05 Kanit,system-ui,sans-serif;text-transform:uppercase;margin:4px 0 12px;outline:none}
+.ulkick{margin:0;color:#FFB306;font-weight:600;font-size:14px}
+.ulx{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;padding:0;background:transparent;border:1px solid #1C3358;color:#F3EEE6}
+.ulprev{display:flex;gap:14px;align-items:center;background:#10264A;border-radius:16px;padding:12px;margin-bottom:14px}.ulprev .pfig{background:#000F25}
+.ulsteps{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px}
+.ulsteps li{display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:center;border:1px solid #1C3358;border-radius:12px;padding:10px 12px}
+.ulsteps li.done{border-color:#2EE07A55}.ulsteps li.done .ult{color:#9FB0C8}
+.ulck{width:24px;height:24px;border-radius:50%;border:2px solid #34507a;display:grid;place-items:center;font-weight:800;color:#000F25}
+.ulsteps li.done .ulck{background:#2EE07A;border-color:#2EE07A}
+.ulsteps .btnlink,.ulsteps button{padding:8px 14px;font-size:14px}
+.ulgo{width:100%;padding:14px;font-size:17px}.ulgo:disabled{opacity:.55}
 @media (hover:none){.kbd-hint{display:none}}
 </style>
 <header class="top">
@@ -128,6 +142,7 @@ details.card>summary .chip{margin-left:auto;font-size:13px;font-weight:600;backg
     <a href="#me" data-m="me"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span id="m-me">Log in</span></a>
   </nav>
 </header>
+<div id="unlock" class="unlockov" hidden role="dialog" aria-modal="true" aria-labelledby="ul-h"></div>
 <div id="scorepop" class="scorepop" role="dialog" aria-label="Sell-pressure score" hidden><b id="sp-head">Sell pressure</b><p>How hard Bitcoin is being sold right now, from 0 (calm) to 100 (heavy forced selling). It mixes eight live signals: leverage, liquidations, order books, exchange flows, whale moves, spot selling, miners and company treasuries.</p><p id="sp-now" class="mute"></p><div class="actions"><a class="btnlink" href="#overview" data-closepop>See the breakdown</a><button data-closepop>Close</button></div></div>
 
 <div class="shell">
